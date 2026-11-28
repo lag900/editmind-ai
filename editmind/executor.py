@@ -46,6 +46,67 @@ TASTEFUL = ["BandWipe", "BillowWipe", "ApertureWipe", "ArrowWipe",
 # whites out heavily at midpoint (measured on the integrated run) - last resort
 
 
+# measured on the integrated run: these white out heavily at midpoint.
+FLASH_PRONE = {"BloomDissolve"}
+
+
+def _luma_at(path: str, t: float) -> float | None:
+    try:
+        f = _frame_at(path, t)
+    except Exception:
+        return None
+    return None if f is None else float(f.mean())
+
+
+def choose_transition(available: list[str], *, luma_a: float | None,
+                      luma_b: float | None, last_type: str | None = None,
+                      scene_change: float | None = None) -> str:
+    """Context-scored pick: no fixed favourite (user steering 29952477).
+
+    Penalties, all measured signals:
+    - repeating the previous cut's transition: +2 (editorial variety)
+    - flash-prone shader: +3, +5 more when either side is already bright
+      (a white flash on bright content reads as a defect)
+    - wipes on a small scene change: +1 (a wipe advertises a change the
+      frames do not deliver); dissolves on a huge change: +1
+    Ties break by library order, which is a curated set, not a favourite.
+    """
+    bright = max(x for x in (luma_a, luma_b) if x is not None) > 0.6 \
+        if (luma_a is not None or luma_b is not None) else False
+    big_change = scene_change is not None and scene_change > 0.25
+    best, best_pen = available[0], None
+    for name in available:
+        pen = 0.0
+        if name == last_type:
+            pen += 2.0
+        if name in FLASH_PRONE:
+            pen += 3.0 + (5.0 if bright else 0.0)
+        is_dissolve = "dissolve" in name.lower()
+        if big_change and is_dissolve:
+            pen += 1.0
+        if not big_change and not is_dissolve and scene_change is not None:
+            pen += 1.0
+        if best_pen is None or pen < best_pen:
+            best, best_pen = name, pen
+    return best
+
+
+def _transition_flash(path: str) -> float | None:
+    """Peak interior-luma minus max endpoint luma of a rendered transition.
+    Positive beyond ~0.2 = visible brightness flash (Phase 4B #2)."""
+    from .chromax_hybrid import decode_frames
+    from .media import probe
+    dur = probe(path).duration or 0.6
+    lumas = []
+    for frac in (0.05, 0.3, 0.5, 0.7, 0.95):
+        f = _frame_at(path, dur * frac)
+        if f is not None:
+            lumas.append(float(f.mean()))
+    if len(lumas) < 5:
+        return None
+    return max(lumas[1:-1]) - max(lumas[0], lumas[-1])
+
+
 def verified_transitions() -> list[str]:
     """Verified-safe transitions that actually exist on disk."""
     flagged = set()
@@ -118,7 +179,7 @@ class Executor:
         plans: list[dict | None] = [None] * (len(timeline.clips) - 1)
         last_transition_out = -1e9
         out_t = 0.0
-        pick = 0
+        last_type: str | None = None
         for i in range(len(timeline.clips) - 1):
             a, b = timeline.clips[i], timeline.clips[i + 1]
             rec = ExecutionRecord("transition", f"cut {i} -> {i + 1}")
@@ -147,8 +208,12 @@ class Executor:
                         scene_change=round(score, 4),
                         threshold=self.scene_threshold)
                 continue
-            ttype = available[pick % len(available)]
-            pick += 1
+            luma_a = _luma_at(timeline.source_path, a.source_end - 0.05)
+            luma_b = _luma_at(timeline.source_path, b.source_start + 0.05)
+            ttype = choose_transition(available, luma_a=luma_a,
+                                      luma_b=luma_b, last_type=last_type,
+                                      scene_change=score)
+            last_type = ttype
             last_transition_out = out_t
             rec.set("VALIDATED", f"{ttype}.glsl on disk, software-GL verified, "
                                  "licence from gl-transitions (MIT/2xBSD)")
@@ -212,9 +277,32 @@ class Executor:
             rec = plan["record"]
             rec.set("EXECUTING", f"rendering {plan['type']} GLSL on software GL")
             try:
-                trans_files[plan["after_clip"]] = self._render_transition_segment(
+                seg = self._render_transition_segment(
                     plan, timeline, workdir_p, w, h, fps)
+                flash = _transition_flash(seg)
+                if flash is not None and flash > 0.2:
+                    # brightness-flash rejection (Phase 4B #2): one bounded
+                    # retry with the next-best non-flash-prone shader
+                    alt = choose_transition(
+                        [n for n in available if n != plan["type"]
+                         and n not in FLASH_PRONE] or
+                        [n for n in available if n != plan["type"]],
+                        luma_a=None, luma_b=None, last_type=plan["type"])
+                    rec.set("EXECUTING",
+                            f"flash {flash:.2f} measured on {plan['type']}; "
+                            f"retrying once with {alt}")
+                    plan["type"] = alt
+                    seg2 = self._render_transition_segment(
+                        plan, timeline, workdir_p, w, h, fps)
+                    flash2 = _transition_flash(seg2)
+                    if flash2 is not None and flash2 > 0.2:
+                        raise MediaError(
+                            f"brightness flash persists after retry "
+                            f"({flash2:.2f}); hard cut is the honest choice")
+                    seg, flash = seg2, flash2
+                trans_files[plan["after_clip"]] = seg
                 rec.set("EXECUTED", "transition segment rendered",
+                        flash=round(flash, 3) if flash is not None else None,
                         **{k: v for k, v in plan["render_evidence"].items()
                            if k in ("frames_rendered", "renderer", "license")})
             except Exception as exc:

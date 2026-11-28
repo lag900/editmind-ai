@@ -234,7 +234,8 @@ def pick_keywords(text: str) -> list[str]:
 
 def to_ass(cues: list[dict], profile: str = "educational_tech",
            play_res: tuple[int, int] = (540, 960),
-           keywords: list[str] | None = None) -> str:
+           keywords: list[str] | None = None,
+           placement: str = "bottom") -> str:
     """ASS burn file: professional typography, <=2 balanced lines, keyword
     highlight, safe-area margins, RTL/mixed text wrapped as for SRT burn."""
     st = STYLE_PROFILES[profile]
@@ -249,7 +250,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,{st['fontname']},{st['fontsize']},{st['primary']},&H000000FF,{st['outline']},&H64000000,{st['bold']},0,0,0,100,100,0,0,1,{st['outline_w']},{st['shadow']},{st['alignment']},28,28,{st['margin_v']},1
+Style: Cap,{st['fontname']},{st['fontsize']},{st['primary']},&H000000FF,{st['outline']},&H64000000,{st['bold']},0,0,0,100,100,0,0,1,{st['outline_w']},{st['shadow']},{8 if placement == "top" else st['alignment']},28,28,{st['margin_v']},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

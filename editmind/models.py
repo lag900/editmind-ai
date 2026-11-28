@@ -45,6 +45,16 @@ REGISTRY: dict[str, ModelSpec] = {s.name: s for s in [
         gpu_fit="fits easily in 6GB VRAM (FP16 or FP32)",
     ),
     ModelSpec(
+        name="tesseract_ara",
+        url="https://github.com/tesseract-ocr/tessdata/raw/main/ara.traineddata",
+        dest="assets/library/weights/tessdata/ara.traineddata",
+        size_bytes=2_494_806,
+        licence="Apache-2.0",
+        licence_url="https://github.com/tesseract-ocr/tessdata/blob/main/LICENSE",
+        purpose="Subtitle Awareness: Arabic OCR of burned-in subtitles/text overlays",
+        gpu_fit="CPU-only OCR, no VRAM",
+    ),
+    ModelSpec(
         name="whisper_tiny",
         url="https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8bb46d8f0ad0a1ba25d0a55f0f79e5/tiny.pt",
         dest="assets/library/weights/whisper/tiny.pt",

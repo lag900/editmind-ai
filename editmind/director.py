@@ -178,6 +178,40 @@ class Director:
             self.decide("captions_quality", "clean" if not problems else problems,
                         "cue overlap/over-length check on the burn captions",
                         {"cues": len(cues)})
+
+            # Subtitle Awareness (user steering 29952477): coexist with
+            # burned-in subtitles instead of stacking a second layer
+            if burn:
+                from .subtitle_awareness import (
+                    tesseract_available, detect_text_overlays,
+                    decide_caption_strategy)
+                if tesseract_available():
+                    try:
+                        awareness = detect_text_overlays(path)
+                        strategy = decide_caption_strategy(awareness, cues)
+                        Path(output + ".subtitles.json").write_text(
+                            json.dumps({"awareness": awareness,
+                                        "strategy": strategy}, indent=2,
+                                       ensure_ascii=False))
+                        self.decide("subtitle_awareness",
+                                    strategy["strategy"], strategy["reason"],
+                                    {"agreement": strategy.get("agreement")})
+                        if strategy["strategy"] == "preserve":
+                            burn = None          # never duplicate subtitles
+                            Path(output + ".burn.ass").unlink(missing_ok=True)
+                            Path(output + ".burn.srt").unlink(missing_ok=True)
+                        elif (strategy["placement"] == "top"
+                              and burn.endswith(".ass")):
+                            from .captions import to_ass
+                            Path(burn).write_text(to_ass(
+                                cues, profile=profile,
+                                play_res=(probe(path).width,
+                                          probe(path).height),
+                                placement="top"))
+                    except Exception as exc:     # OCR must never kill a render
+                        self.decide("subtitle_awareness", "unavailable",
+                                    f"OCR check failed, burning normally: "
+                                    f"{type(exc).__name__}: {exc}", {})
         executor = Executor(
             transition_duration=self.style.get("transition_duration", 0.6))
         result = executor.render_with_transitions(
@@ -192,12 +226,42 @@ class Director:
         if music:
             music_out = self._mix_music(output, music, timeline, stats)
 
+        # Quality Inspector (Phase 4B #6): measure the RENDERED video
+        from .inspector import inspect
+        final_video = music_out or output
+        quality = inspect(final_video, source=path,
+                          execution_report=execution_report)
+        # When Subtitle Awareness PRESERVED embedded subtitles, the lower
+        # band text is intentional - not an obstruction we caused.
+        subs_path = Path(output + ".subtitles.json")
+        if subs_path.exists():
+            strat = json.loads(subs_path.read_text()).get("strategy", {})
+            if strat.get("strategy") == "preserve":
+                quality["problems"] = [
+                    p for p in quality["problems"]
+                    if p["check"] != "caption_obstruction"]
+                quality["problem_count"] = len(quality["problems"])
+                quality["verdict"] = ("clean" if not quality["problems"]
+                                      else "problems found")
+                quality["note"] = ("embedded subtitles preserved by "
+                                   "subtitle-awareness decision; not an "
+                                   "obstruction")
+        Path(output + ".quality.json").write_text(
+            json.dumps(quality, indent=2, ensure_ascii=False))
+        self.decide("quality_inspection", quality["verdict"],
+                    "rendered-video checks: black artifacts, brightness "
+                    "flash, clipping, flicker, embedded captions, missing "
+                    "effects",
+                    {"by_check": quality["by_check"],
+                     "report": output + ".quality.json"})
+
         report = {
             "input": path, "output": output,
             "music_mix": music_out,
             "timeline": timeline_path,
             "decisions": self.decisions,
             "execution_report": execution_report,
+            "quality": quality,
             "render": result,
             "stats_keys": sorted(stats.keys()),
             "wall_seconds": round(time.time() - t0, 1),
