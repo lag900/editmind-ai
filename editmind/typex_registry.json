@@ -23,7 +23,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.577,
+  "render_scale_ar": 0.577,
+  "render_scale_lat": 0.5785
  },
  {
   "family": "Almarai",
@@ -42,7 +45,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 41
-  }
+  },
+  "render_scale": 0.5872,
+  "render_scale_ar": 0.5872,
+  "render_scale_lat": 0.5739
  },
  {
   "family": "Almarai",
@@ -61,7 +67,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 41
-  }
+  },
+  "render_scale": 0.5518,
+  "render_scale_ar": 0.5518,
+  "render_scale_lat": 0.5482
  },
  {
   "family": "Almarai",
@@ -80,7 +89,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 41
-  }
+  },
+  "render_scale": 0.6346,
+  "render_scale_ar": 0.6346,
+  "render_scale_lat": 0.6419
  },
  {
   "family": "Amiri",
@@ -95,7 +107,10 @@
   "sha256": "cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827",
   "size_bytes": 413480,
   "original_file": "originals/arabic/amiri/Amiri-Bold.ttf",
-  "original_sha256": "cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827"
+  "original_sha256": "cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827",
+  "render_scale": 0.4049,
+  "render_scale_ar": 0.4049,
+  "render_scale_lat": 0.3342
  },
  {
   "family": "Amiri",
@@ -110,7 +125,10 @@
   "sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7",
   "size_bytes": 431116,
   "original_file": "originals/arabic/amiri/Amiri-Regular.ttf",
-  "original_sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7"
+  "original_sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7",
+  "render_scale": 0.4099,
+  "render_scale_ar": 0.4099,
+  "render_scale_lat": 0.3639
  },
  {
   "family": "Aref Ruqaa",
@@ -139,7 +157,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.03,
+  "render_scale_ar": 1.03,
+  "render_scale_lat": 0.5768
  },
  {
   "family": "Aref Ruqaa",
@@ -168,7 +189,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.0404,
+  "render_scale_ar": 1.0404,
+  "render_scale_lat": 0.604
  },
  {
   "family": "Baloo Bhaijaan 2",
@@ -198,7 +222,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.0413,
+  "render_scale_ar": 1.0413,
+  "render_scale_lat": 0.5868
  },
  {
   "family": "Cairo",
@@ -230,7 +257,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.5326,
+  "render_scale_ar": 0.5326,
+  "render_scale_lat": 0.5343
  },
  {
   "family": "El Messiri",
@@ -256,7 +286,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.6397,
+  "render_scale_ar": 0.6397,
+  "render_scale_lat": 0.6421
  },
  {
   "family": "IBM Plex Sans Arabic",
@@ -271,7 +304,10 @@
   "sha256": "691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f",
   "size_bytes": 246992,
   "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf",
-  "original_sha256": "691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f"
+  "original_sha256": "691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f",
+  "render_scale": 0.5265,
+  "render_scale_ar": 0.5265,
+  "render_scale_lat": 0.5494
  },
  {
   "family": "IBM Plex Sans Arabic Medium",
@@ -286,7 +322,10 @@
   "sha256": "b8363ab9f733dfa4f8e96b8b2102c24b5cf4110fb96d1d3d9a9412f6fb49cf74",
   "size_bytes": 242100,
   "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf",
-  "original_sha256": "b8363ab9f733dfa4f8e96b8b2102c24b5cf4110fb96d1d3d9a9412f6fb49cf74"
+  "original_sha256": "b8363ab9f733dfa4f8e96b8b2102c24b5cf4110fb96d1d3d9a9412f6fb49cf74",
+  "render_scale": 0.5538,
+  "render_scale_ar": 0.5538,
+  "render_scale_lat": 0.5651
  },
  {
   "family": "IBM Plex Sans Arabic",
@@ -301,7 +340,10 @@
   "sha256": "6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9",
   "size_bytes": 235924,
   "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf",
-  "original_sha256": "6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9"
+  "original_sha256": "6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9",
+  "render_scale": 0.5744,
+  "render_scale_ar": 0.5744,
+  "render_scale_lat": 0.5818
  },
  {
   "family": "IBM Plex Sans Arabic SemiBold",
@@ -316,7 +358,10 @@
   "sha256": "597bd5502e5997be4414e4c9c88834b30ff3784250c84f20bce2b20e53ebd467",
   "size_bytes": 244616,
   "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf",
-  "original_sha256": "597bd5502e5997be4414e4c9c88834b30ff3784250c84f20bce2b20e53ebd467"
+  "original_sha256": "597bd5502e5997be4414e4c9c88834b30ff3784250c84f20bce2b20e53ebd467",
+  "render_scale": 0.5388,
+  "render_scale_ar": 0.5388,
+  "render_scale_lat": 0.5578
  },
  {
   "family": "Lalezar",
@@ -335,7 +380,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.6389,
+  "render_scale_ar": 0.6389,
+  "render_scale_lat": 0.6371
  },
  {
   "family": "Lateef",
@@ -364,7 +412,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.1772,
+  "render_scale_ar": 1.1772,
+  "render_scale_lat": 0.4578
  },
  {
   "family": "Lateef ExtraBold",
@@ -393,7 +444,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.1698,
+  "render_scale_ar": 1.1698,
+  "render_scale_lat": 0.4505
  },
  {
   "family": "Lateef Medium",
@@ -422,7 +476,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.1923,
+  "render_scale_ar": 1.1923,
+  "render_scale_lat": 0.4747
  },
  {
   "family": "Lateef",
@@ -451,7 +508,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.1923,
+  "render_scale_ar": 1.1923,
+  "render_scale_lat": 0.4862
  },
  {
   "family": "Lateef SemiBold",
@@ -480,7 +540,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.1772,
+  "render_scale_ar": 1.1772,
+  "render_scale_lat": 0.4653
  },
  {
   "family": "Lemonada",
@@ -506,7 +569,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.5,
+  "render_scale_ar": 0.5,
+  "render_scale_lat": 0.5031
  },
  {
   "family": "Mada",
@@ -542,7 +608,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 1.1513,
+  "render_scale_ar": 1.1513,
+  "render_scale_lat": 0.6278
  },
  {
   "family": "Marhey Light",
@@ -578,7 +647,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 0.6763,
+  "render_scale_ar": 0.6763,
+  "render_scale_lat": 0.5852
  },
  {
   "family": "Markazi Text",
@@ -604,7 +676,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.7667,
+  "render_scale_ar": 0.7667,
+  "render_scale_lat": 0.7703
  },
  {
   "family": "Noto Kufi Arabic",
@@ -626,7 +701,10 @@
   "sha256": "494f6b61469d7a02a2d63f0fc4930bb007388d8cfe551de5eb98354e100889f3",
   "size_bytes": 434204,
   "original_file": "originals/arabic/notokufiarabic/NotoKufiArabic[wght].ttf",
-  "original_sha256": "494f6b61469d7a02a2d63f0fc4930bb007388d8cfe551de5eb98354e100889f3"
+  "original_sha256": "494f6b61469d7a02a2d63f0fc4930bb007388d8cfe551de5eb98354e100889f3",
+  "render_scale": 0.4648,
+  "render_scale_ar": 0.4648,
+  "render_scale_lat": 0.4653
  },
  {
   "family": "Noto Naskh Arabic",
@@ -648,7 +726,10 @@
   "sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f",
   "size_bytes": 307592,
   "original_file": "originals/arabic/notonaskharabic/NotoNaskhArabic[wght].ttf",
-  "original_sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f"
+  "original_sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f",
+  "render_scale": 0.491,
+  "render_scale_ar": 0.491,
+  "render_scale_lat": 0.4916
  },
  {
   "family": "Noto Nastaliq Urdu",
@@ -684,7 +765,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 0.8624,
+  "render_scale_ar": 0.8624,
+  "render_scale_lat": 0.3055
  },
  {
   "family": "Noto Sans Arabic",
@@ -712,7 +796,10 @@
   "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
   "size_bytes": 844676,
   "original_file": "originals/arabic/notosansarabic/NotoSansArabic[wdth,wght].ttf",
-  "original_sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e"
+  "original_sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
+  "render_scale": 0.4627,
+  "render_scale_ar": 0.4627,
+  "render_scale_lat": 0.4627
  },
  {
   "family": "Playpen Sans Arabic",
@@ -738,7 +825,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.5483,
+  "render_scale_ar": 0.5483,
+  "render_scale_lat": 0.5494
  },
  {
   "family": "Rakkas",
@@ -757,7 +847,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.7929,
+  "render_scale_ar": 0.7929,
+  "render_scale_lat": 0.6857
  },
  {
   "family": "Readex Pro",
@@ -799,7 +892,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 0.8413,
+  "render_scale_ar": 0.8413,
+  "render_scale_lat": 0.5707
  },
  {
   "family": "Reem Kufi",
@@ -835,7 +931,10 @@
     "U+FEFB",
     "U+FEFC"
    ]
-  }
+  },
+  "render_scale": 0.7714,
+  "render_scale_ar": 0.7714,
+  "render_scale_lat": 0.5595
  },
  {
   "family": "Rubik Light",
@@ -861,7 +960,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 51
-  }
+  },
+  "render_scale": 1.0941,
+  "render_scale_ar": 1.0941,
+  "render_scale_lat": 0.671
  },
  {
   "family": "Rubik Light",
@@ -887,7 +989,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 51
-  }
+  },
+  "render_scale": 1.0941,
+  "render_scale_ar": 1.0941,
+  "render_scale_lat": 0.6815
  },
  {
   "family": "Tajawal",
@@ -906,7 +1011,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.6104,
+  "render_scale_ar": 0.6104,
+  "render_scale_lat": 0.6728
  },
  {
   "family": "Tajawal",
@@ -925,7 +1033,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.6503,
+  "render_scale_ar": 0.6503,
+  "render_scale_lat": 0.6986
  },
  {
   "family": "Tajawal",
@@ -944,7 +1055,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.6297,
+  "render_scale_ar": 0.6297,
+  "render_scale_lat": 0.6855
  },
  {
   "family": "Tajawal",
@@ -963,7 +1077,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.6958,
+  "render_scale_ar": 0.6958,
+  "render_scale_lat": 0.7064
  },
  {
   "family": "Tajawal",
@@ -982,7 +1099,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.721,
+  "render_scale_ar": 0.721,
+  "render_scale_lat": 0.7224
  },
  {
   "family": "Anton",
@@ -997,7 +1117,10 @@
   "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab",
   "size_bytes": 170812,
   "original_file": "originals/display/anton/Anton-Regular.ttf",
-  "original_sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab"
+  "original_sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab",
+  "render_scale": 0.6305,
+  "render_scale_ar": 0.6305,
+  "render_scale_lat": 0.5774
  },
  {
   "family": "Archivo Black",
@@ -1012,7 +1135,10 @@
   "sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180",
   "size_bytes": 90988,
   "original_file": "originals/display/archivoblack/ArchivoBlack-Regular.ttf",
-  "original_sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180"
+  "original_sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180",
+  "render_scale": 0.43,
+  "render_scale_ar": 0.43,
+  "render_scale_lat": 0.7419
  },
  {
   "family": "Barlow Condensed",
@@ -1027,7 +1153,10 @@
   "sha256": "e74b750df582c608f35db467b711b2b60d2217618e85e60b72b42dfd00446cab",
   "size_bytes": 110828,
   "original_file": "originals/display/barlowcondensed/BarlowCondensed-Black.ttf",
-  "original_sha256": "e74b750df582c608f35db467b711b2b60d2217618e85e60b72b42dfd00446cab"
+  "original_sha256": "e74b750df582c608f35db467b711b2b60d2217618e85e60b72b42dfd00446cab",
+  "render_scale": 0.6869,
+  "render_scale_ar": 0.6869,
+  "render_scale_lat": 0.6594
  },
  {
   "family": "Barlow Condensed",
@@ -1042,7 +1171,10 @@
   "sha256": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65",
   "size_bytes": 109912,
   "original_file": "originals/display/barlowcondensed/BarlowCondensed-Bold.ttf",
-  "original_sha256": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65"
+  "original_sha256": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65",
+  "render_scale": 0.7597,
+  "render_scale_ar": 0.7597,
+  "render_scale_lat": 0.6918
  },
  {
   "family": "Barlow Condensed",
@@ -1057,7 +1189,10 @@
   "sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260",
   "size_bytes": 110296,
   "original_file": "originals/display/barlowcondensed/BarlowCondensed-ExtraBold.ttf",
-  "original_sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260"
+  "original_sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260",
+  "render_scale": 0.7191,
+  "render_scale_ar": 0.7191,
+  "render_scale_lat": 0.6741
  },
  {
   "family": "Barlow Condensed",
@@ -1072,7 +1207,10 @@
   "sha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17",
   "size_bytes": 103360,
   "original_file": "originals/display/barlowcondensed/BarlowCondensed-Medium.ttf",
-  "original_sha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17"
+  "original_sha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17",
+  "render_scale": 0.8465,
+  "render_scale_ar": 0.8465,
+  "render_scale_lat": 0.7251
  },
  {
   "family": "Barlow Condensed",
@@ -1087,7 +1225,10 @@
   "sha256": "583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996",
   "size_bytes": 102480,
   "original_file": "originals/display/barlowcondensed/BarlowCondensed-Regular.ttf",
-  "original_sha256": "583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996"
+  "original_sha256": "583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996",
+  "render_scale": 0.8996,
+  "render_scale_ar": 0.8996,
+  "render_scale_lat": 0.7456
  },
  {
   "family": "Barlow Condensed",
@@ -1102,7 +1243,10 @@
   "sha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9",
   "size_bytes": 109428,
   "original_file": "originals/display/barlowcondensed/BarlowCondensed-SemiBold.ttf",
-  "original_sha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9"
+  "original_sha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9",
+  "render_scale": 0.8052,
+  "render_scale_ar": 0.8052,
+  "render_scale_lat": 0.7104
  },
  {
   "family": "Bebas Neue",
@@ -1117,7 +1261,10 @@
   "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
   "size_bytes": 61400,
   "original_file": "originals/display/bebasneue/BebasNeue-Regular.ttf",
-  "original_sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73"
+  "original_sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
+  "render_scale": 0.4241,
+  "render_scale_ar": 0.4241,
+  "render_scale_lat": 0.7692
  },
  {
   "family": "Bungee",
@@ -1132,7 +1279,10 @@
   "sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f",
   "size_bytes": 118996,
   "original_file": "originals/display/bungee/Bungee-Regular.ttf",
-  "original_sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f"
+  "original_sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f",
+  "render_scale": 0.3162,
+  "render_scale_ar": 0.3162,
+  "render_scale_lat": 0.3881
  },
  {
   "family": "Michroma",
@@ -1147,7 +1297,10 @@
   "sha256": "b62301163788bc5b7f8fcac0b74b184e34e1827e577b499ecb724da065098f87",
   "size_bytes": 64344,
   "original_file": "originals/display/michroma/Michroma-Regular.ttf",
-  "original_sha256": "b62301163788bc5b7f8fcac0b74b184e34e1827e577b499ecb724da065098f87"
+  "original_sha256": "b62301163788bc5b7f8fcac0b74b184e34e1827e577b499ecb724da065098f87",
+  "render_scale": 0.362,
+  "render_scale_ar": 0.362,
+  "render_scale_lat": 0.5662
  },
  {
   "family": "Righteous",
@@ -1162,7 +1315,10 @@
   "sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a",
   "size_bytes": 43104,
   "original_file": "originals/display/righteous/Righteous-Regular.ttf",
-  "original_sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a"
+  "original_sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a",
+  "render_scale": 0.8123,
+  "render_scale_ar": 0.0,
+  "render_scale_lat": 0.8123
  },
  {
   "family": "Russo One",
@@ -1177,7 +1333,10 @@
   "sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df",
   "size_bytes": 39124,
   "original_file": "originals/display/russoone/RussoOne-Regular.ttf",
-  "original_sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df"
+  "original_sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df",
+  "render_scale": 0.836,
+  "render_scale_ar": 0.0,
+  "render_scale_lat": 0.836
  },
  {
   "family": "DM Sans 9pt",
@@ -1205,7 +1364,10 @@
   "sha256": "22259c0cc8237221b80f44c76ba8d36e6bce3cda72779f5b2773643d499720ae",
   "size_bytes": 285040,
   "original_file": "originals/english/dmsans/DMSans-Italic[opsz,wght].ttf",
-  "original_sha256": "22259c0cc8237221b80f44c76ba8d36e6bce3cda72779f5b2773643d499720ae"
+  "original_sha256": "22259c0cc8237221b80f44c76ba8d36e6bce3cda72779f5b2773643d499720ae",
+  "render_scale": 0.5556,
+  "render_scale_ar": 0.5556,
+  "render_scale_lat": 0.7438
  },
  {
   "family": "DM Sans 9pt",
@@ -1233,7 +1395,10 @@
   "sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
   "size_bytes": 240164,
   "original_file": "originals/english/dmsans/DMSans[opsz,wght].ttf",
-  "original_sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d"
+  "original_sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
+  "render_scale": 0.5764,
+  "render_scale_ar": 0.5764,
+  "render_scale_lat": 0.7608
  },
  {
   "family": "Exo 2",
@@ -1255,7 +1420,10 @@
   "sha256": "bad568cea9ed23d6ae4aea41ad3f7747752952aabdd85d7f01474af392a21b32",
   "size_bytes": 302556,
   "original_file": "originals/english/exo2/Exo2-Italic[wght].ttf",
-  "original_sha256": "bad568cea9ed23d6ae4aea41ad3f7747752952aabdd85d7f01474af392a21b32"
+  "original_sha256": "bad568cea9ed23d6ae4aea41ad3f7747752952aabdd85d7f01474af392a21b32",
+  "render_scale": 0.5035,
+  "render_scale_ar": 0.5035,
+  "render_scale_lat": 0.678
  },
  {
   "family": "Exo 2",
@@ -1277,7 +1445,10 @@
   "sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5",
   "size_bytes": 303940,
   "original_file": "originals/english/exo2/Exo2[wght].ttf",
-  "original_sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5"
+  "original_sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5",
+  "render_scale": 0.5156,
+  "render_scale_ar": 0.5156,
+  "render_scale_lat": 0.6834
  },
  {
   "family": "Fredoka Light",
@@ -1305,7 +1476,10 @@
   "sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8",
   "size_bytes": 159184,
   "original_file": "originals/english/fredoka/Fredoka[wdth,wght].ttf",
-  "original_sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8"
+  "original_sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8",
+  "render_scale": 0.5811,
+  "render_scale_ar": 0.5811,
+  "render_scale_lat": 0.8293
  },
  {
   "family": "Inter",
@@ -1333,7 +1507,10 @@
   "sha256": "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6",
   "size_bytes": 906596,
   "original_file": "originals/english/inter/Inter-Italic[opsz,wght].ttf",
-  "original_sha256": "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6"
+  "original_sha256": "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6",
+  "render_scale": 0.4821,
+  "render_scale_ar": 0.4821,
+  "render_scale_lat": 0.6927
  },
  {
   "family": "Inter",
@@ -1361,7 +1538,10 @@
   "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
   "size_bytes": 876576,
   "original_file": "originals/english/inter/Inter[opsz,wght].ttf",
-  "original_sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
+  "original_sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+  "render_scale": 0.5023,
+  "render_scale_ar": 0.5023,
+  "render_scale_lat": 0.7033
  },
  {
   "family": "Manrope ExtraLight",
@@ -1383,7 +1563,10 @@
   "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
   "size_bytes": 164700,
   "original_file": "originals/english/manrope/Manrope[wght].ttf",
-  "original_sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6"
+  "original_sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
+  "render_scale": 0.4317,
+  "render_scale_ar": 0.4317,
+  "render_scale_lat": 0.7672
  },
  {
   "family": "Montserrat Thin",
@@ -1405,7 +1588,10 @@
   "sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c",
   "size_bytes": 762376,
   "original_file": "originals/english/montserrat/Montserrat-Italic[wght].ttf",
-  "original_sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c"
+  "original_sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c",
+  "render_scale": 0.5156,
+  "render_scale_ar": 0.5156,
+  "render_scale_lat": 0.6572
  },
  {
   "family": "Montserrat Thin",
@@ -1427,7 +1613,10 @@
   "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
   "size_bytes": 744936,
   "original_file": "originals/english/montserrat/Montserrat[wght].ttf",
-  "original_sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7"
+  "original_sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
+  "render_scale": 0.5335,
+  "render_scale_ar": 0.5335,
+  "render_scale_lat": 0.6667
  },
  {
   "family": "Oswald",
@@ -1449,7 +1638,10 @@
   "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
   "size_bytes": 172088,
   "original_file": "originals/english/oswald/Oswald[wght].ttf",
-  "original_sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817"
+  "original_sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
+  "render_scale": 0.4684,
+  "render_scale_ar": 0.4684,
+  "render_scale_lat": 0.5892
  },
  {
   "family": "Outfit Thin",
@@ -1471,7 +1663,10 @@
   "sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade",
   "size_bytes": 110884,
   "original_file": "originals/english/outfit/Outfit[wght].ttf",
-  "original_sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade"
+  "original_sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade",
+  "render_scale": 0.4736,
+  "render_scale_ar": 0.4736,
+  "render_scale_lat": 0.8212
  },
  {
   "family": "Playfair Display",
@@ -1493,7 +1688,10 @@
   "sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b",
   "size_bytes": 278688,
   "original_file": "originals/english/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
-  "original_sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b"
+  "original_sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b",
+  "render_scale": 0.5643,
+  "render_scale_ar": 0.5643,
+  "render_scale_lat": 0.7363
  },
  {
   "family": "Playfair Display",
@@ -1515,7 +1713,10 @@
   "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
   "size_bytes": 300724,
   "original_file": "originals/english/playfairdisplay/PlayfairDisplay[wght].ttf",
-  "original_sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6"
+  "original_sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
+  "render_scale": 0.5643,
+  "render_scale_ar": 0.5643,
+  "render_scale_lat": 0.7103
  },
  {
   "family": "Plus Jakarta Sans",
@@ -1537,7 +1738,10 @@
   "sha256": "9529eb888668b6a3c6dd75b6341a2fc5263fb6c9e788822e6117c29dd9e8b115",
   "size_bytes": 183188,
   "original_file": "originals/english/plusjakartasans/PlusJakartaSans-Italic[wght].ttf",
-  "original_sha256": "9529eb888668b6a3c6dd75b6341a2fc5263fb6c9e788822e6117c29dd9e8b115"
+  "original_sha256": "9529eb888668b6a3c6dd75b6341a2fc5263fb6c9e788822e6117c29dd9e8b115",
+  "render_scale": 0.4309,
+  "render_scale_ar": 0.4309,
+  "render_scale_lat": 0.5985
  },
  {
   "family": "Plus Jakarta Sans",
@@ -1559,7 +1763,10 @@
   "sha256": "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8",
   "size_bytes": 176288,
   "original_file": "originals/english/plusjakartasans/PlusJakartaSans[wght].ttf",
-  "original_sha256": "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8"
+  "original_sha256": "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8",
+  "render_scale": 0.4931,
+  "render_scale_ar": 0.4931,
+  "render_scale_lat": 0.606
  },
  {
   "family": "Poppins Black",
@@ -1574,7 +1781,10 @@
   "sha256": "d82aaaf98a9283f9a8edd24e51173337d8eaf09e25cd3d98831f8ec8461748a1",
   "size_bytes": 153440,
   "original_file": "originals/english/poppins/Poppins-Black.ttf",
-  "original_sha256": "d82aaaf98a9283f9a8edd24e51173337d8eaf09e25cd3d98831f8ec8461748a1"
+  "original_sha256": "d82aaaf98a9283f9a8edd24e51173337d8eaf09e25cd3d98831f8ec8461748a1",
+  "render_scale": 0.6143,
+  "render_scale_ar": 0.6143,
+  "render_scale_lat": 0.5131
  },
  {
   "family": "Poppins",
@@ -1589,7 +1799,10 @@
   "sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
   "size_bytes": 155996,
   "original_file": "originals/english/poppins/Poppins-Bold.ttf",
-  "original_sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c"
+  "original_sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+  "render_scale": 0.6143,
+  "render_scale_ar": 0.6143,
+  "render_scale_lat": 0.5341
  },
  {
   "family": "Poppins ExtraBold",
@@ -1604,7 +1817,10 @@
   "sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1",
   "size_bytes": 154836,
   "original_file": "originals/english/poppins/Poppins-ExtraBold.ttf",
-  "original_sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1"
+  "original_sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1",
+  "render_scale": 0.6143,
+  "render_scale_ar": 0.6143,
+  "render_scale_lat": 0.5246
  },
  {
   "family": "Poppins Medium",
@@ -1619,7 +1835,10 @@
   "sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
   "size_bytes": 158576,
   "original_file": "originals/english/poppins/Poppins-Medium.ttf",
-  "original_sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05"
+  "original_sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+  "render_scale": 0.6143,
+  "render_scale_ar": 0.6143,
+  "render_scale_lat": 0.5595
  },
  {
   "family": "Poppins",
@@ -1634,7 +1853,10 @@
   "sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
   "size_bytes": 160316,
   "original_file": "originals/english/poppins/Poppins-Regular.ttf",
-  "original_sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba"
+  "original_sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+  "render_scale": 0.6143,
+  "render_scale_ar": 0.6143,
+  "render_scale_lat": 0.569
  },
  {
   "family": "Poppins SemiBold",
@@ -1649,7 +1871,10 @@
   "sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286",
   "size_bytes": 157312,
   "original_file": "originals/english/poppins/Poppins-SemiBold.ttf",
-  "original_sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+  "original_sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286",
+  "render_scale": 0.6143,
+  "render_scale_ar": 0.6143,
+  "render_scale_lat": 0.5478
  },
  {
   "family": "Rajdhani",
@@ -1664,7 +1889,10 @@
   "sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
   "size_bytes": 400680,
   "original_file": "originals/english/rajdhani/Rajdhani-Bold.ttf",
-  "original_sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd"
+  "original_sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
+  "render_scale": 0.5429,
+  "render_scale_ar": 0.5429,
+  "render_scale_lat": 0.7493
  },
  {
   "family": "Rajdhani",
@@ -1679,7 +1907,10 @@
   "sha256": "12ff7dcfe4c206e3875ac53b1762eab57de6a2fa7f5a86c26b97b88d6591eac2",
   "size_bytes": 384348,
   "original_file": "originals/english/rajdhani/Rajdhani-Medium.ttf",
-  "original_sha256": "12ff7dcfe4c206e3875ac53b1762eab57de6a2fa7f5a86c26b97b88d6591eac2"
+  "original_sha256": "12ff7dcfe4c206e3875ac53b1762eab57de6a2fa7f5a86c26b97b88d6591eac2",
+  "render_scale": 0.5429,
+  "render_scale_ar": 0.5429,
+  "render_scale_lat": 0.7741
  },
  {
   "family": "Rajdhani",
@@ -1694,7 +1925,10 @@
   "sha256": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98",
   "size_bytes": 377860,
   "original_file": "originals/english/rajdhani/Rajdhani-Regular.ttf",
-  "original_sha256": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98"
+  "original_sha256": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98",
+  "render_scale": 0.5429,
+  "render_scale_ar": 0.5429,
+  "render_scale_lat": 0.7835
  },
  {
   "family": "Rajdhani",
@@ -1709,7 +1943,10 @@
   "sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da",
   "size_bytes": 390340,
   "original_file": "originals/english/rajdhani/Rajdhani-SemiBold.ttf",
-  "original_sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da"
+  "original_sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da",
+  "render_scale": 0.5429,
+  "render_scale_ar": 0.5429,
+  "render_scale_lat": 0.7626
  },
  {
   "family": "Roboto",
@@ -1737,7 +1974,10 @@
   "sha256": "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182",
   "size_bytes": 530944,
   "original_file": "originals/english/roboto/Roboto-Italic[wdth,wght].ttf",
-  "original_sha256": "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182"
+  "original_sha256": "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182",
+  "render_scale": 0.7072,
+  "render_scale_ar": 0.7072,
+  "render_scale_lat": 0.8497
  },
  {
   "family": "Roboto",
@@ -1765,7 +2005,10 @@
   "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
   "size_bytes": 488584,
   "original_file": "originals/english/roboto/Roboto[wdth,wght].ttf",
-  "original_sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134"
+  "original_sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
+  "render_scale": 0.7143,
+  "render_scale_ar": 0.7143,
+  "render_scale_lat": 0.836
  },
  {
   "family": "Sora",
@@ -1787,7 +2030,10 @@
   "sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c",
   "size_bytes": 111400,
   "original_file": "originals/english/sora/Sora[wght].ttf",
-  "original_sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c"
+  "original_sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c",
+  "render_scale": 0.3688,
+  "render_scale_ar": 0.3688,
+  "render_scale_lat": 0.6503
  },
  {
   "family": "Space Grotesk Light",
@@ -1809,7 +2055,10 @@
   "sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72",
   "size_bytes": 136676,
   "original_file": "originals/english/spacegrotesk/SpaceGrotesk[wght].ttf",
-  "original_sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72"
+  "original_sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72",
+  "render_scale": 0.3733,
+  "render_scale_ar": 0.3733,
+  "render_scale_lat": 0.7007
  },
  {
   "family": "Syne",
@@ -1831,7 +2080,10 @@
   "sha256": "ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a",
   "size_bytes": 146980,
   "original_file": "originals/english/syne/Syne[wght].ttf",
-  "original_sha256": "ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a"
+  "original_sha256": "ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a",
+  "render_scale": 0.7338,
+  "render_scale_ar": 0.7338,
+  "render_scale_lat": 0.6989
  },
  {
   "family": "Urbanist",
@@ -1853,7 +2105,10 @@
   "sha256": "05ac7a65decda23806d1678d44b8ef23dd656d6793555499dd79ee24c3e777ed",
   "size_bytes": 87508,
   "original_file": "originals/english/urbanist/Urbanist-Italic[wght].ttf",
-  "original_sha256": "05ac7a65decda23806d1678d44b8ef23dd656d6793555499dd79ee24c3e777ed"
+  "original_sha256": "05ac7a65decda23806d1678d44b8ef23dd656d6793555499dd79ee24c3e777ed",
+  "render_scale": 0.6324,
+  "render_scale_ar": 0.6324,
+  "render_scale_lat": 0.7626
  },
  {
   "family": "Urbanist",
@@ -1875,7 +2130,10 @@
   "sha256": "748362d51eb276840e9f0023cd2d98299bf709a95fb3a5ae4ffcb624c638ebb9",
   "size_bytes": 84840,
   "original_file": "originals/english/urbanist/Urbanist[wght].ttf",
-  "original_sha256": "748362d51eb276840e9f0023cd2d98299bf709a95fb3a5ae4ffcb624c638ebb9"
+  "original_sha256": "748362d51eb276840e9f0023cd2d98299bf709a95fb3a5ae4ffcb624c638ebb9",
+  "render_scale": 0.6324,
+  "render_scale_ar": 0.6324,
+  "render_scale_lat": 0.7712
  },
  {
   "family": "Fira Code Light",
@@ -1897,7 +2155,10 @@
   "sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb",
   "size_bytes": 260364,
   "original_file": "originals/monospace/firacode/FiraCode[wght].ttf",
-  "original_sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb"
+  "original_sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb",
+  "render_scale": 0.5218,
+  "render_scale_ar": 0.5218,
+  "render_scale_lat": 0.633
  },
  {
   "family": "IBM Plex Mono",
@@ -1912,7 +2173,10 @@
   "sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be",
   "size_bytes": 137784,
   "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-Bold.ttf",
-  "original_sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be"
+  "original_sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be",
+  "render_scale": 0.5193,
+  "render_scale_ar": 0.5193,
+  "render_scale_lat": 0.7639
  },
  {
   "family": "IBM Plex Mono Medium",
@@ -1927,7 +2191,10 @@
   "sha256": "a9b4c49bb299e05b5f6c481e7fb5e78943d2793249a0c8874ab574a2d1ea6755",
   "size_bytes": 136704,
   "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-Medium.ttf",
-  "original_sha256": "a9b4c49bb299e05b5f6c481e7fb5e78943d2793249a0c8874ab574a2d1ea6755"
+  "original_sha256": "a9b4c49bb299e05b5f6c481e7fb5e78943d2793249a0c8874ab574a2d1ea6755",
+  "render_scale": 0.5193,
+  "render_scale_ar": 0.5193,
+  "render_scale_lat": 0.7672
  },
  {
   "family": "IBM Plex Mono",
@@ -1942,7 +2209,10 @@
   "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
   "size_bytes": 135580,
   "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-Regular.ttf",
-  "original_sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46"
+  "original_sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
+  "render_scale": 0.5193,
+  "render_scale_ar": 0.5193,
+  "render_scale_lat": 0.7706
  },
  {
   "family": "IBM Plex Mono SemiBold",
@@ -1957,7 +2227,10 @@
   "sha256": "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46",
   "size_bytes": 140216,
   "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-SemiBold.ttf",
-  "original_sha256": "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46"
+  "original_sha256": "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46",
+  "render_scale": 0.5193,
+  "render_scale_ar": 0.5193,
+  "render_scale_lat": 0.7656
  },
  {
   "family": "JetBrains Mono",
@@ -1979,7 +2252,10 @@
   "sha256": "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558",
   "size_bytes": 191556,
   "original_file": "originals/monospace/jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
-  "original_sha256": "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558"
+  "original_sha256": "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558",
+  "render_scale": 0.5348,
+  "render_scale_ar": 0.5348,
+  "render_scale_lat": 0.7479
  },
  {
   "family": "JetBrains Mono",
@@ -2001,7 +2277,10 @@
   "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
   "size_bytes": 187208,
   "original_file": "originals/monospace/jetbrainsmono/JetBrainsMono[wght].ttf",
-  "original_sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda"
+  "original_sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+  "render_scale": 0.5348,
+  "render_scale_ar": 0.5348,
+  "render_scale_lat": 0.7576
  },
  {
   "family": "Space Mono",
@@ -2016,7 +2295,10 @@
   "sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59",
   "size_bytes": 98232,
   "original_file": "originals/monospace/spacemono/SpaceMono-Bold.ttf",
-  "original_sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59"
+  "original_sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59",
+  "render_scale": 0.5193,
+  "render_scale_ar": 0.5193,
+  "render_scale_lat": 0.6723
  },
  {
   "family": "Space Mono",
@@ -2031,7 +2313,10 @@
   "sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18",
   "size_bytes": 99356,
   "original_file": "originals/monospace/spacemono/SpaceMono-Regular.ttf",
-  "original_sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18"
+  "original_sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18",
+  "render_scale": 0.5193,
+  "render_scale_ar": 0.5193,
+  "render_scale_lat": 0.6737
  },
  {
   "family": "Ubuntu Mono",
@@ -2046,7 +2331,10 @@
   "sha256": "11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b",
   "size_bytes": 191400,
   "original_file": "originals/monospace/ubuntumono/UbuntuMono-Bold.ttf",
-  "original_sha256": "11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b"
+  "original_sha256": "11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b",
+  "render_scale": 0.6324,
+  "render_scale_ar": 0.6324,
+  "render_scale_lat": 0.9897
  },
  {
   "family": "Ubuntu Mono",
@@ -2061,7 +2349,10 @@
   "sha256": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63",
   "size_bytes": 205748,
   "original_file": "originals/monospace/ubuntumono/UbuntuMono-Regular.ttf",
-  "original_sha256": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63"
+  "original_sha256": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63",
+  "render_scale": 0.6324,
+  "render_scale_ar": 0.6324,
+  "render_scale_lat": 1.0
  },
  {
   "family": "Changa",
@@ -2081,7 +2372,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.4917,
+  "render_scale_ar": 0.4917,
+  "render_scale_lat": 0.5197
  },
  {
   "family": "Changa",
@@ -2101,7 +2395,10 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.5441,
+  "render_scale_ar": 0.5441,
+  "render_scale_lat": 0.544
  },
  {
   "family": "Changa",
@@ -2121,6 +2418,9 @@
   "patch": {
    "id": "arabic-pfb-isolated-cmap-alias-v2",
    "aliases": 42
-  }
+  },
+  "render_scale": 0.5086,
+  "render_scale_ar": 0.5086,
+  "render_scale_lat": 0.528
  }
 ]

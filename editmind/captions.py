@@ -393,27 +393,34 @@ def _pil_measure(text: str, font_file: str, size: int) -> int:
     return r - l
 
 
-def _measure_mixed(text: str, ar_file: str, lat_file: str, size: int) -> int:
+def _measure_mixed(text: str, ar_file: str, lat_file: str, size: int,
+                   ar_scale: float = 1.0, lat_scale: float = 1.0) -> int:
     """Width of a mixed line: Arabic runs measured with the Arabic face,
-    Latin runs with the Latin face (libass shapes them separately too)."""
+    Latin runs with the Latin face (libass shapes them separately too).
+    render_scale corrects PIL's metric width to libass's rendered width
+    (measured per font by scripts/calibrate_render_scale.py)."""
     total = 0
     for chunk, is_lat in _latin_runs(text):
         if not chunk.strip():
-            total += _pil_measure(chunk or " ", ar_file, size)
+            total += _pil_measure(chunk or " ", ar_file, size) * ar_scale
         else:
-            total += _pil_measure(chunk, lat_file if is_lat else ar_file, size)
-    return total
+            total += (_pil_measure(chunk, lat_file if is_lat else ar_file,
+                                   size)
+                      * (lat_scale if is_lat else ar_scale))
+    return int(total)
 
 
 def _wrap_pixels(words: list[str], ar_file: str, lat_file: str, size: int,
-                 max_width: int) -> list[str] | None:
+                 max_width: int, ar_scale: float = 1.0,
+                 lat_scale: float = 1.0) -> list[str] | None:
     """Greedy pixel-measured wrap into at most two lines. None if 2 lines
     cannot hold the text at this size."""
     lines: list[str] = []
     cur = ""
     for w in words:
         cand = f"{cur} {w}".strip()
-        if cur and _measure_mixed(cand, ar_file, lat_file, size) > max_width:
+        if cur and _measure_mixed(cand, ar_file, lat_file, size,
+                                  ar_scale, lat_scale) > max_width:
             lines.append(cur)
             cur = w
             if len(lines) == 2:
@@ -429,16 +436,19 @@ def _wrap_pixels(words: list[str], ar_file: str, lat_file: str, size: int,
 
 def fit_font_size(words: list[str], ar_file: str, lat_file: str,
                   start_size: int, max_width: int,
-                  min_size: int) -> tuple[int, list[str]]:
+                  min_size: int, ar_scale: float = 1.0,
+                  lat_scale: float = 1.0) -> tuple[int, list[str]]:
     """Adaptive sizing: walk down from start_size until the cue fits two
     lines inside the safe width; never below the optical floor."""
     size = start_size
     while size > min_size:
-        lines = _wrap_pixels(words, ar_file, lat_file, size, max_width)
+        lines = _wrap_pixels(words, ar_file, lat_file, size, max_width,
+                             ar_scale, lat_scale)
         if lines is not None:
             return size, lines
         size -= 2
-    lines = _wrap_pixels(words, ar_file, lat_file, min_size, max_width)
+    lines = _wrap_pixels(words, ar_file, lat_file, min_size, max_width,
+                         ar_scale, lat_scale)
     if lines is None:  # even the floor overflows: two longest-measure lines
         lines = _wrap_pixels(words, ar_file, lat_file, min_size,
                              max_width * 2) or [" ".join(words)]
@@ -491,6 +501,17 @@ def to_ass_typex(cues: list[dict], play_res: tuple[int, int],
             f"{preset['english_font']!r}")
     ar_file = str(_tx.FONTS_ROOT / ar_entry["file"])
     lat_file = str(_tx.FONTS_ROOT / lat_entry["file"])
+    # libass renders each font at its own measured scale relative to the
+    # declared ASS size (Cairo 0.488, DejaVu 1.0, ...): declare
+    # size/render_scale so the RENDERED size is the intended one, and
+    # convert PIL metric widths to rendered widths with the same scale.
+    # script-specific scales first: the generic render_scale on a Latin-only
+    # font was measured through fallback shaping and is bogus (Inter: 0.50
+    # vs the true Latin 0.70).
+    ar_scale = float(ar_entry.get("render_scale_ar")
+                     or ar_entry.get("render_scale") or 1.0)
+    lat_scale = float(lat_entry.get("render_scale_lat")
+                      or lat_entry.get("render_scale") or 1.0)
 
     import math
     w, h = play_res
@@ -541,6 +562,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
     hi = preset["highlight"]
     lat = preset["english_font"]
+    # Cue tails (+0.15s breath room) must never bleed into the next cue:
+    # overlapping dim layers print two lines on top of each other.
+    cue_end = {}
+    ordered = sorted(cues, key=lambda c: c["start"])
+    for i, c in enumerate(ordered):
+        nxt = ordered[i + 1]["start"] if i + 1 < len(ordered) else None
+        cue_end[id(c)] = min(c["end"], nxt) if nxt is not None else c["end"]
     for c in cues:
         words = c["text"].split()
         fit_size, lines = fit_font_size(words, ar_file, lat_file, start_size,
@@ -583,8 +611,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             # Tight, even word gaps (visual review): a third of the font's
             # space glyph, and ZERO gap after a fragment ending in tatweel
             # so an "الـ" prefix stays attached to its noun.
-            space_w = max(2, _pil_measure(" ", ar_file, fit_size) // 3)
-            widths = [_pil_measure(t, lat_file if isl else ar_file, fit_size)
+            # \fs already compensates 1/render_scale, so rendered widths
+            # equal PIL widths at fit_size - do NOT scale the metrics here.
+            space_w = max(3, _pil_measure(" ", ar_file, fit_size) // 2)
+            widths = [_pil_measure(t, lat_file if isl else ar_file,
+                                   fit_size)
                       for t, isl, _ in frags]
             visual = list(reversed(order))  # rightmost fragment first
             gaps = [0 if frags[oi][0].endswith("ـ") else space_w
@@ -599,7 +630,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 fn = f"{{\\fn{lat}}}" if is_lat else ""
                 bare = text.strip(".,!?:;()[]{}\"'")
                 hi_tag = ("{\\1c" + hi + "&}") if (is_lat and bare in kw) else ""
-                base_tags = f"{{\\an5\\pos({cx:.0f},{cy}){shrink}}}{fn}"
+                fs_tag = max(8, round(fit_size
+                                      / (lat_scale if is_lat else ar_scale)))
+                base_tags = (f"{{\\an5\\pos({cx:.0f},{cy})\\fs{fs_tag}}}"
+                             f"{fn}")
                 events.append(
                     f"Dialogue: 0,{_fmt_ass(c['start'])},{_fmt_ass(c['end'])},"
                     f"TypeXDim,,0,0,0,,{base_tags}{{\\1c&H00C8C8C8&}}{text}")
