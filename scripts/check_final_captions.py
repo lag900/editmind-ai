@@ -65,6 +65,7 @@ def expected_width(cue, ar_file, lat_file, ar_scale, lat_scale):
 
 
 def main(video: str, ass_path: str) -> int:
+    tag = Path(video).stem
     cues, playy = parse_cues(ass_path)
     # 1) no overlapping cue intervals (seam double-print)
     hard_fail = []
@@ -72,7 +73,27 @@ def main(video: str, ass_path: str) -> int:
         if a["end"] > b["start"] + 1e-3:
             hard_fail.append(f"OVERLAP: cue {a['start']:.2f}-{a['end']:.2f} "
                              f"vs next start {b['start']:.2f}")
-    preset = _tx.select_preset("educational")
+    # static tofu check: char coverage in the resolved fonts
+    from fontTools.ttLib import TTFont
+    preset0 = _tx.select_preset("educational")
+    lib0 = _tx.FontLibrary()
+    for role, rng in (("arabic_font", None), ("english_font", None)):
+        e = lib0.resolve(preset0[role], preset0["weight"])
+        cmap = TTFont(str(_tx.FONTS_ROOT / e["file"]),
+                      fontNumber=0).getBestCmap()
+        ass_text = Path(ass_path).read_text()
+        chars = set(re.sub(r"[\{\}\\a-zA-Z0-9:.,&;#H%()=\-/ ]", "",
+                           ass_text))
+        is_lat = role == "english_font"
+        missing = set()
+        for ch in chars:
+            lat = ord(ch) < 0x0600
+            if lat == is_lat and ord(ch) > 32 and ord(ch) not in cmap:
+                missing.add(ch)
+        if missing:
+            hard_fail.append(
+                f"TOFU: {preset0[role]} lacks glyphs: {sorted(missing)[:8]}")
+    preset = preset0
     lib = _tx.FontLibrary()
     ar_entry = lib.resolve(preset["arabic_font"], preset["weight"])
     lat_entry = lib.resolve(preset["english_font"], preset["weight"])
@@ -85,7 +106,7 @@ def main(video: str, ass_path: str) -> int:
     print(f"{len(cues)} cues")
     for i, cue in enumerate(cues):
         mid = (cue["start"] + cue["end"]) / 2
-        frame = f"/tmp/qgate_{i:02d}.png"
+        frame = f"/tmp/qgate_{tag}_{i:02d}.png"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video,
                         "-ss", f"{mid:.2f}", "-frames:v", "1", frame],
                        check=True)

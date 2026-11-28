@@ -614,8 +614,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             # \fs already compensates 1/render_scale, so rendered widths
             # equal PIL widths at fit_size - do NOT scale the metrics here.
             space_w = max(3, _pil_measure(" ", ar_file, fit_size) // 2)
-            widths = [_pil_measure(t, lat_file if isl else ar_file,
-                                   fit_size)
+            # libass advances run a few percent wider than PIL getlength
+            # (measured: +6.5% on Cairo); padding here keeps inter-word
+            # gaps positive everywhere - touching words read as one.
+            widths = [int(_pil_measure(t, lat_file if isl else ar_file,
+                                       fit_size) * 1.05) + 2
                       for t, isl, _ in frags]
             visual = list(reversed(order))  # rightmost fragment first
             gaps = [0 if frags[oi][0].endswith("ـ") else space_w
