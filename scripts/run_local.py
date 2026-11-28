@@ -5,6 +5,9 @@ one is available, CPU otherwise. Prints the results folder at the end.
 Usage:
     python3 scripts/run_local.py path/to/clip.mp4 [out_dir] [--draft]
 
+    --safe-preview  preserve the full source, no ASR/captions/crops/cuts;
+                    mildly level audio and write an honest review manifest
+
     --draft   skip the drone-v4 reference pass (faster, captions are
               whisper-small draft quality)
 """
@@ -29,9 +32,9 @@ def pick_device() -> str:
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if a != "--draft"]
+    args = [a for a in sys.argv[1:] if a not in ("--draft", "--safe-preview")]
     draft = "--draft" in sys.argv
-    if not args:
+    if not args or "--help" in args or "-h" in args:
         print(__doc__)
         return 2
     clip = Path(args[0]).expanduser().resolve()
@@ -42,6 +45,10 @@ def main() -> int:
     if not out.is_absolute():
         out = (Path.cwd() / out).resolve()
     out.mkdir(parents=True, exist_ok=True)
+
+    if "--safe-preview" in sys.argv:
+        return subprocess.run([sys.executable, str(REPO / "scripts/preserve_preview.py"),
+                               str(clip), str(out / "clip_preserved.mp4")]).returncode
 
     device = pick_device()
     print(f"[run_local] device: {device}")
@@ -54,12 +61,19 @@ def main() -> int:
                         "-ac", "1", "-ar", "16000", str(wav)], check=True)
 
     small = out / "clip_transcript_small.json"
-    if not small.exists():
+    previous = json.loads(small.read_text()) if small.exists() else {}
+    if previous.get("settings", {}).get("vad_filter") is not False:
         print("[run_local] whisper-small transcript (word timings)")
         from editmind.transcribe import transcribe
         tr = transcribe(str(wav), language="ar", device=device,
                         compute_type="float16" if device == "cuda" else "int8")
         small.write_text(json.dumps(tr.to_dict(), ensure_ascii=False, indent=1))
+        # Derived text and cuts must not retain the old incomplete VAD result.
+        for suffix in ("transcript_corrected.json", "transcript_audit.json", "sc.json"):
+            stale = out / f"clip_{suffix}"
+            if stale.exists():
+                import time
+                stale.rename(stale.with_name(stale.name + f".pre-quiet-fix-{time.time_ns()}.bak"))
 
     dref = out / "clip_drone_ref.json"
     if not draft and not dref.exists():

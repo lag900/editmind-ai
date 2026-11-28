@@ -1,0 +1,31 @@
+# Safe repair previews
+
+Use this when automatic captions or camera choices are not reliable:
+
+```
+python scripts/run_local.py input.mp4 output/review --safe-preview
+```
+
+The result preserves source duration and framing. It does not invent
+captions, remove speech, add callouts, or crop. It uses gentle static image
+adjustment and slow audio gain leveling, then writes measured loudness and
+an explicit unreviewed-audio flag in a JSON sidecar. It is a repair baseline,
+not a finished creative edit. Listen before accepting audio quality.
+
+## Quiet-speaker regression
+
+VAD pre-filtering omitted substantial quiet speech in a two-speaker recording.
+Absence of ASR words is not silence evidence. Transcription now defaults to
+no VAD and records that setting; run_local invalidates older VAD caches.
+The real-audio cut planner independently vetoes removals touching activity
+above -60 dBFS with 120 ms margins. This threshold is deliberately conservative:
+room noise can veto every cut. It is not a trained speech detector and does
+not promise to protect speech below its threshold. In that case use the
+source-preserving mode.
+
+Unverified caption text is withheld by the creative renderer unless explicitly
+requested as a development draft with CD_UNVERIFIED_CAPTION_DRAFT=1. A reviewed
+transcript may set caption_reviewed=true. Review text and timing, not only
+spelling. Agreement between models is not an accuracy score.
+
+Full-frame fallback remains required when speaker selection is unknown.

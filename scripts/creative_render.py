@@ -650,7 +650,10 @@ def main():
             we = pieces[0][1] if len(pieces) == 1 else pieces[0][0] + max(
                 0.08, (w["end"] - w["start"]) * 0.5)
             words.append({"start": ws, "end": we, "word": w["word"]})
-    cues = _chunk_words(sorted(words, key=lambda x: x["start"]))
+    # Text accuracy is not established by model agreement. Keep an explicit
+    # draft opt-in for developers, never silently burn guessed words in.
+    captions_allowed = tr.get("caption_reviewed") is True or os.environ.get("CD_UNVERIFIED_CAPTION_DRAFT") == "1"
+    cues = _chunk_words(sorted(words, key=lambda x: x["start"])) if captions_allowed else []
     from editmind.captions import to_png_overlays_typex
     cap_dir = Path("/tmp/cd_caption_pngs")
     cap_overlays, cue_map = to_png_overlays_typex(
@@ -856,7 +859,9 @@ def main():
                               "graphics, verified fonts)",
                    "cards": cards, "rendered": bool(cards)},
             "V5": {"content": "TypeX positioned captions",
-                   "ass": str(ass_path), "cues": len(cues), "rendered": True},
+                   "ass": str(ass_path), "cues": len(cues), "rendered": bool(cues),
+                   "text_reviewed": tr.get("caption_reviewed") is True,
+                   "reason": "reviewed or explicit draft opt-in" if captions_allowed else "unverified text withheld"},
             "A1": {"content": "original speech + per-cut crossfades",
                    "rendered": True},
             "A3": {"content": "SoundX events tied to visual events",

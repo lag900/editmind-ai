@@ -89,7 +89,7 @@ class Gap:
         return self.end - self.start
 
 
-def detect_gaps(pcm: np.ndarray) -> list[Gap]:
+def detect_gaps(pcm: np.ndarray, speech_db: float = SPEECH_DB) -> list[Gap]:
     """All sub-speech regions at 10ms resolution, classified as breath,
     micro-pause or silence from measured level + spectral flatness."""
     env = rms_db_envelope(pcm)
@@ -97,9 +97,9 @@ def detect_gaps(pcm: np.ndarray) -> list[Gap]:
     i = 0
     n = len(env)
     while i < n:
-        if env[i] < SPEECH_DB:
+        if env[i] < speech_db:
             j = i
-            while j < n and env[j] < SPEECH_DB:
+            while j < n and env[j] < speech_db:
                 j += 1
             start, end = i * HOP / SR, j * HOP / SR
             mean_db = float(np.mean(env[i:j]))
@@ -107,7 +107,7 @@ def detect_gaps(pcm: np.ndarray) -> list[Gap]:
                     mean_db=round(mean_db, 1))
             dur = g.duration
             if (BREATH_MIN_DUR <= dur <= BREATH_MAX_DUR
-                    and BREATH_MIN_DB <= mean_db <= BREATH_MAX_DUR):
+                    and BREATH_MIN_DB <= mean_db <= BREATH_MAX_DB):
                 g.flatness = round(spectral_flatness(pcm, i, j), 3)
                 if g.flatness >= BREATH_MIN_FLATNESS:
                     g.kind = "breath"
@@ -271,7 +271,8 @@ def plan_cuts(pcm_duration: float, gaps: list[Gap], words: list[dict],
     # word in half is always audible. Drop those removals.
     def _inside_word(r: dict) -> bool:
         return any(w["start"] < r["end"] and w["end"] > r["start"]
-                   and not (r.get("kind") in ("filler", "repetition")
+                   and not (not w.get("activity_veto")
+                            and r.get("kind") in ("filler", "repetition")
                             and r["start"] <= w["start"]
                             and w["end"] <= r["end"]) for w in words)
     dropped_inside = [r for r in merged if _inside_word(r)]
@@ -309,10 +310,43 @@ def build_timeline(source_path: str, plan: dict) -> Timeline:
     return Timeline(source_path=source_path, clips=plan["clips"])
 
 
+def conservative_activity_spans(pcm: np.ndarray, threshold_db: float = -60.0,
+                                margin: float = 0.12) -> list[dict]:
+    """Independent veto, not a voice classifier. Preserve any audible activity.
+
+    ASR can omit an entire quiet speaker, so word coverage cannot authorize
+    a cut. False positives deliberately preserve noise rather than lose words.
+    """
+    if len(pcm) < WIN:
+        return []
+    env = rms_db_envelope(pcm)
+    active = np.flatnonzero(env >= threshold_db)
+    if not len(active):
+        return []
+    chunks = np.split(active, np.flatnonzero(np.diff(active) > 1) + 1)
+    duration = len(pcm) / SR
+    spans = []
+    for c in chunks:
+        start = max(0.0, float(c[0] * HOP / SR - margin))
+        end = min(duration, float((c[-1] * HOP + WIN) / SR + margin))
+        if spans and start <= spans[-1]["end"]:
+            spans[-1]["end"] = max(spans[-1]["end"], end)
+        else:
+            spans.append({"start": start, "end": end, "word": "[audio activity veto]", "activity_veto": True})
+    return spans
+
+
 def analyze_and_plan(path: str, words: list[dict], profile: str) -> dict:
     pcm = decode_pcm(path)
-    gaps = detect_gaps(pcm)
-    plan = plan_cuts(len(pcm) / SR, gaps, words, profile)
+    gaps = detect_gaps(pcm, speech_db=-60.0)
+    # Keep the lexical planner reusable, but never execute its proposal on
+    # real audio without an ASR-independent protection pass. No filler or
+    # repetition removal is automatic when it overlaps audible activity.
+    protection = conservative_activity_spans(pcm)
+    plan = plan_cuts(len(pcm) / SR, gaps, words + protection, profile)
+    plan["activity_guard"] = {"threshold_db": -60.0, "margin": 0.12,
+                              "spans": len(protection),
+                              "note": "activity veto, not verified speech detection"}
     plan["gap_stats"] = {
         "breaths": sum(1 for g in gaps if g.kind == "breath"),
         "micropauses": sum(1 for g in gaps if g.kind == "micropause"),

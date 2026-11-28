@@ -36,9 +36,11 @@ class Transcript:
     language: str
     language_probability: float
     segments: list[Segment]
+    vad_filter: bool = False
 
     def to_dict(self) -> dict:
         return {
+            "settings": {"vad_filter": self.vad_filter, "condition_on_previous_text": False},
             "language": self.language,
             "language_probability": self.language_probability,
             "segments": [
@@ -63,6 +65,7 @@ def transcribe(
     device: str = "cpu",
     compute_type: str = "int8",
     language: str | None = None,
+    vad_filter: bool = False,
 ) -> Transcript:
     """Transcribe a media file with word-level timestamps.
 
@@ -82,7 +85,8 @@ def transcribe(
         path,
         language=language,
         word_timestamps=True,
-        vad_filter=True,  # Silero VAD pre-filter; helps mixed quiet/audio
+        vad_filter=vad_filter,  # Off: pre-filter discarded quiet speakers in real clips.
+        condition_on_previous_text=False,
     )
     segments: list[Segment] = []
     for seg in segments_iter:
@@ -96,4 +100,5 @@ def transcribe(
         language=info.language,
         language_probability=info.language_probability,
         segments=segments,
+        vad_filter=vad_filter,
     )

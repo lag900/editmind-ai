@@ -46,6 +46,6 @@ def test_sync_lands_attack_on_cut():
 def test_real_library_has_classified_sounds():
     idx = soundx.load_index()
     classified = [a for a in idx["assets"] if a.get("sound")]
-    assert len(classified) == 1912
+    assert len(classified) >= 1912  # library may grow without breaking classification
     types = {a["sound"]["type"] for a in classified}
     assert "whoosh" in types
