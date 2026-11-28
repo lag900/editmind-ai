@@ -16,3 +16,5 @@ python-bidi>=0.6
 # FFmpeg is a system dependency (apt install ffmpeg), not a pip package.
 
 scipy>=1.13,<2
+
+opencv-python-headless>=4.11,<5
