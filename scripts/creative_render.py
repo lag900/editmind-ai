@@ -33,16 +33,18 @@ from editmind.executor import Executor
 from editmind.media import probe
 from editmind.timeline import Clip, Timeline
 
-VIDEO = "/tmp/hashmap_raw.mp4"
-SC_PLAN = "/tmp/smartcut_professional.json"
-TRANSCRIPT = ("/tmp/cd_transcript_corrected.json"
-             if Path("/tmp/cd_transcript_corrected.json").exists()
-             else "/tmp/cd_transcript.json")
-BASE = "/tmp/cd_base.mp4"
-FINAL = "/tmp/cd_final.mp4"
-MANIFEST = "/tmp/cd_manifest.json"
-WORKDIR = "/tmp/cd_work"
-CARDS = Path("/tmp/cd_cards")
+VIDEO = os.environ.get("CD_VIDEO", "/tmp/hashmap_raw.mp4")
+SC_PLAN = os.environ.get("CD_SC_PLAN", "/tmp/smartcut_professional.json")
+_def_tr = ("/tmp/cd_transcript_corrected.json"
+           if Path("/tmp/cd_transcript_corrected.json").exists()
+           else "/tmp/cd_transcript.json")
+TRANSCRIPT = os.environ.get("CD_TRANSCRIPT", _def_tr)
+BASE = os.environ.get("CD_BASE", "/tmp/cd_base.mp4")
+FINAL = os.environ.get("CD_FINAL", "/tmp/cd_final.mp4")
+MANIFEST = os.environ.get("CD_MANIFEST", "/tmp/cd_manifest.json")
+WORKDIR = os.environ.get("CD_WORKDIR", "/tmp/cd_work")
+CARDS = Path(os.environ.get("CD_CARDS", "/tmp/cd_cards"))
+RCACHE = os.environ.get("CD_RCACHE", "")
 
 
 def speaker_side(video: str, t0: float, t1: float) -> str:
@@ -196,17 +198,46 @@ def main():
     info = probe(VIDEO)
 
     # --- 1+2: V1 + TransitionX + A1 --------------------------------------
-    RCACHE = "/tmp/cd_base.report.json"
-    if Path(BASE).exists() and Path(RCACHE).exists():
-        cached = json.load(open(RCACHE))
+    rcache = RCACHE or f"{BASE}.report.json"
+    if Path(BASE).exists() and Path(rcache).exists():
+        cached = json.load(open(rcache))
         res, exec_report = cached["res"], cached["report"]
     else:
         ex = Executor(transition_duration=0.6)
         res = ex.render_with_transitions(timeline, BASE, WORKDIR)
         exec_report = ex.report()
         json.dump({"res": res, "report": exec_report,
-                   "transition_duration": ex.transition_duration if hasattr(ex, "transition_duration") else 0.6}, open(RCACHE, "w"))
+                   "transition_duration": ex.transition_duration if hasattr(ex, "transition_duration") else 0.6}, open(rcache, "w"))
     applied = exec_report["applied"]
+
+    enhance_log = {}
+    if os.environ.get("CD_ENHANCE_AUDIO") == "1":
+        from editmind import av_enhance
+        tmp = BASE + ".enh.mp4"
+        enhance_log["audio"] = av_enhance.apply_audio_enhance(BASE, tmp)
+        os.replace(tmp, BASE)
+    if os.environ.get("CD_REFRAME") == "1":
+        from editmind import av_enhance
+        cache = Path(BASE + ".track.json")
+        if cache.exists():
+            track = json.loads(cache.read_text())
+        else:
+            track = av_enhance.main_subject_track(BASE)
+            cache.write_text(json.dumps(track))
+        if track.get("ok"):
+            filt, rf_stats = av_enhance.reframe_filter(track)
+            Path(BASE + ".reframe.txt").write_text(filt)
+            tmp = BASE + ".rf.mp4"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
+                            "-i", BASE, "-vf", filt,
+                            "-c:v", "libx264", "-crf", "18",
+                            "-preset", "medium", "-c:a", "copy", tmp],
+                           check=True)
+            os.replace(tmp, BASE)
+            enhance_log["reframe"] = rf_stats
+        else:
+            enhance_log["reframe"] = {"skipped": track.get("reason")}
+    lighting_filt = os.environ.get("CD_PREFILTER", "").strip()
     junctions = {}  # clip index -> transition midpoint output t
     for r in applied:
         i = int(r["name"].split("->")[0].replace("cut", "").strip())
@@ -244,8 +275,74 @@ def main():
         bed["path"] = _abs(bed["path"])
         recent.add(bed["asset_id"])
     cards, sfx = [], []
+    # Text-behind-subject segments (env CD_TEXT_BEHIND_SEGMENTS="1,4"):
+    # these explanation segments keep the PERSON on screen instead of the
+    # opaque full scene; the term emerges from behind him in a post-pass.
+    tbs_plan = []
+    _tbs_env = os.environ.get("CD_TEXT_BEHIND_SEGMENTS", "")
+    tbs_auto = _tbs_env.strip().lower() == "auto"
+    tbs_segs = set() if tbs_auto else {
+        int(x) for x in _tbs_env.replace(";", ",").split(",") if x.strip()}
     prev_scene_end = -1e9
     last_visual_key = None
+
+    def _tbs_make_plan(si, term, gloss, at, o0, o1):
+        """Matte + plan entry for one text-behind-subject window. Returns
+        the plan dict, or None when the matte is not usable (the caller
+        then falls back to the normal visual)."""
+        w0 = max(0.0, o0 - 0.6)
+        w1 = min(res["duration"], o1 + 1.5)
+        mdir = Path(os.environ.get(
+            "CD_TBS_MATTE_DIR",
+            f"/tmp/tbs_cache/{Path(BASE).stem}_seg{si}_{w0:.1f}_{w1:.1f}"))
+        scripts = Path(__file__).parent
+        if not (mdir / "stats.json").exists():
+            rc = subprocess.run(
+                [sys.executable, str(scripts / "text_behind_matte.py"),
+                 BASE, f"{w0:.2f}", f"{w1:.2f}", str(mdir), "15"],
+                check=False).returncode
+            if rc != 0:
+                return None
+        raw = json.loads((mdir / "stats.json").read_text())
+        if "window" in raw:
+            w0 = max(w0, raw["window"][0])
+            w1 = min(w1, raw["window"][1])
+        if not (mdir / "stats_refined.json").exists():
+            subprocess.run([sys.executable,
+                            str(scripts / "text_behind_refine.py"),
+                            str(mdir)], check=True)
+        return {"segment": si, "term": term, "gloss": gloss,
+                "matte_dir": str(mdir), "matte_fps": 15,
+                "t0": round(w0, 3), "t1": round(w1, 3),
+                "emerge_start": round(max(o0, at - 0.10), 3),
+                "emerge_end": round(max(o0, at - 0.10) + 0.9, 3),
+                "hold_until": round(min(w1 - 0.2, o1 + 1.0), 3)}
+
+    AR_STOP = {"أنا", "انت", "أنت", "ده", "دي", "فى", "في", "من", "على",
+               "انه", "إنه", "عشان", "بس", "لما", "كان", "يعني", "هو",
+               "هي", "اللي", "مش", "لازم", "كل", "عن", "الي", "فيه",
+               "بعد", "قبل", "كده", "طيب", "اوي", "جدا", "برضه", "الله",
+               "بقى", "كمان", "علشان", "دلوقتي", "هنا", "هناك", "معايا",
+               "تبع", "بتاع", "بتاعت", "حاجة", "حاجه", "تقريبا"}
+
+    def _tbs_arabic_anchor(seg):
+        """Salient Arabic content word of a segment (most frequent,
+        longest wins ties) with its first-occurrence output time."""
+        from collections import Counter
+        cnt, first_t = Counter(), {}
+        for w in all_words:
+            if not (seg.start - 0.3 <= w["start"] <= seg.end + 0.3):
+                continue
+            bare = w["word"].strip(".,!?:;()[]{}\"'")
+            if (len(bare) < 4 or bare in AR_STOP
+                    or not any("\u0600" <= c <= "\u06ff" for c in bare)):
+                continue
+            cnt[bare] += 1
+            first_t.setdefault(bare, w["start"])
+        if not cnt:
+            return None, None
+        best = max(cnt, key=lambda b: (cnt[b], len(b)))
+        return best, cd.map_time(first_t[best], mapping)
     for si, (seg, dec) in enumerate(zip(segments, decisions)):
         pieces = _map_interval(seg.start, seg.end, mapping)
         o0 = pieces[0][0] if pieces else None
@@ -257,6 +354,15 @@ def main():
                  "boundary_scores": seg.boundary_scores,
                  "visual": dec.kind, "reason": dec.reason,
                  "camera": dec.camera}
+        if (tbs_auto and not tbs_plan and dec.kind == "speaker"
+                and o0 is not None and o1 is not None
+                and o1 - o0 >= 3.5):
+            word, at = _tbs_arabic_anchor(seg)
+            if word is not None and at is not None:
+                tb = _tbs_make_plan(si, word, "", at, o0, o1)
+                if tb is not None:
+                    tbs_plan.append(tb)
+                    entry["art"] = f"text-behind-subject (arabic): {word}"
         if dec.kind != "speaker" and o0 is not None and o1 is not None:
             start = o0 + 0.25
             end = min(o1 - 0.15, start + 8.0)
@@ -277,6 +383,26 @@ def main():
                             ot = cd.map_time(w["start"], mapping)
                             if ot is not None:
                                 anchors[t] = ot
+                if (si in tbs_segs or (tbs_auto and not tbs_plan
+                        and dec.kind in ("term_card", "code_card")
+                        and o1 - o0 >= 3.0)) and anchors:
+                    import keyword as _kw
+                    cand = [t for t in eff if t in anchors
+                            and t.lower() in TERM_GLOSS_AR]
+                    term = next((t for t in cand
+                                 if t.lower() in _kw.kwlist),
+                                cand[0] if cand else None)
+                    if term is not None:
+                        tb = _tbs_make_plan(si, term,
+                                            TERM_GLOSS_AR[term.lower()],
+                                            anchors[term], o0, o1)
+                        if tb is not None:
+                            tbs_plan.append(tb)
+                            entry["art"] = f"text-behind-subject: {term}"
+                            prev_scene_end = o1  # the person held this span
+                            seg_out = entry.pop("output_span")
+                            entry["output_span"] = seg_out
+                            continue
                 # Phase 7 composition switch: explanation segments become
                 # FULL-SCREEN scenes (person -> animation scene -> person);
                 # short spans keep the overlaid chip/card. A scene holds
@@ -381,7 +507,7 @@ def main():
                         hold_end = fin_card["end"]
                         mid = fin_card["start"] + hold * 0.55
                         zpath = gfx.zoom_variant(
-                            fin_card["path"],
+                            str(Path(fin_card["path"]).with_suffix(".png")),
                             str(CARDS / f"card_{si}_zoom.png"))
                         zraw = str(Path(zpath).with_suffix(".mov"))
                         subprocess.run(
@@ -507,12 +633,16 @@ def main():
         off = start
         inputs = [BASE]
         fc = []
-        chain = "[0:v]"
+        if lighting_filt:
+            fc.append(f"[0:v]{lighting_filt}[vpre]")
+        else:
+            fc.append("[0:v]null[vpre]")
+        chain = "[vpre]"
         if punch:
             p0 = max(0.0, punch["start"] - off)
             p1 = max(0.0, punch["end"] - off)
             z = (f"1+0.12*between(t,{p0},{p1})*min((t-{p0})/1.5,1)")
-            fc.append(f"[0:v]crop=w='iw/({z})':h='ih/({z})':"
+            fc.append(f"[vpre]crop=w='iw/({z})':h='ih/({z})':"
                       f"x='(iw-ow)/2':y='(ih-oh)/2',"
                       f"scale={info.width}:{info.height}[vbase]")
             chain = "[vbase]"
@@ -600,6 +730,36 @@ def main():
         print("render failed integrity validation")
         sys.exit(1)
 
+    # --- 4.4: text-behind-subject post-pass (person cutout over footage,
+    # term emerging from behind him); runs before the loudness gate so the
+    # master measures the true final. A failed composite is flagged in the
+    # manifest, never silently shipped.
+    for tb in tbs_plan:
+        snd = soundx.select_sound(index, sound_type="whoosh",
+                                  feeling="calm", max_duration=1.6,
+                                  recent_ids=recent)
+        tout = FINAL + ".tbs.mp4"
+        rc = subprocess.run(
+            [sys.executable,
+             str(Path(__file__).parent / "text_behind_composite.py"),
+             FINAL, tb["matte_dir"], str(tb["matte_fps"]),
+             f"{tb['t0']:.2f}", f"{tb['t1']:.2f}",
+             "--term", tb["term"], "--gloss", tb["gloss"],
+             "--emerge-start", f"{tb['emerge_start']:.3f}",
+             "--emerge-end", f"{tb['emerge_end']:.3f}",
+             "--hold-until", f"{tb['hold_until']:.3f}",
+             "--out", tout]
+            + (["--sfx", _abs(snd["path"])] if snd else []),
+            check=False).returncode
+        if rc == 0:
+            os.replace(tout, FINAL)
+            if snd:
+                recent.add(snd["asset_id"])
+                tb["sfx_asset"] = snd["asset_id"]
+                tb["sfx_licence"] = snd.get("licence")
+        else:
+            tb["failed"] = True
+
     # --- 4.5: loudness master gate (-14 LUFS / <=-1 dBTP, adopted rule) --
     def _loudnorm_measure(p):
         r = subprocess.run(
@@ -644,6 +804,11 @@ def main():
                    "asset_id": bed and bed["asset_id"],
                    "licence": bed and bed.get("licence"),
                    "ducking": "sidechaincompress ratio 6, keyed by voice"},
+            "V7": {"content": "text-behind-subject (BGMv2 matte cutout, "
+                              "term emerges from behind the speaker)",
+                   "plan": tbs_plan,
+                   "rendered": bool(tbs_plan)
+                   and all(not t.get("failed") for t in tbs_plan)},
             "A4": {"content": "loudness master gate",
                    "target": "-14 LUFS integrated, <=-1 dBTP",
                    "before": {"i": m_pre["input_i"], "tp": m_pre["input_tp"]},
@@ -662,6 +827,7 @@ def main():
                      "removed_seconds": sc["removed_seconds"],
                      "pacing_gate": sc["pacing_gate"]},
         "base_render": {"file": BASE, "drift": res["drift"]},
+        "enhancements": enhance_log,
     }
     json.dump(manifest, open(MANIFEST, "w"), ensure_ascii=False, indent=1)
     print("OK", FINAL, f"{fin.duration:.1f}s",
