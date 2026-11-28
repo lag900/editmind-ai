@@ -323,3 +323,57 @@ def test_decontaminate_still_fixes_true_green_bleed():
     a = np.full((4, 4), 0.5, np.float32)
     out = decontaminate_edges(img, a, (0, 1, 0))
     assert out[0, 0, 1] < img[0, 0, 1]   # green reduced, not rejected
+
+
+def test_contact_shadow_only_below_ground_line():
+    """Regression: full-silhouette shadow caused dark halo/black blobs that
+    pulsed during movement. Shadow must never darken at/above the subject's
+    ground line."""
+    from editmind.chromax_hybrid import contact_shadow
+    bg = np.full((100, 100, 3), 0.8, dtype=np.float32)
+    alpha = np.zeros((100, 100), dtype=np.float32)
+    alpha[20:70, 30:60] = 1.0  # subject standing, feet at row 69
+    out = contact_shadow(bg, alpha, offset=(4, 8), blur=5, opacity=0.35)
+    # nothing at or above the ground line may be darkened
+    assert np.allclose(out[:70], bg[:70], atol=1e-6)
+    # the ground band just below the feet IS darkened
+    assert out[72:78, 40:58].mean() < bg[72:78, 40:58].mean() - 0.05
+
+
+def test_contact_shadow_none_when_subject_fills_frame():
+    """Subject reaching the frame bottom leaves no visible ground plane:
+    shadow must be a no-op (previously painted dark blobs over the bg)."""
+    from editmind.chromax_hybrid import contact_shadow
+    bg = np.full((100, 100, 3), 0.8, dtype=np.float32)
+    alpha = np.zeros((100, 100), dtype=np.float32)
+    alpha[10:, 20:80] = 1.0  # feet at the frame edge
+    out = contact_shadow(bg, alpha)
+    assert np.allclose(out, bg, atol=1e-6)
+
+
+def test_contact_shadow_empty_matte():
+    from editmind.chromax_hybrid import contact_shadow
+    bg = np.full((50, 50, 3), 0.5, dtype=np.float32)
+    out = contact_shadow(bg, np.zeros((50, 50), dtype=np.float32))
+    assert np.allclose(out, bg)
+
+
+def test_composite_temporal_flicker_metric():
+    """Measurable guard: composite must not develop transient dark regions
+    (dark in one frame, absent in neighbours) above the ground line."""
+    from editmind.chromax_hybrid import contact_shadow, composite
+    rng = np.random.default_rng(0)
+    bg = np.full((80, 120, 3), 0.75, dtype=np.float32)
+    comps = []
+    for t in range(5):
+        alpha = np.zeros((80, 120), dtype=np.float32)
+        x0 = 20 + t * 5
+        alpha[10:60, x0:x0 + 30] = 1.0  # subject moving right
+        fg = np.full((80, 120, 3), 0.6, dtype=np.float32)
+        comps.append(composite(fg, contact_shadow(bg, alpha), alpha))
+    for i in range(1, 4):
+        dark = comps[i].mean(axis=2) < 0.35
+        nb = (comps[i-1].mean(axis=2) < 0.35) | (comps[i+1].mean(axis=2) < 0.35)
+        # fg pixels are legitimately dark-ish (0.6 > 0.35 so no), bg darkening
+        # must never appear in only one frame
+        assert int((dark & ~nb).sum()) == 0

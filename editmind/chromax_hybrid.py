@@ -336,9 +336,34 @@ def color_match(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray,
 
 def contact_shadow(bg: np.ndarray, alpha: np.ndarray, offset: tuple[int, int] = (8, 14),
                    blur: int = 10, opacity: float = 0.35) -> np.ndarray:
-    """Project a soft darkened copy of the matte onto the background."""
-    shadow = ndimage.shift(alpha, shift=offset, order=1, mode="nearest")
-    shadow = ndimage.gaussian_filter(shadow, blur) * opacity
+    """Project a soft ground shadow at the subject's feet.
+
+    Root-cause fix (transient black-blob artefact): the previous version
+    darkened the background with the WHOLE shifted matte, i.e. a 35%-dark
+    silhouette hugging the subject's outline everywhere, head included. As
+    the subject moved across bright/dark background regions this dark shape
+    pulsed in and out - the "black things appear then disappear" artefact.
+    A real contact shadow exists only on the ground plane the subject stands
+    on, so the shadow is now restricted to the part of the shifted matte that
+    falls BELOW the subject's ground line (lowest solid-matte row). Subjects
+    filling the frame to the bottom edge get no shadow (no visible ground).
+    """
+    solid = alpha > 0.5
+    rows_with_subject = np.where(solid.any(axis=1))[0]
+    if len(rows_with_subject) == 0:
+        return bg
+    ground_y = int(rows_with_subject.max())
+    shifted = ndimage.shift(alpha, shift=offset, order=1, mode="nearest")
+    ground_band = np.zeros_like(shifted)
+    ground_band[ground_y + 1:, :] = 1.0
+    shadow = shifted * ground_band
+    if shadow.max() <= 0:
+        return bg
+    shadow = ndimage.gaussian_filter(shadow, blur)
+    # fade the blur bleed-in back above the ground line so no halo survives
+    fade_rows = np.clip((np.arange(shadow.shape[0]) - ground_y) / max(blur, 1), 0, 1)
+    shadow *= fade_rows[:, None]
+    shadow *= opacity
     return np.clip(bg * (1.0 - shadow[..., None]), 0, 1)
 
 
