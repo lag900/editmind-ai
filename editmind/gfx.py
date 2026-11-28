@@ -330,3 +330,17 @@ def make_term_scene(term: str, gloss: str, out: str | Path,
     im.save(out)
     return {"path": str(out), "kind": "term_scene", "scale": scale,
             "fonts": {"latin": lat, "arabic": ar_b}}
+
+
+def zoom_variant(src: str | Path, out: str | Path,
+                 factor: float = 1.03) -> str:
+    """Slow-zoom variant of a full-frame scene: resize by `factor` and
+    center-crop back to the original size. Used for hold micro-life (an
+    adopted rule: a hold needs subtle motion, never a frozen frame)."""
+    im = Image.open(src)
+    W, H = im.size
+    zw, zh = int(W * factor), int(H * factor)
+    im = im.resize((zw, zh), Image.LANCZOS)
+    x0, y0 = (zw - W) // 2, (zh - H) // 2
+    im.crop((x0, y0, x0 + W, y0 + H)).save(out)
+    return str(out)

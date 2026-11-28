@@ -229,11 +229,16 @@ def main():
     recent = soundx.recent_ids()
     # A2 music bed (Phase 7): one calm CC0 bed per render, sidechain-ducked
     # under speech. Beds are 17-168s; prefer one that covers the full cut.
-    bed = soundx.select_sound(index, sound_type="musical", feeling="calm",
-                              min_duration=dur, recent_ids=recent)
-    if bed is None:
+    # Music bed is OFF by default (his call, Telegram 31635771);
+    # opt in per render with CD_MUSIC_BED=1. Ducking logic stays.
+    bed = None
+    if os.environ.get("CD_MUSIC_BED") == "1":
         bed = soundx.select_sound(index, sound_type="musical",
-                                  feeling="calm", recent_ids=recent)
+                                  feeling="calm", min_duration=dur,
+                                  recent_ids=recent)
+        if bed is None:
+            bed = soundx.select_sound(index, sound_type="musical",
+                                      feeling="calm", recent_ids=recent)
     if bed:
         bed = dict(bed)
         bed["path"] = _abs(bed["path"])
@@ -364,6 +369,33 @@ def main():
                                 "asset_id": tick["asset_id"],
                                 "path": _abs(tick["path"]),
                                 "licence": tick.get("licence")})
+                # hold micro-life (adopted rule: a hold needs subtle
+                # motion, never a frozen frame): long scene holds breathe
+                # into a 1.03x zoom, crossfaded 0.6s. The zoom state
+                # stacks AFTER the opaque base in the overlay chain, so
+                # its fade-in blends over the base, never the footage.
+                if full_scene and cards and cards[-1]["segment"] == si:
+                    fin_card = cards[-1]
+                    hold = fin_card["end"] - fin_card["start"]
+                    if hold > 4.0 and "scene" in fin_card.get("kind", ""):
+                        hold_end = fin_card["end"]
+                        mid = fin_card["start"] + hold * 0.55
+                        zpath = gfx.zoom_variant(
+                            fin_card["path"],
+                            str(CARDS / f"card_{si}_zoom.png"))
+                        zraw = str(Path(zpath).with_suffix(".mov"))
+                        subprocess.run(
+                            ["ffmpeg", "-y", "-loglevel", "error",
+                             "-i", zpath, "-c:v", "rawvideo",
+                             "-pix_fmt", "rgba", zraw], check=True)
+                        fin_card["end"] = round(mid, 3)
+                        cards.append({"segment": si, "path": zraw,
+                                      "kind": fin_card["kind"] + "_zoom",
+                                      "start": round(mid - 0.6, 3),
+                                      "end": hold_end,
+                                      "title": dec.title,
+                                      "reason": dec.reason,
+                                      "fade_in": 0.6})
                 snd = soundx.select_sound(
                     index, sound_type=dec.sound, feeling="calm",
                     max_duration=1.6, recent_ids=recent)
