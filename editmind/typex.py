@@ -41,7 +41,7 @@ FONTS_ROOT = FONTS_DIR  # registry "file" paths are relative to this
 # 2026-11-28 (google/fonts variable build = tofu via libass) and released
 # the same day after the upstream etunni/Changa static TTFs rendered clean
 # Arabic through the real burn path (frame-inspected).
-QUARANTINED_FONTS: set[str] = set()
+QUARANTINED_FONTS: set[str] = {"changa"}  # un-quarantine only after the render-level OCR gate passes (dropped-glyph class fixed via fontfix cmap patch)
 
 
 def optical_size(purpose: str, play_res: tuple[int, int],
