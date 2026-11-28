@@ -55,9 +55,9 @@
       "timing": "n/a",
       "intensity_range": "n/a",
       "required_assets": ["font with Arabic coverage"],
-      "confidence": "hypothesis",
-      "sources": ["spec section 17", "libass shaping behavior to be validated by burn-in test"],
-      "validation": "render test with Arabic SRT, visual inspection of shaped output"
+      "confidence": "observation",
+      "sources": ["spec section 17", "burn-in frame inspection 2026-11-28, ffmpeg 4.4.2/libass + Noto Naskh Arabic"],
+      "validation": "measured: pure Arabic renders RTL correctly; MIXED Arabic-Latin needs RLE..PDF wrap or the paragraph renders LTR (RLM alone did not fix it). wrap_for_burn() in captions.py, tests in test_captions.py"
     },
     {
       "rule_id": "EDU_CONCEPT_001",

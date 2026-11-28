@@ -70,15 +70,18 @@ def _cmd_edit(args) -> int:
     print(f"timeline: {timeline_path}")
 
     srt_path = None
+    burn_path = None
     if args.transcribe:
         from .transcribe import transcribe
         t = transcribe(args.input, model_size=args.model, device=args.device)
         srt_path = args.output + ".srt"
-        write_captions(t, timeline, srt_path=srt_path)
+        if args.burn_captions:
+            burn_path = args.output + ".burn.srt"
+        write_captions(t, timeline, srt_path=srt_path, burn_srt_path=burn_path)
         print(f"captions: {srt_path} (remapped to output time)")
 
     result = render(timeline, args.output, encoder=args.encoder,
-                    captions_srt=srt_path if args.burn_captions else None)
+                    captions_srt=burn_path)
     print(json.dumps(result, indent=2))
     return 0
 

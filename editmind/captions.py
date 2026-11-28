@@ -13,6 +13,36 @@ from __future__ import annotations
 from .timeline import Timeline
 from .transcribe import Transcript
 
+# Bidi control characters (invisible, safe in UTF-8 SRT)
+RLE = "\u202b"  # right-to-left embedding
+PDF = "\u202c"  # pop directional formatting
+
+_ARABIC_RANGES = ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF),
+                  (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))
+
+
+def _has_arabic(text: str) -> bool:
+    return any(lo <= ord(c) <= hi for c in text for lo, hi in _ARABIC_RANGES)
+
+
+def _has_latin(text: str) -> bool:
+    return any(("a" <= c.lower() <= "z") for c in text)
+
+
+def wrap_for_burn(text: str) -> str:
+    """Wrap MIXED Arabic+Latin text in RLE..PDF for libass burn-in.
+
+    Measured finding (2026-11-28, ffmpeg 4.4.2/libass, Noto Naskh Arabic):
+    pure-Arabic cues render with correct RTL paragraph direction, but
+    mixed Arabic-Latin cues render with an LTR base direction (first word
+    lands leftmost) unless wrapped in RLE..PDF. RLM (U+200F) did NOT fix
+    it; RLE..PDF did. Verified by visual frame inspection.
+    Applied ONLY to burn-in text; stored SRT/VTT keep the original text.
+    """
+    if _has_arabic(text) and _has_latin(text):
+        return RLE + text + PDF
+    return text
+
 
 def _fmt_srt(t: float) -> str:
     if t < 0:
@@ -45,11 +75,12 @@ def remap_captions(transcript: Transcript, timeline: Timeline) -> list[dict]:
     return cues
 
 
-def to_srt(cues: list[dict]) -> str:
+def to_srt(cues: list[dict], for_burn: bool = False) -> str:
     blocks = []
     for i, c in enumerate(cues, 1):
+        text = wrap_for_burn(c["text"]) if for_burn else c["text"]
         blocks.append(
-            f"{i}\n{_fmt_srt(c['start'])} --> {_fmt_srt(c['end'])}\n{c['text']}\n"
+            f"{i}\n{_fmt_srt(c['start'])} --> {_fmt_srt(c['end'])}\n{text}\n"
         )
     return "\n".join(blocks)
 
@@ -68,6 +99,7 @@ def write_captions(
     timeline: Timeline,
     srt_path: str | None = None,
     vtt_path: str | None = None,
+    burn_srt_path: str | None = None,
 ) -> list[dict]:
     cues = remap_captions(transcript, timeline)
     if srt_path:
@@ -76,4 +108,7 @@ def write_captions(
     if vtt_path:
         with open(vtt_path, "w", encoding="utf-8") as f:
             f.write(to_vtt(cues))
+    if burn_srt_path:
+        with open(burn_srt_path, "w", encoding="utf-8") as f:
+            f.write(to_srt(cues, for_burn=True))
     return cues

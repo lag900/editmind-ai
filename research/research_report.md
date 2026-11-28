@@ -75,9 +75,12 @@ memory or vibes.
 
 ## 3. Confirmed risks
 
-1. **Arabic caption rendering** - shaping/RTL must be validated end-to-end
-   (libass burn-in test planned; python-arabic-reshaper/bidi available as
-   fallback, licenses recorded). **[HYPOTHESIS until the burn-in test runs]**
+1. **Arabic caption rendering** - VALIDATED 2026-11-28 by frame inspection:
+   pure Arabic renders correctly (shaping + RTL) via libass + Noto Naskh
+   Arabic; MIXED Arabic-Latin lines render with wrong (LTR) paragraph
+   direction unless wrapped in RLE..PDF. RLM does not fix it.
+   `captions.wrap_for_burn()` encodes the fix; stored SRT keeps original
+   text, only burn-in text is wrapped. **[OBSERVATION]**
 2. **Demucs is archived upstream** **[VERIFIED 2026-11-28]** - vocal/music
    separation needs a maintained alternative or an accepted pin.
 3. **6 GB VRAM forces sequential model loading** **[DESIGN]** - enforced
@@ -88,7 +91,7 @@ memory or vibes.
 ## 4. Immediate next research tasks
 
 1. Source a licensed Egyptian Arabic speech sample for scenario 29-B.
-2. libass Arabic burn-in render test (RTL + shaping on real output).
+2. ~~libass Arabic burn-in render test~~ DONE 2026-11-28 (see risk 1).
 3. Reference-lab ingestion design: legal sources for ~40 reference videos
    (user-provided footage first; spec section 4).
 4. Benchmark faster-whisper `small` vs `large-v3` CPU latency to size

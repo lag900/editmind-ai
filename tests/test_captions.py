@@ -62,3 +62,25 @@ def test_srt_and_vtt_formats():
 def test_cue_count_matches_surviving_segments():
     cues = remap_captions(_transcript(), _timeline())
     assert len(cues) == 3
+
+
+def test_burn_wrapping_only_for_mixed_arabic_latin():
+    from editmind.captions import RLE, PDF, wrap_for_burn
+    mixed = "الـ HashMap بتخزن البيانات"
+    wrapped = wrap_for_burn(mixed)
+    assert wrapped.startswith(RLE) and wrapped.endswith(PDF)
+    assert mixed in wrapped  # original text preserved inside the wrap
+    # pure Arabic and pure English are left untouched
+    assert wrap_for_burn("أهلاً بكم في درس البرمجة") == "أهلاً بكم في درس البرمجة"
+    assert wrap_for_burn("Hello world") == "Hello world"
+
+
+def test_burn_srt_wraps_but_stored_srt_does_not():
+    cues = remap_captions(_transcript(), _timeline())
+    from editmind.captions import RLE, to_srt
+    stored = to_srt(cues)
+    burn = to_srt(cues, for_burn=True)
+    assert RLE not in stored
+    # the mixed cue is wrapped in the burn variant, pure Arabic is not
+    mixed_cue = next(c for c in cues if "جملة" in c["text"])
+    assert (RLE + mixed_cue["text"]) not in burn  # that cue is pure Arabic
