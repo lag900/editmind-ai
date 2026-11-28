@@ -306,7 +306,78 @@ class Director:
         Path(rp).write_text(json.dumps(report, indent=2, ensure_ascii=False))
         Path(output + ".director.md").write_text(self._markdown(report))
         report["report_json"] = rp
+        self._write_manifest(path, output, plan, burn, music_out, device,
+                             quality, execution_report)
         return report
+
+    def _write_manifest(self, path: str, output: str, plan: dict,
+                        burn: str | None, music_out: str | None,
+                        device: str, quality: dict,
+                        execution_report: dict) -> None:
+        """Production execution manifest (user audit 30209217 section 1):
+        the ACTUAL engine/model/font/preset/backend behind every operation
+        in this run, plus engines that exist but were never invoked."""
+        import re
+        info = probe(path)
+        manifest: dict = {
+            "input": {"path": path, "width": info.width,
+                      "height": info.height, "duration": info.duration},
+            "device": device,
+            "operations": [],
+            "engines_not_invoked": [],
+        }
+        ops = manifest["operations"]
+        ops.append({"stage": "speech_cut", "engine": "roughcut+silence",
+                    "backend": "ffmpeg silencedetect (threshold-based)",
+                    "note": "silence-only; no breath/hesitation/filler "
+                            "detection yet (SmartCut X pending)"})
+        if self.style.get("transcribe") and plan["stats"].get("has_audio"):
+            ops.append({"stage": "transcription", "engine": "faster-whisper",
+                        "model": self.style.get("model", "small"),
+                        "compute_type": "int8 (legacy default - Arabic "
+                                        "garbling measured; float32 pending)",
+                        "backend": "CTranslate2", "device": device})
+        if burn and Path(burn).exists():
+            ass = Path(burn).read_text()
+            m = re.search(r"^Style: \w+,([^,]+),([0-9.]+),", ass, re.M)
+            lat = sorted(set(re.findall(r"\{\\fn([^}]+)\}", ass)))
+            ops.append({"stage": "captions", "engine": "TypeX (production)",
+                        "backend": "libass via ffmpeg subtitles filter",
+                        "arabic_font": m.group(1) if m else None,
+                        "base_fontsize": float(m.group(2)) if m else None,
+                        "latin_fonts_used": lat,
+                        "fontselect_log": burn + ".fontselect.log"})
+        trans = [e for e in (execution_report.get("applied") or [])
+                 if "transition" in (e.get("category") or "").lower()]
+        if trans:
+            ops.append({"stage": "transitions", "engine": "TransitionX",
+                        "backend": "GLSL (gl-transitions) via ffmpeg glslang "
+                                   "or llvmpipe fallback",
+                        "count": len(trans),
+                        "names": [t.get("label") for t in trans]})
+        if music_out:
+            ops.append({"stage": "music", "engine": "SoundX",
+                        "backend": "ffmpeg sidechain/amix",
+                        "output": music_out})
+        ops.append({"stage": "quality", "engine": "Quality Inspector",
+                    "checks": sorted(quality.get("by_check", {}).keys()),
+                    "verdict": quality.get("verdict")})
+        manifest["engines_not_invoked"] = [
+            {"engine": "MotionX", "status": "NOT IMPLEMENTED (no module)"},
+            {"engine": "ColorX", "status": "NOT IMPLEMENTED (no module)"},
+            {"engine": "FusionX",
+             "status": "implemented (overlay blend) but never invoked by "
+                       "the Director auto flow"},
+            {"engine": "ChromaX",
+             "status": "two implementations: skills/chromax.py (CLI skills "
+                       "flow) and chromax_hybrid.py (Director); keying only "
+                       "runs when the source needs it"},
+            {"engine": "typex_effects",
+             "status": "built (12 effect fns) but only keyword_highlight/"
+                       "karaoke wired into production captions"},
+        ]
+        Path(output + ".manifest.json").write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False))
 
     def _mix_music(self, video: str, music: dict, timeline, stats) -> str | None:
         """Real ducking mix: music bed lowered -12dB while speech plays."""
