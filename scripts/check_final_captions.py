@@ -64,6 +64,76 @@ def expected_width(cue, ar_file, lat_file, ar_scale, lat_scale):
     return total
 
 
+def _frame_size(video):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams",
+                          "v:0", "-show_entries", "stream=width,height",
+                          "-of", "csv=p=0", video],
+                         capture_output=True, text=True)
+    w, h = out.stdout.strip().split(",")
+    return int(w), int(h)
+
+
+def _measure_frame(frame, y0, y1, x0, x1):
+    im = np.array(Image.open(frame).convert("L"), dtype=np.int16)
+    band = im[y0:y1, x0:x1] > 190
+    cols = np.where(band.sum(axis=0) > 0)[0]
+    return None if len(cols) == 0 else int(cols.max() - cols.min() + 1)
+
+
+def main_png(video: str, map_path: str) -> int:
+    """PNG caption route (PIL/raqm overlays): gate reads the emitter's
+    cue map. Shaping correctness is by construction (raqm), so checks
+    are: no overlapping cue windows, ink present at every cue midpoint,
+    and rendered ink width close to the emitter's expected width."""
+    import json
+    tag = Path(video).stem
+    cues = json.load(open(map_path))
+    hard_fail = []
+    for a, b in zip(cues, cues[1:]):
+        if a["end"] > b["start"] + 1e-3:
+            hard_fail.append(f"OVERLAP: cue {a['cue']} end {a['end']:.2f} "
+                             f"> cue {b['cue']} start {b['start']:.2f}")
+    W, H = _frame_size(video)
+    print(f"{len(cues)} cues, {W}x{H}")
+    for cue in cues:
+        i = cue["cue"]
+        mid = (cue["start"] + cue["end"]) / 2
+        frame = f"/tmp/qgate_{tag}_{i:02d}.png"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss",
+                        f"{mid:.2f}", "-i", video, "-frames:v", "1",
+                        frame], check=True)
+        exp = cue["expected_ink_px"]
+        y0, y1 = H - 300, H - 10  # caption band (emitter's line region)
+        half = int(exp * 0.75) + 100
+        x0, x1 = max(0, W // 2 - half), min(W, W // 2 + half)
+        rendered = _measure_frame(frame, y0, y1, x0, x1)
+        words = cue["text"]
+        if rendered is None:
+            hard_fail.append(
+                f"cue {i} t={mid:.1f}: NO caption ink ({words[:30]})")
+            print(f"cue {i:02d} t={mid:5.1f}  NO INK  {words[:38]}")
+            continue
+        ratio = rendered / exp if exp else 0
+        flag = ""
+        if ratio > 1.30:
+            flag = "  <-- TOO WIDE (duplicate/overlap?)"
+            hard_fail.append(f"cue {i} t={mid:.1f}: ink {rendered}px = "
+                             f"{ratio:.2f}x expected {exp}px")
+        elif ratio < 0.60:
+            flag = "  <-- TOO NARROW (missing words?)"
+            hard_fail.append(f"cue {i} t={mid:.1f}: ink {rendered}px = "
+                             f"{ratio:.2f}x expected {exp}px")
+        print(f"cue {i:02d} t={mid:5.1f}  ink {rendered:4d}px  "
+              f"exp {exp:4d}px  {ratio:4.2f}x{flag}  {words[:38]}")
+    if hard_fail:
+        print("\nHARD FAILURES:")
+        for f in hard_fail:
+            print(" -", f)
+        return 1
+    print("\nALL CUES PASS")
+    return 0
+
+
 def main(video: str, ass_path: str) -> int:
     tag = Path(video).stem
     cues, playy = parse_cues(ass_path)
@@ -185,4 +255,6 @@ def main(video: str, ass_path: str) -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[2].endswith(".json"):
+        sys.exit(main_png(sys.argv[1], sys.argv[2]))
     sys.exit(main(sys.argv[1], sys.argv[2]))

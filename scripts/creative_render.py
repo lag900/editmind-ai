@@ -311,7 +311,7 @@ def main():
                         "path": _abs(snd["path"]),
                         "licence": snd.get("licence")})
 
-    # --- V5 captions (TypeX positioned emitter, real word timings) -------
+    # --- V5 captions (TypeX positioned PNG overlays, raqm-shaped) -------
     words = []
     for s in tr["segments"]:
         for w in s.get("words", []):
@@ -326,70 +326,87 @@ def main():
                 0.08, (w["end"] - w["start"]) * 0.5)
             words.append({"start": ws, "end": we, "word": w["word"]})
     cues = _chunk_words(sorted(words, key=lambda x: x["start"]))
-    ass_path = Path("/tmp/cd_captions.ass")
-    ass_path.write_text(to_ass_typex(cues, (info.width, info.height),
-                                     category="educational"))
+    from editmind.captions import to_png_overlays_typex
+    cap_dir = Path("/tmp/cd_caption_pngs")
+    cap_overlays, cue_map = to_png_overlays_typex(
+        cues, (info.width, info.height), cap_dir, category="educational")
+    Path("/tmp/cd_captions.pngmap.json").write_text(
+        json.dumps(cue_map, ensure_ascii=False, indent=1))
+    # small PNGs stay PNG (cheap decode); only full-frame cards need .mov
+    cards.extend(cap_overlays)
+    ass_path = Path("/tmp/cd_captions.ass")  # legacy, unused on PNG route
 
     # --- 4: post-pass render ---------------------------------------------
-    inputs = [BASE]
-    fc = []
-    chain = "[0:v]"
-    if punch:
-        p0, p1 = punch["start"], punch["end"]
-        z = (f"1+0.12*between(t,{p0},{p1})*min((t-{p0})/1.5,1)")
-        fc.append(f"[0:v]crop=w='iw/({z})':h='ih/({z})':"
-                  f"x='(iw-ow)/2':y='(ih-oh)/2',"
-                  f"scale={info.width}:{info.height}[vbase]")
-        chain = "[vbase]"
-    loop_inputs = set()
-    for ci, card in enumerate(cards):
-        inputs.append(card["path"])
-        loop_inputs.add(len(inputs) - 1)
-        idx = ci + 1
-        st, en = card["start"], card["end"]
-        fi = card.get("fade_in", 0.35)
-        fo = card.get("fade_out", 0.3)
-        fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={st}:d={fi}:alpha=1,"
-                  f"fade=t=out:st={max(st, en - fo)}:d={fo}:alpha=1,"
-                  f"setpts=PTS-STARTPTS[c{ci}]")
-        fc.append(f"{chain}[c{ci}]overlay=0:0:enable='between(t,{st},{en})'"
-                  f"[v{ci}]")
-        chain = f"[v{ci}]"
-    fc.append(f"{chain}subtitles='{ass_path}':fontsdir=/home/sandbox/.fonts"
-              f"[vout]")
-    sfx_inputs = []
-    for se in sfx:
-        inputs.append(se["path"])
-        sfx_inputs.append((len(inputs) - 1, se["at"]))
-    abase = "[0:a]"
-    if sfx_inputs:
-        mix_in = ["[0:a]"]
-        for si_, (idx, at) in enumerate(sfx_inputs):
-            ms = int(round(at * 1000))
-            fc.append(f"[{idx}:a]volume=0.30,adelay={ms}|{ms}[s{si_}]")
-            mix_in.append(f"[s{si_}]")
-        fc.append("".join(mix_in) +
-                  f"amix=inputs={len(mix_in)}:duration=first:normalize=0"
-                  f"[aout]")
-        amap = "[aout]"
-    else:
-        amap = abase
-    in_args = []
-    for ii, ip in enumerate(inputs):
-        in_args += (["-stream_loop", "-1"]
-                    if ii in loop_inputs else []) + ["-i", ip]
-    cmd = (["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
-           + in_args
-           + ["-filter_complex", ";".join(fc), "-map", "[vout]",
-              "-map", amap, "-c:v", "libx264", "-crf", "20",
-              "-preset", "ultrafast", "-c:a", "aac", "-b:a", "160k",
-              "-movflags", "+faststart", FINAL])
-    json.dump(cmd, open("/tmp/cd_cmd.json", "w"))
+    def _build_cmd(cards_sel, start, end, out):
+        """Post-pass command for window [start, end): only cards that
+        overlap the window become looped inputs (a 270-PNG caption set
+        would otherwise decode in every chunk), all times rebased to
+        chunk-local, output bounded by -t (looped inputs are infinite)."""
+        off = start
+        inputs = [BASE]
+        fc = []
+        chain = "[0:v]"
+        if punch:
+            p0 = max(0.0, punch["start"] - off)
+            p1 = max(0.0, punch["end"] - off)
+            z = (f"1+0.12*between(t,{p0},{p1})*min((t-{p0})/1.5,1)")
+            fc.append(f"[0:v]crop=w='iw/({z})':h='ih/({z})':"
+                      f"x='(iw-ow)/2':y='(ih-oh)/2',"
+                      f"scale={info.width}:{info.height}[vbase]")
+            chain = "[vbase]"
+        loop_inputs = set()
+        for ci, card in enumerate(cards_sel):
+            inputs.append(card["path"])
+            loop_inputs.add(len(inputs) - 1)
+            idx = ci + 1
+            st = max(0.0, card["start"] - off)
+            en = max(0.0, card["end"] - off)
+            fi = card.get("fade_in", 0.35)
+            fo = card.get("fade_out", 0.3)
+            ox, oy = card.get("x", 0), card.get("y", 0)
+            fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={st}:d={fi}:alpha=1,"
+                      f"fade=t=out:st={max(st, en - fo)}:d={fo}:alpha=1,"
+                      f"setpts=PTS-STARTPTS[c{ci}]")
+            fc.append(f"{chain}[c{ci}]overlay={ox}:{oy}:"
+                      f"enable='between(t,{st},{en})'[v{ci}]")
+            chain = f"[v{ci}]"
+        fc.append(f"{chain}null[vout]")
+        sfx_inputs = []
+        for se in sfx:
+            inputs.append(se["path"])
+            sfx_inputs.append((len(inputs) - 1, se["at"]))
+        if sfx_inputs:
+            mix_in = ["[0:a]"]
+            for si_, (idx, at) in enumerate(sfx_inputs):
+                ms = int(round(max(0.0, at - off) * 1000))
+                fc.append(f"[{idx}:a]volume=0.30,adelay={ms}|{ms}[s{si_}]")
+                mix_in.append(f"[s{si_}]")
+            fc.append("".join(mix_in) +
+                      f"amix=inputs={len(mix_in)}:duration=first:normalize=0"
+                      f"[aout]")
+            amap = "[aout]"
+        else:
+            amap = "[0:a]"
+        in_args = ["-ss", f"{start:.3f}", "-i", BASE]
+        for ii, ip in enumerate(inputs[1:], start=1):
+            in_args += (["-stream_loop", "-1"]
+                        if ii in loop_inputs else []) + ["-i", ip]
+        return (["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
+                + in_args
+                + ["-filter_complex", ";".join(fc), "-map", "[vout]",
+                   "-map", amap, "-c:v", "libx264", "-crf", "20",
+                   "-preset", "ultrafast", "-c:a", "aac", "-b:a", "160k",
+                   "-t", f"{end - start:.3f}", out])
+
+    json.dump(_build_cmd(cards, 0.0, res["duration"], FINAL),
+              open("/tmp/cd_cmd.json", "w"))
     # Chunked, validated render (Phase 5B section 10): the graph has
     # infinite -stream_loop inputs, so an unbounded output never
     # terminates; and a sandbox kill mid-write must never pass as final.
     report = render_chunked(
-        lambda s_, e_, out_: _chunk_cmd(cmd, str(ass_path), s_, e_, out_),
+        lambda s_, e_, out_: _build_cmd(
+            [c for c in cards if c["end"] > s_ and c["start"] < e_],
+            s_, e_, out_),
         FINAL, res["duration"], info.fps or 30.0, WORKDIR + "/chunks")
     if not report.ok:
         print("render failed integrity validation")
@@ -433,62 +450,6 @@ def main():
     json.dump(manifest, open(MANIFEST, "w"), ensure_ascii=False, indent=1)
     print("OK", FINAL, f"{fin.duration:.1f}s",
           f"cards={len(cards)} sfx={len(sfx)} transitions={res['transitions_executed']}")
-
-
-def _chunk_cmd(full_cmd: list, ass_path: str, start: float, end: float,
-               out: str) -> list:
-    """Rebase the full post-pass command to [start, end): input-seek the
-    base video, shift every time-based filter expression and the ASS cue
-    times by -start, and bound the output with -t (mandatory: the looped
-    card inputs are infinite, so the graph never EOFs on its own)."""
-    import re
-    from pathlib import Path
-    cmd = list(full_cmd)
-    i = cmd.index(BASE)
-    cmd = cmd[:i - 1] + ["-ss", f"{start:.3f}"] + cmd[i - 1:]
-    fc_i = cmd.index("-filter_complex") + 1
-    fc = cmd[fc_i]
-    fc = re.sub(r"st=([0-9.]+)",
-                lambda m: f"st={max(0.0, float(m.group(1)) - start):.3f}", fc)
-    fc = re.sub(r"between\(t,([0-9.]+),([0-9.]+)\)",
-                lambda m: (f"between(t,{float(m.group(1)) - start:.3f},"
-                           f"{float(m.group(2)) - start:.3f})"), fc)
-    # punch-in ramp term (t-P0) inside the crop zoom expression
-    fc = re.sub(r"\(t-([0-9.]+)\)",
-                lambda m: f"(t-{float(m.group(1)) - start:.3f})", fc)
-    fc = re.sub(r"adelay=(\d+)\|(\d+)",
-                lambda m: (f"adelay={max(0, int(m.group(1)) - int(start * 1000))}"
-                           f"|{max(0, int(m.group(2)) - int(start * 1000))}"), fc)
-
-    def _shift(t: str) -> float:
-        h, m, rest = t.split(":")
-        sec, cs = rest.split(".")
-        return int(h) * 3600 + int(m) * 60 + int(sec) + int(cs) / 100 - start
-
-    def _fmt(v: float) -> str:
-        cs = int(round((v - int(v)) * 100))
-        v = int(v)
-        return f"{v // 3600}:{v % 3600 // 60:02d}:{v % 60:02d}.{cs:02d}"
-
-    lines = []
-    for ln in Path(ass_path).read_text().splitlines():
-        if ln.startswith("Dialogue:"):
-            parts = ln.split(",", 9)
-            a, b = _shift(parts[1]), _shift(parts[2])
-            if b <= 0:
-                continue
-            parts[1], parts[2] = _fmt(max(0.0, a)), _fmt(b)
-            ln = ",".join(parts)
-        lines.append(ln)
-    ass2 = Path(ass_path).with_name(
-        Path(ass_path).stem + f"_chunk{int(start)}.ass")
-    ass2.write_text("\n".join(lines) + "\n")
-    fc = fc.replace(ass_path, str(ass2))
-    cmd[fc_i] = fc
-    while "+faststart" in cmd:
-        j = cmd.index("+faststart")
-        del cmd[j - 1:j + 1]
-    return cmd[:-1] + ["-t", f"{end - start:.3f}", out]
 
 
 def _map_interval(s, e, mapping):

@@ -660,3 +660,201 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 def _norm_word(w: str) -> str:
     return w.strip().strip(".,!?:;()[]{}\"'").lower()
+
+
+def _ass_rgb(ass_color: str) -> tuple[int, int, int]:
+    """ASS &HAABBGGRR (or #RRGGBB) -> (r, g, b)."""
+    s = ass_color.strip()
+    if s.startswith("#"):
+        return int(s[1:3], 16), int(s[3:5], 16), int(s[5:7], 16)
+    hx = s.upper().removeprefix("&H")
+    if len(hx) == 8:
+        hx = hx[2:]  # drop alpha
+    bb, gg, rr = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+    return rr, gg, bb
+
+
+_PIL_FONT_CACHE: dict = {}
+
+
+def _pil_font(font_file: str, size: int):
+    from PIL import ImageFont
+    key = (font_file, size)
+    if key not in _PIL_FONT_CACHE:
+        _PIL_FONT_CACHE[key] = ImageFont.truetype(font_file, size)
+    return _PIL_FONT_CACHE[key]
+
+
+def _draw_frag_png(text: str, font_file: str, size: int,
+                   fill: tuple, out_path, stroke: int | None = None,
+                   direction: str = "ltr") -> tuple[int, int]:
+    """Draw one shaped fragment on a tight transparent canvas (black
+    outline, like the ASS BorderStyle=1 look). Returns (w, h)."""
+    from PIL import Image, ImageDraw
+    sw = stroke if stroke is not None else max(2, size // 22)
+    font = _pil_font(font_file, size)
+    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+    bbox = probe.textbbox((0, 0), text, font=font, direction=direction,
+                          stroke_width=sw)
+    pad = sw + 4
+    w = bbox[2] - bbox[0] + 2 * pad
+    h = bbox[3] - bbox[1] + 2 * pad
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    dr.text((pad - bbox[0], pad - bbox[1]), text, font=font, fill=fill,
+            direction=direction, stroke_width=sw, stroke_fill=(10, 10, 14))
+    im.save(out_path)
+    return w, h
+
+
+def to_png_overlays_typex(cues: list[dict], play_res: tuple[int, int],
+                          out_dir, preset: dict | str | None = None,
+                          category: str = "educational",
+                          keywords: list[str] | None = None,
+                          animate_words: bool = True,
+                          pop_scale: float = 1.06,
+                          pop_dur: float = 0.14,
+                          pop_lift: float = 0.14) -> tuple[list[dict], list[dict]]:
+    """The TypeX positioned-caption design, rendered by PIL/raqm to PNG
+    overlays instead of ASS/libass (whose FriBidi PF-B path prints
+    placeholder boxes for lam-alef and hamza-alef in gftools-built
+    fonts - measured). Same layout math as to_ass_typex: visual order
+    from textgate, first spoken word at the RIGHT edge. Slot widths are
+    the ACTUAL rendered PNG widths (stroke+padding included); using the
+    bare text estimate let wider PNGs bleed into neighbours (measured:
+    mid-line glyph collisions). Returns (overlay_entries, cue_map):
+    entries carry path/x/y/start/end for the ffmpeg overlay chain;
+    cue_map feeds the final-frame gate with expected ink widths."""
+    import math
+    from pathlib import Path
+    lib = _tx.FontLibrary()
+    if preset is None:
+        preset = _tx.select_preset(category, orientation=(
+            "9:16" if play_res[0] < play_res[1] else "16:9"))
+    elif isinstance(preset, str):
+        preset = next((p for p in _tx.PRESETS if p["name"] == preset), None)
+    for role in ("arabic_font", "english_font"):
+        _tx.assert_font_resolves(preset[role])
+    ar_entry = lib.resolve(preset["arabic_font"], preset["weight"])
+    lat_entry = lib.resolve(preset["english_font"], preset["weight"])
+    ar_file = str(_tx.FONTS_ROOT / ar_entry["file"])
+    lat_file = str(_tx.FONTS_ROOT / lat_entry["file"])
+
+    w, h = play_res
+    margin_v = max(math.ceil(h * 0.06), min(int(h * 0.10),
+                                            int(h * preset["safe_area"])))
+    max_width = int(w * 0.90)
+    floor = _tx.optical_size("subtitles", play_res)
+    start_size = max(floor, int(round(preset["size"] * h / _tx.REF_HEIGHT)),
+                     math.ceil(h * 0.044))
+    hi_rgb = _ass_rgb(preset["highlight"]) + (255,)
+    dim_rgb = (200, 200, 200, 255)
+    act_rgb = (255, 255, 255, 255)
+    kw = set(keywords or [])
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    ordered = sorted(cues, key=lambda c: c["start"])
+    cue_end = {}
+    for i, c in enumerate(ordered):
+        nxt = ordered[i + 1]["start"] if i + 1 < len(ordered) else None
+        cue_end[id(c)] = min(c["end"], nxt) if nxt is not None else c["end"]
+
+    overlays: list[dict] = []
+    cue_map: list[dict] = []
+    for ci, c in enumerate(ordered):
+        words = c["text"].split()
+        fit_size, lines = fit_font_size(words, ar_file, lat_file, start_size,
+                                        max_width, floor)
+        line_h = int(fit_size * 1.35)
+        bottom = h - margin_v
+        n_lines = len(lines)
+        cue_ink = 0
+        for li, line in enumerate(lines):
+            cy = bottom - (n_lines - 1 - li) * line_h - int(fit_size * 0.55)
+            frags = []
+            for wi, word in enumerate(line.split()):
+                for chunk, is_lat in _latin_runs(word):
+                    if chunk.strip():
+                        frags.append((chunk.strip(), is_lat, wi))
+            if not frags:
+                continue
+            order = _tgate.visual_word_order([f[0] for f in frags])
+            space_w = max(3, _pil_measure(" ", ar_file, fit_size) // 2)
+            visual = list(reversed(order))
+            rend = []
+            for gi, oi in enumerate(visual):
+                text, is_lat, wi = frags[oi]
+                bare = text.strip(".,!?:;()[]{}\"'")
+                ffile = lat_file if is_lat else ar_file
+                dirn = "ltr" if is_lat else "rtl"
+                base = out_dir / f"cue{ci:02d}_l{li}_f{gi:02d}"
+                dwh = _draw_frag_png(text, ffile, fit_size, dim_rgb,
+                                     str(base) + "_dim.png", direction=dirn)
+                span = None
+                if animate_words and c.get("words"):
+                    matches = [t for t in c["words"]
+                               if _norm_word(t["word"]) == _norm_word(text)]
+                    if matches:
+                        t0 = min(m["start"] for m in matches)
+                        t1 = max(m["end"] for m in matches)
+                        t1 = min(max(t1, t0 + 0.08), cue_end[id(c)])
+                        span = (t0, t1) if t0 < t1 else None
+                pwh = awh = None
+                lift = round(fit_size * pop_lift)
+                if span:
+                    fill = hi_rgb if (is_lat and bare in kw) else act_rgb
+                    # pop = small scale + vertical lift. A large scale
+                    # (1.18x) makes wide Arabic words collide with their
+                    # neighbours (measured on الفونكشن, cue 1) - Arabic
+                    # glyph collisions read as typos, so the pop must
+                    # grow mostly upward, not sideways.
+                    pop_size = max(9, round(fit_size * pop_scale))
+                    pwh = _draw_frag_png(text, ffile, pop_size, fill,
+                                         str(base) + "_pop.png",
+                                         direction=dirn)
+                    lift = round(fit_size * pop_lift)
+                    awh = _draw_frag_png(text, ffile, fit_size, fill,
+                                         str(base) + "_act.png",
+                                         direction=dirn)
+                rend.append((oi, dwh, pwh, awh, span))
+            gaps = [0 if frags[oi][0].endswith("ـ") else space_w
+                    for oi in visual[:-1]]
+            pad = max(2, fit_size // 22) + 4  # _draw_frag_png's pad
+            total = sum(r[1][0] for r in rend) + sum(gaps)
+            cue_ink = max(cue_ink,
+                          total - 2 * pad * len(rend))  # visible text only
+            x = w / 2 + total / 2
+            for gi, (oi, dwh, pwh, awh, span) in enumerate(rend):
+                fw = dwh[0]
+                cx = x - fw / 2
+                x -= fw + (gaps[gi] if gi < len(gaps) else 0)
+                base = out_dir / f"cue{ci:02d}_l{li}_f{gi:02d}"
+                overlays.append({
+                    "path": str(base) + "_dim.png",
+                    "x": round(cx - dwh[0] / 2), "y": round(cy - dwh[1] / 2),
+                    "start": round(c["start"], 3),
+                    "end": round(cue_end[id(c)], 3),
+                    "fade_in": 0.01, "fade_out": 0.01,
+                    "kind": "caption_dim", "cue": ci})
+                if span:
+                    overlays.append({
+                        "path": str(base) + "_pop.png",
+                        "x": round(cx - pwh[0] / 2),
+                        "y": round(cy - pwh[1] / 2) - lift,
+                        "start": round(span[0], 3),
+                        "end": round(min(span[0] + pop_dur, span[1]), 3),
+                        "fade_in": 0.01, "fade_out": 0.01,
+                        "kind": "caption_pop", "cue": ci})
+                    overlays.append({
+                        "path": str(base) + "_act.png",
+                        "x": round(cx - awh[0] / 2),
+                        "y": round(cy - awh[1] / 2),
+                        "start": round(min(span[0] + pop_dur, span[1]), 3),
+                        "end": round(span[1], 3),
+                        "fade_in": 0.01, "fade_out": 0.01,
+                        "kind": "caption_act", "cue": ci})
+        cue_map.append({"cue": ci, "start": round(c["start"], 3),
+                        "end": round(cue_end[id(c)], 3), "text": c["text"],
+                        "expected_ink_px": cue_ink, "fit_size": fit_size})
+    return overlays, cue_map
