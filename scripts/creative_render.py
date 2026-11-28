@@ -247,7 +247,14 @@ def main():
                     dec, seg, CARDS / f"card_{si}", side,
                     (info.width, info.height), anchors=anchors)
                 if states and states[-1].get("key") == last_visual_key:
-                    states = []  # same graphic as the previous shown one
+                    # same graphic as the one already on screen: keep it up
+                    # through this segment instead of dropping to a gap
+                    if cards:
+                        cards[-1]["end"] = round(end, 3)
+                    entry["art"] = "extended: same graphic as previous"
+                    seg_out = entry.pop("output_span")
+                    entry["output_span"] = seg_out
+                    continue
                 if states:
                     last_visual_key = states[-1].get("key")
                 if not states:
@@ -270,11 +277,15 @@ def main():
                     if st_i < n_pop:
                         if "at" in st_g:
                             st0 = max(start, min(st_g["at"], end - 0.3))
-                            nxt = states[st_i + 1].get("at", end)
+                            nxt_g = states[st_i + 1]
+                            nxt = (max(start, min(nxt_g["at"], end - 0.3))
+                                   if "at" in nxt_g
+                                   else start + (st_i + 1) * 0.14)
                             st1 = max(st0 + 0.12, min(nxt, end))
                         else:
                             st0 = start + st_i * 0.14
                             st1 = st0 + 0.14
+                        appear = st0
                         cards.append({"segment": si, **st_g,
                                       "start": round(st0, 3),
                                       "end": round(st1, 3),
@@ -284,11 +295,33 @@ def main():
                     else:
                         fin0 = (max(start, min(st_g["at"], end - 0.3))
                                 if "at" in st_g else start + n_pop * 0.14)
-                        cards.append({"segment": si, **st_g,
+                        appear = fin0
+                        card_entry = {"segment": si, **st_g,
                                       "start": round(fin0, 3),
                                       "end": round(end, 3),
                                       "title": dec.title,
-                                      "reason": dec.reason})
+                                      "reason": dec.reason}
+                        if n_pop > 0 and st_g.get("kind") == "code_assembly":
+                            # assembly states switch hard (tokens pop in);
+                            # chips keep their soft settle fade into 1.0x
+                            card_entry["fade_in"] = 0.02
+                        cards.append(card_entry)
+                    # token tick lands 0.1s before the token's actual
+                    # on-screen appearance (2-4 frames early rule), not
+                    # before the speech anchor when clamping moved the window
+                    if st_i > 0 and "at" in st_g:
+                        tick = soundx.select_sound(
+                            index, sound_type="click", feeling="calm",
+                            max_duration=0.6, recent_ids=recent)
+                        if tick:
+                            recent.add(tick["asset_id"])
+                            sfx.append({
+                                "event": f"card_{si}_token_{st_i}",
+                                "sound": "click",
+                                "at": round(max(0.0, appear - 0.1), 3),
+                                "asset_id": tick["asset_id"],
+                                "path": _abs(tick["path"]),
+                                "licence": tick.get("licence")})
                 snd = soundx.select_sound(
                     index, sound_type=dec.sound, feeling="calm",
                     max_duration=1.6, recent_ids=recent)
@@ -299,7 +332,8 @@ def main():
                 if snd:
                     recent.add(snd["asset_id"])
                     sfx.append({"event": f"card_{si}_entrance",
-                                "sound": dec.sound, "at": round(start, 3),
+                                "sound": dec.sound,
+                                "at": round(max(0.0, start - 0.1), 3),
                                 "asset_id": snd["asset_id"],
                                 "path": _abs(snd["path"]),
                                 "licence": snd.get("licence")})
@@ -347,7 +381,7 @@ def main():
             recent.add(snd["asset_id"])
             sfx.append({"event": f"punch_in_seg_{punch['segment']}",
                         "sound": "impact",
-                        "at": round(punch["start"] + 0.1, 3),
+                        "at": round(max(0.0, punch["start"] - 0.03), 3),
                         "asset_id": snd["asset_id"],
                         "path": _abs(snd["path"]),
                         "licence": snd.get("licence")})
