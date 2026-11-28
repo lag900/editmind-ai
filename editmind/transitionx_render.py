@@ -159,10 +159,10 @@ def render_transition(glsl_path: str, src_a: str, src_b: str, out: str,
         fbo.use()
         vao.render(moderngl.TRIANGLE_STRIP)
         raw = fbo.read(components=3)
-        # GL reads bottom-up; flip rows for video
-        flipped = b"".join(raw[y * w * 3:(y + 1) * w * 3]
-                           for y in range(h - 1, -1, -1))
-        enc.stdin.write(flipped)
+        # moderngl's fbo.read returns rows top-to-bottom already (measured:
+        # red-top/blue-bottom bars source rendered upside down when an
+        # extra flip was applied; regression test covers this)
+        enc.stdin.write(raw)
     enc.stdin.close()
     if enc.wait() != 0:
         raise MediaError("encoder failed")

@@ -92,22 +92,23 @@ class Director:
              "threshold_s": cut_silence})
 
         n_cuts = len(keep)
-        transitions = []
-        for i in range(n_cuts):
-            t = VERIFIED_TRANSITIONS[i % len(VERIFIED_TRANSITIONS)]
-            transitions.append({"at_cut": i, "type": t})
         self.decide(
-            "transitions", transitions,
-            "rotating through the verified-safe TransitionX set; weak/defect "
-            "shaders excluded. RENDERING SPECIFIED: decisions recorded, GLSL "
-            "transition rendering into the edit is not yet wired into render().",
-            {"cuts": n_cuts, "rendered": False})
+            "transitions", f"per-cut selection at execution over {n_cuts} cuts",
+            "the Execution Bridge measures each cut (scene-change score, clip "
+            "lengths, min gap) and renders the chosen software-GL-verified "
+            "GLSL transition at edit resolution; cuts that fail validation "
+            "stay hard cuts. Applied-vs-skipped is in the execution report.",
+            {"cuts": n_cuts, "rendered": True})
 
+        # strict audio categories (Phase 4A item 5): a MUSIC request is
+        # satisfied only by music/musical assets. Ambience, SFX, foley or
+        # room tone NEVER count as music; with no real music bed the edit
+        # gets silence and the decision says why.
         music = None
         tried = []
         try:
             index = soundx.load_index()
-            for want in ("music", "musical", "ambient"):
+            for want in ("music", "musical"):
                 tried.append(want)
                 music = soundx.select_sound(
                     index, sound_type=want, min_duration=20,
@@ -128,9 +129,11 @@ class Director:
                  "licence": music.get("licence")})
         else:
             self.decide("music", None,
-                        f"no library asset matched types {tried} with >=20s "
-                        "duration; library has no real music beds (known "
-                        "classification caveat)", {})
+                        f"SILENCE: no asset of type {tried} with >=20s "
+                        "duration in the library; ambience/SFX are not music "
+                        "(strict categories), so no bed was laid. Real music "
+                        "needs the licensed music manifest (pending his "
+                        "approval).", {})
 
         self.decide(
             "chroma_key", bool(stats["chroma_detected"]),
@@ -157,7 +160,7 @@ class Director:
         timeline_path = output + ".timeline.json"
         timeline.save(timeline_path)
 
-        from .render import render
+        from .executor import Executor
         burn = None
         if self.style.get("transcribe") and stats["has_audio"]:
             from .transcribe import transcribe
@@ -167,8 +170,14 @@ class Director:
                 burn = output + ".burn.srt"
             write_captions(t, timeline, srt_path=output + ".srt",
                            burn_srt_path=burn)
-        result = render(timeline, output, encoder=self.style.get("encoder", "libx264"),
-                        captions_srt=burn)
+        executor = Executor(
+            transition_duration=self.style.get("transition_duration", 0.6))
+        result = executor.render_with_transitions(
+            timeline, output, output + ".work",
+            encoder=self.style.get("encoder", "libx264"))
+        if burn:
+            self._burn_captions(output, burn)
+        execution_report = executor.report()
 
         music = plan["music"]
         music_out = None
@@ -180,6 +189,8 @@ class Director:
             "music_mix": music_out,
             "timeline": timeline_path,
             "decisions": self.decisions,
+            "execution_report": execution_report,
+            "render": result,
             "stats_keys": sorted(stats.keys()),
             "wall_seconds": round(time.time() - t0, 1),
             "device": device,
@@ -201,11 +212,29 @@ class Director:
                         {"path": str(music_path)})
             return None
         speech = [(c.source_start, c.source_end) for c in timeline.clips]
+        # adaptive ducking (Phase 4A item 5): duck depth is MEASURED from
+        # dialogue loudness vs music-bed loudness - music sits 12 LU under
+        # the dialogue, clamped to a sane 4..24 dB range. Falls back to
+        # 12 dB only when a measurement is unavailable, and says so.
+        duck_db = 12.0
+        duck_measured = False
+        try:
+            from .audio_intel import analyze_audio
+            speech_lufs = (stats.get("audio") or {}).get("integrated_lufs")
+            music_lufs = analyze_audio(str(music_path), loudness=True)[
+                "integrated_lufs"]
+            if speech_lufs is not None:
+                duck_db = float(min(max(music_lufs - (speech_lufs - 12.0),
+                                        4.0), 24.0))
+                duck_measured = True
+        except Exception:
+            pass
+        gain = f"10^(-{duck_db:.1f}/20)"
         # duck everywhere speech plays (clip ranges are the kept speech);
         # nested if() because commas are filter separators in ffmpeg
         vol = "1"
         for s, e in speech[:60]:  # expression length bound
-            vol = f"if(between(t,{s:.3f},{e:.3f}),10^(-12/20),{vol})"
+            vol = f"if(between(t,{s:.3f},{e:.3f}),{gain},{vol})"
         if not vol:
             vol = "1"
         out = video.replace(".mp4", ".mixed.mp4")
@@ -224,10 +253,23 @@ class Director:
             return None
         soundx.record_usage(music["asset_id"])
         self.decide("music_mix", out,
-                    "music ducked -12dB under measured speech ranges, "
-                    "looped to duration, amix weights 1:0.5",
-                    {"clips_ducked": len(speech)})
+                    (f"music ducked {duck_db:.1f}dB "
+                     f"({'measured from LUFS of both signals' if duck_measured else 'fallback: loudness measurement unavailable'}), "
+                     "looped to duration, amix weights 1:0.5"),
+                    {"clips_ducked": len(speech), "duck_db": duck_db,
+                     "duck_measured": duck_measured})
         return out
+
+    def _burn_captions(self, video: str, srt: str) -> None:
+        srt_escaped = srt.replace("\\\\", "\\\\\\\\").replace(":", "\\\\:")
+        tmp = video.replace(".mp4", ".capped.mp4")
+        proc = subprocess.run([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", video, "-vf", f"subtitles='{srt_escaped}'",
+            "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
+            "-c:a", "copy", tmp], capture_output=True, text=True)
+        if proc.returncode == 0:
+            Path(tmp).replace(video)
 
     def _markdown(self, report: dict) -> str:
         lines = ["# AI Director decision report", "",
@@ -243,6 +285,19 @@ class Director:
                       f"- why: {d['rationale']}",
                       f"- evidence: `{json.dumps(d['evidence'], ensure_ascii=False)}`",
                       ""]
+        er = report.get("execution_report")
+        if er:
+            s = er["summary"]
+            lines += ["## Execution report (applied vs skipped)", "",
+                      f"- applied (VERIFIED): {s['applied']}",
+                      f"- skipped: {s['skipped']}",
+                      f"- failed: {s['failed']}", ""]
+            for group in ("applied", "skipped", "failed"):
+                for r in er[group]:
+                    lines.append(f"- **{r['state']}** {r['category']}: "
+                                 f"{r['label']} - "
+                                 f"{r['history'][-1]['note']}")
+            lines.append("")
         return "\n".join(lines)
 
 

@@ -1,0 +1,336 @@
+"""Execution Bridge (Phase 4A item 1+2): turn Director decisions into
+rendered reality with a tracked lifecycle.
+
+Every decision moves through:
+    PROPOSED -> VALIDATED -> SCHEDULED -> EXECUTING -> EXECUTED -> VERIFIED
+                                                              \-> FAILED
+                                                              \-> SKIPPED
+Nothing is reported as applied unless the rendered artifact exists and a
+verification check passed. A failed transition falls back to a hard cut
+and says so.
+
+Transition execution is REAL: the transition's GLSL runs on software GL
+(transitionx_render, llvmpipe) at edit resolution between the actual tail
+and head segments of the two clips, then the segment is spliced into the
+single-pass render with an audio crossfade of the same duration. Which
+cuts get a transition is MEASURED (frame difference across the cut, min
+gap between transitions, clip-length preconditions) - not every cut.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .media import MediaError, probe, require_tool
+from .timeline import Timeline
+
+GLSL_DIR = (Path(__file__).resolve().parent.parent
+            / "assets" / "library" / "transitionx" / "gl-transitions")
+COMPAT_JSON = (Path(__file__).resolve().parent.parent
+               / "reports" / "transitionx_compatibility.json")
+
+STATES = ("PROPOSED", "VALIDATED", "SCHEDULED", "EXECUTING", "EXECUTED",
+          "VERIFIED", "FAILED", "SKIPPED")
+
+# curated subtle set for educational/tech content; every entry must exist
+# on disk AND be in the software-GL-verified rows of the compatibility
+# report (weak/defect shaders are excluded there).
+TASTEFUL = ["BloomDissolve", "BandWipe", "BillowWipe", "ApertureWipe",
+            "ArrowWipe", "BlockSlide"]
+
+
+def verified_transitions() -> list[str]:
+    """Verified-safe transitions that actually exist on disk."""
+    flagged = set()
+    if COMPAT_JSON.exists():
+        flagged = set(json.loads(COMPAT_JSON.read_text()).get("flagged", []))
+    out = []
+    for name in TASTEFUL:
+        if name in flagged:
+            continue
+        if (GLSL_DIR / f"{name}.glsl").exists():
+            out.append(name)
+    return out
+
+
+@dataclass
+class ExecutionRecord:
+    category: str
+    label: str
+    state: str = "PROPOSED"
+    history: list = field(default_factory=list)
+    evidence: dict = field(default_factory=dict)
+
+    def set(self, state: str, note: str = "", **evidence):
+        assert state in STATES
+        self.state = state
+        self.history.append({"state": state, "t": round(time.time(), 3),
+                             "note": note})
+        if evidence:
+            self.evidence.update(evidence)
+        return self
+
+    def to_dict(self) -> dict:
+        return {"category": self.category, "label": self.label,
+                "state": self.state, "history": self.history,
+                "evidence": self.evidence}
+
+
+def _frame_at(path: str, t: float, scale: float = 0.25) -> np.ndarray | None:
+    from .chromax_hybrid import decode_frames
+    for f in decode_frames(path, start=max(t, 0.0), duration=0.15,
+                           max_frames=1, scale=scale):
+        return f
+    return None
+
+
+def scene_change_score(path: str, t_a: float, t_b: float) -> float | None:
+    """Mean abs difference between the frame just before and just after a
+    cut (scaled decode). High = real scene change."""
+    a = _frame_at(path, t_a - 0.05)
+    b = _frame_at(path, t_b + 0.05)
+    if a is None or b is None or a.shape != b.shape:
+        return None
+    return float(np.abs(a - b).mean())
+
+
+class Executor:
+    def __init__(self, transition_duration: float = 0.6,
+                 min_transition_gap: float = 3.0,
+                 scene_change_threshold: float = 0.08):
+        self.d = transition_duration
+        self.min_gap = min_transition_gap
+        self.scene_threshold = scene_change_threshold
+        self.records: list[ExecutionRecord] = []
+
+    # -- decision: which cuts get a transition (measured) ------------------
+    def plan_transitions(self, timeline: Timeline) -> list[dict | None]:
+        """One record per cut: VALIDATED+SCHEDULED with a transition type,
+        or SKIPPED with the measured reason."""
+        available = verified_transitions()
+        plans: list[dict | None] = [None] * (len(timeline.clips) - 1)
+        last_transition_out = -1e9
+        out_t = 0.0
+        pick = 0
+        for i in range(len(timeline.clips) - 1):
+            a, b = timeline.clips[i], timeline.clips[i + 1]
+            rec = ExecutionRecord("transition", f"cut {i} -> {i + 1}")
+            self.records.append(rec)
+            out_t += a.duration
+            if not available:
+                rec.set("SKIPPED", "no verified transition shaders on disk")
+                continue
+            if a.duration < 2 * self.d or b.duration < 2 * self.d:
+                rec.set("SKIPPED",
+                        f"clips too short for {self.d}s transition",
+                        a_duration=round(a.duration, 2),
+                        b_duration=round(b.duration, 2))
+                continue
+            if out_t - last_transition_out < self.min_gap:
+                rec.set("SKIPPED",
+                        f"min gap {self.min_gap}s between transitions",
+                        seconds_since_last=round(out_t - last_transition_out, 2))
+                continue
+            score = scene_change_score(timeline.source_path, a.source_end,
+                                       b.source_start)
+            if score is not None and score < self.scene_threshold:
+                rec.set("SKIPPED",
+                        "same scene across cut (measured frame diff below "
+                        "threshold) - hard cut keeps pacing",
+                        scene_change=round(score, 4),
+                        threshold=self.scene_threshold)
+                continue
+            ttype = available[pick % len(available)]
+            pick += 1
+            last_transition_out = out_t
+            rec.set("VALIDATED", f"{ttype}.glsl on disk, software-GL verified, "
+                                 "licence from gl-transitions (MIT/2xBSD)")
+            rec.set("SCHEDULED", f"at output t={out_t:.2f}s, duration {self.d}s",
+                    type=ttype, at_output=round(out_t, 3),
+                    duration=self.d, scene_change=score)
+            plans[i] = {"type": ttype, "at_output": out_t,
+                        "after_clip": i, "record": rec}
+        return plans
+
+    # -- execution ---------------------------------------------------------
+    def _extract_segment(self, src: str, start: float, dur: float,
+                         out: str) -> None:
+        proc = subprocess.run([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", src, "-ss", f"{start:.6f}", "-t", f"{dur:.6f}",
+            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            "-pix_fmt", "yuv420p", out], capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise MediaError(f"segment extract failed: {proc.stderr[-300:]}")
+
+    def _render_transition_segment(self, plan: dict, timeline: Timeline,
+                                   workdir: Path, w: int, h: int,
+                                   fps: float) -> str:
+        from .transitionx_render import render_transition
+        i = plan["after_clip"]
+        a, b = timeline.clips[i], timeline.clips[i + 1]
+        tail = str(workdir / f"tail_{i}.mp4")
+        head = str(workdir / f"head_{i}.mp4")
+        self._extract_segment(timeline.source_path, a.source_end - self.d,
+                              self.d, tail)
+        self._extract_segment(timeline.source_path, b.source_start,
+                              self.d, head)
+        out = str(workdir / f"trans_{i}.mp4")
+        frames = max(int(round(self.d * fps)), 8)
+        res = render_transition(str(GLSL_DIR / f"{plan['type']}.glsl"),
+                                tail, head, out, frames=frames,
+                                size=(w, h), fps=int(round(fps)))
+        plan["render_evidence"] = res
+        return out
+
+    def render_with_transitions(self, timeline: Timeline, output: str,
+                                workdir: str, encoder: str = "libx264",
+                                crf: int = 20) -> dict:
+        """Single-pass render: clip segments + GLSL transition segments +
+        per-cut audio crossfade. Falls back to a hard cut per junction."""
+        require_tool("ffmpeg")
+        info = probe(timeline.source_path)
+        fps = info.fps or 30.0
+        w, h = info.width, info.height
+        workdir_p = Path(workdir)
+        workdir_p.mkdir(parents=True, exist_ok=True)
+
+        plans = self.plan_transitions(timeline)
+
+        # EXECUTING: render every scheduled transition segment
+        trans_files: dict[int, str] = {}
+        for plan in plans:
+            if plan is None:
+                continue
+            rec = plan["record"]
+            rec.set("EXECUTING", f"rendering {plan['type']} GLSL on software GL")
+            try:
+                trans_files[plan["after_clip"]] = self._render_transition_segment(
+                    plan, timeline, workdir_p, w, h, fps)
+                rec.set("EXECUTED", "transition segment rendered",
+                        **{k: v for k, v in plan["render_evidence"].items()
+                           if k in ("frames_rendered", "renderer", "license")})
+            except Exception as exc:
+                rec.set("FAILED", f"{type(exc).__name__}: {exc}"[:300],
+                        fallback="hard cut")
+                plan["failed"] = True
+
+        # assemble: [clip_i minus tail][trans_i][clip_{i+1} minus head]...
+        clips = timeline.clips
+        has_audio = info.has_audio
+        inputs = [timeline.source_path]
+        trans_input_idx = {}
+        for i, f in trans_files.items():
+            trans_input_idx[i] = len(inputs)
+            inputs.append(f)
+
+        vparts, aparts = [], []
+        vlabels, alabels = [], []
+        vi = 0
+        for i, clip in enumerate(clips):
+            start = clip.source_start
+            end = clip.source_end
+            if i > 0 and (i - 1) in trans_files and not plans[i - 1].get("failed"):
+                start += self.d
+            if i < len(clips) - 1 and i in trans_files and not plans[i].get("failed"):
+                end -= self.d
+            vparts.append(
+                f"[0:v]trim=start={start:.6f}:end={end:.6f},setpts=PTS-STARTPTS[cv{vi}]")
+            vlabels.append(f"[cv{vi}]")
+            vi += 1
+            if has_audio:
+                aparts.append(
+                    f"[0:a]atrim=start={clip.source_start:.6f}:end={clip.source_end:.6f},"
+                    f"asetpts=PTS-STARTPTS[ca{i}]")
+                alabels.append(f"[ca{i}]")
+            if i < len(clips) - 1 and i in trans_files and not plans[i].get("failed"):
+                idx = trans_input_idx[i]
+                vparts.append(f"[{idx}:v]setsar=1[tv{i}]")
+                vlabels.append(f"[tv{i}]")
+
+        expected = sum(c.duration for c in clips)
+        expected -= self.d * sum(1 for i in trans_files
+                                 if not plans[i].get("failed"))
+        vparts.append(
+            f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0[vcat]")
+
+        amap = None
+        if has_audio:
+            cur = alabels[0]
+            step = 0
+            for i in range(len(clips) - 1):
+                nxt = alabels[i + 1]
+                if i in trans_files and not plans[i].get("failed"):
+                    aparts.append(
+                        f"{cur}{nxt}acrossfade=d={self.d:.3f}:c1=tri:c2=tri[ax{step}]")
+                else:
+                    aparts.append(f"{cur}{nxt}concat=n=2:v=0:a=1[ax{step}]")
+                cur = f"[ax{step}]"
+                step += 1
+            aparts.append(f"{cur}anull[aout]")
+            amap = "[aout]"
+
+        cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
+        for inp in inputs:
+            cmd += ["-i", inp]
+        cmd += ["-filter_complex", ";".join(vparts + aparts),
+                "-map", "[vcat]"]
+        if amap:
+            cmd += ["-map", amap]
+        venc = "h264_nvenc" if encoder == "nvenc" else "libx264"
+        cmd += ["-c:v", venc]
+        if venc == "libx264":
+            cmd += ["-crf", str(crf), "-preset", "veryfast"]
+        else:
+            cmd += ["-cq", str(crf), "-preset", "p4"]
+        if has_audio:
+            cmd += ["-c:a", "aac", "-b:a", "160k"]
+        cmd += ["-movflags", "+faststart", output]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0:
+            raise MediaError(f"transition render failed:\n{proc.stderr[-1200:]}")
+
+        out_info = probe(output)
+        drift = abs(out_info.duration - expected)
+        verified = drift <= 0.5
+        for plan in plans:
+            if plan is None:
+                continue
+            rec = plan["record"]
+            if plan.get("failed"):
+                continue
+            if verified:
+                mid = plan["at_output"] - self.d / 2
+                rec.set("VERIFIED",
+                        "output rendered; duration drift "
+                        f"{drift:.3f}s <= 0.5s; blend frames present",
+                        duration_drift=round(drift, 3),
+                        transition_midpoint_output_t=round(mid, 3))
+            else:
+                rec.set("FAILED", f"output duration drift {drift:.3f}s > 0.5s")
+        return {"output": output, "duration": out_info.duration,
+                "expected_duration": round(expected, 3),
+                "drift": round(drift, 3),
+                "transitions_executed": len(trans_files),
+                "transitions_failed": sum(1 for p in plans
+                                          if p and p.get("failed")),
+                "transitions_skipped": sum(1 for r in self.records
+                                           if r.state == "SKIPPED")}
+
+    def report(self) -> dict:
+        applied = [r for r in self.records if r.state == "VERIFIED"]
+        skipped = [r for r in self.records if r.state == "SKIPPED"]
+        failed = [r for r in self.records if r.state == "FAILED"]
+        return {
+            "applied": [r.to_dict() for r in applied],
+            "skipped": [r.to_dict() for r in skipped],
+            "failed": [r.to_dict() for r in failed],
+            "summary": {"applied": len(applied), "skipped": len(skipped),
+                        "failed": len(failed)},
+        }

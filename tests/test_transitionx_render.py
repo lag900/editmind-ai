@@ -56,3 +56,47 @@ def test_transition_really_wipes(sources):
     assert start[0] > start[2]   # red dominant
     assert end[2] > end[0]       # blue dominant
     assert r["gpu_status"].startswith("GPU-unvalidated")
+
+
+@pytest.fixture(scope="module")
+def bars(tmp_path_factory):
+    """Orientation-sensitive sources: red top half / blue bottom half."""
+    import numpy as np
+    d = tmp_path_factory.mktemp("txr_bars")
+    paths = []
+    for name, top in (("a", (255, 0, 0)), ("b", (0, 255, 0))):
+        img = np.zeros((120, 160, 3), np.uint8)
+        img[:60] = top
+        img[60:] = (0, 0, 255)
+        p = str(d / f"{name}.mp4")
+        subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "160x120",
+                        "-r", "10", "-i", "-", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", p],
+                       input=np.tile(img, (30, 1, 1)).tobytes(), check=True)
+        paths.append(p)
+    return paths[0], paths[1]
+
+
+def _top_bottom(path):
+    out = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path,
+         "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True).stdout
+    import numpy as np
+    img = np.frombuffer(out, np.uint8).reshape(120, 160, 3)
+    return img[5, 5], img[114, 5]
+
+
+def test_transition_preserves_orientation(bars, tmp_path):
+    """Regression: the rendered transition was vertically flipped (GL read
+    assumed bottom-up; moderngl fbo.read is already top-to-bottom). Solid
+    colour sources cannot detect a flip - bars can."""
+    from editmind.executor import GLSL_DIR
+    a, b = bars
+    out = str(tmp_path / "bars_out.mp4")
+    render_transition(str(GLSL_DIR / "BandWipe.glsl"), a, b, out,
+                      frames=12, size=(160, 120), fps=10)
+    top, bottom = _top_bottom(out)
+    assert top[0] > top[2]      # red top preserved
+    assert bottom[2] > bottom[0]  # blue bottom preserved
