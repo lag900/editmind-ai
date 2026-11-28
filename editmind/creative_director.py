@@ -202,20 +202,23 @@ def plan_visuals(segments: list[Segment], *,
 # ---------------------------------------------------------------------------
 
 def source_to_output_map(clips: list[dict], transitioned: set[int],
-                         d: float) -> list[tuple[float, float, float]]:
+                         d: float,
+                         durations: dict[int, float] | None = None) -> list[tuple[float, float, float]]:
     """(source_start, source_end, output_start) per kept clip, accounting
     for transition segments the executor splices in (its exact assembly:
-    clip minus tail d, transition d, next clip minus head d)."""
+    clip minus tail d, transition d, next clip minus head d). Per-junction
+    durations override d (short dissolves are 0.25s, GLSL scenes 0.6s)."""
+    dur = durations or {}
     out = []
     t = 0.0
     n = len(clips)
     for i, c in enumerate(clips):
-        start = c["source_start"] + (d if i - 1 in transitioned else 0.0)
-        end = c["source_end"] - (d if i in transitioned else 0.0)
+        start = c["source_start"] + (dur.get(i - 1, d) if i - 1 in transitioned else 0.0)
+        end = c["source_end"] - (dur.get(i, d) if i in transitioned else 0.0)
         out.append((start, end, t))
         t += end - start
         if i in transitioned:
-            t += d
+            t += dur.get(i, d)
     return out
 
 

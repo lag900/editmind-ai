@@ -266,6 +266,17 @@ def plan_cuts(pcm_duration: float, gaps: list[Gap], words: list[dict],
         else:
             merged.append(dict(r))
 
+    # Never cut inside a spoken word: a gap measured fully within a word
+    # span means the ASR and the silence detector disagree, and chopping a
+    # word in half is always audible. Drop those removals.
+    def _inside_word(r: dict) -> bool:
+        return any(w["start"] < r["end"] and w["end"] > r["start"]
+                   and not (r.get("kind") in ("filler", "repetition")
+                            and r["start"] <= w["start"]
+                            and w["end"] <= r["end"]) for w in words)
+    dropped_inside = [r for r in merged if _inside_word(r)]
+    merged = [r for r in merged if not _inside_word(r)]
+
     # invert removals into keep clips
     keeps: list[Clip] = []
     cursor = 0.0
@@ -288,6 +299,7 @@ def plan_cuts(pcm_duration: float, gaps: list[Gap], words: list[dict],
     removed_s = sum(r["end"] - r["start"] for r in merged)
     return {"profile": profile, "removals": merged, "clips": keeps,
             "crossfades": crossfades,
+            "dropped_inside_word": len(dropped_inside),
             "output_duration": round(sum(c.duration for c in keeps), 3),
             "removed_seconds": round(removed_s, 3),
             "removed_fraction": round(removed_s / max(pcm_duration, 1e-6), 3)}

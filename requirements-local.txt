@@ -14,3 +14,5 @@ fontTools>=4.55
 uharfbuzz>=0.56
 python-bidi>=0.6
 # FFmpeg is a system dependency (apt install ffmpeg), not a pip package.
+
+scipy>=1.13,<2

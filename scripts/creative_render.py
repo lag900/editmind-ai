@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/home/sandbox/editmind-ai")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from editmind import creative_director as cd
 from editmind import gfx, soundx
@@ -211,18 +211,39 @@ def main():
     applied = exec_report["applied"]
 
     enhance_log = {}
-    if os.environ.get("CD_ENHANCE_AUDIO") == "1":
+    # The enhance steps mutate BASE in place; a re-run must not apply them
+    # twice. Marker records the sha1 of the fully-enhanced base; a rebuilt
+    # base has different content and gets enhanced fresh.
+    import hashlib as _hl
+    _enh_marker = Path(BASE + ".enhanced.json")
+    _enh_done = {}
+    if _enh_marker.exists():
+        try:
+            _enh_done = json.loads(_enh_marker.read_text())
+        except Exception:
+            _enh_done = {}
+    _already_enhanced = (_enh_done.get("post_sha")
+                         == _hl.sha1(Path(BASE).read_bytes()).hexdigest())
+    if _already_enhanced:
+        enhance_log = _enh_done.get("enhancements", {})
+    if os.environ.get("CD_ENHANCE_AUDIO") == "1" and not _already_enhanced:
         from editmind import av_enhance
         tmp = BASE + ".enh.mp4"
         enhance_log["audio"] = av_enhance.apply_audio_enhance(BASE, tmp)
         os.replace(tmp, BASE)
-    if os.environ.get("CD_REFRAME") == "1":
+    if os.environ.get("CD_REFRAME") == "1" and not _already_enhanced:
         from editmind import av_enhance
         cache = Path(BASE + ".track.json")
+        base_sha_now = _hl.sha1(Path(BASE).read_bytes()).hexdigest()
         if cache.exists():
             track = json.loads(cache.read_text())
+            if track.get("base_sha") != base_sha_now:
+                track = av_enhance.main_subject_track(BASE)
+                track["base_sha"] = base_sha_now
+                cache.write_text(json.dumps(track))
         else:
             track = av_enhance.main_subject_track(BASE)
+            track["base_sha"] = base_sha_now
             cache.write_text(json.dumps(track))
         if track.get("ok"):
             filt, rf_stats = av_enhance.reframe_filter(track)
@@ -237,11 +258,20 @@ def main():
             enhance_log["reframe"] = rf_stats
         else:
             enhance_log["reframe"] = {"skipped": track.get("reason")}
+    if (os.environ.get("CD_ENHANCE_AUDIO") == "1"
+            or os.environ.get("CD_REFRAME") == "1") and not _already_enhanced:
+        _enh_marker.write_text(json.dumps({
+            "post_sha": _hl.sha1(Path(BASE).read_bytes()).hexdigest(),
+            "enhancements": enhance_log}))
     lighting_filt = os.environ.get("CD_PREFILTER", "").strip()
     junctions = {}  # clip index -> transition midpoint output t
+    jtypes = {}     # clip index -> transition type ("dissolve" = no whoosh)
+    jdurs = {}      # clip index -> transition duration
     for r in applied:
-        i = int(r["name"].split("->")[0].replace("cut", "").strip())
-        junctions[i] = r["data"].get("transition_midpoint_output_t")
+        i = int(r["label"].split("->")[0].replace("cut", "").strip())
+        junctions[i] = r["evidence"].get("transition_midpoint_output_t")
+        jtypes[i] = r["evidence"].get("type")
+        jdurs[i] = r["evidence"].get("duration", 0.6)
 
     # --- 3: Creative Director plan ---------------------------------------
     tr = json.load(open(TRANSCRIPT))
@@ -250,11 +280,12 @@ def main():
     segments = cd.segment_semantically(tr["segments"])
     decisions = cd.plan_visuals(segments)
     transitioned = set(junctions)
-    mapping = cd.source_to_output_map(sc["clips"], transitioned, 0.6)
+    mapping = cd.source_to_output_map(sc["clips"], transitioned, 0.6,
+                                      durations=jdurs)
     dur = res["duration"]
 
     index = soundx.load_index()
-    LIB = Path("/home/sandbox/editmind-ai/assets/library")
+    LIB = Path(__file__).resolve().parent.parent / "assets/library"
     def _abs(sp):
         return sp if Path(sp).is_absolute() else str(LIB / sp)
     recent = soundx.recent_ids()
@@ -589,6 +620,8 @@ def main():
                         "licence": snd.get("licence")})
 
     for i, mid in junctions.items():
+        if jtypes.get(i) == "dissolve":
+            continue  # a 0.25s softening dissolve gets no whoosh
         snd = soundx.select_sound(index, sound_type="whoosh",
                                   max_duration=1.2, recent_ids=recent)
         if snd:
@@ -598,6 +631,10 @@ def main():
                         "asset_id": snd["asset_id"],
                         "path": _abs(snd["path"]),
                         "licence": snd.get("licence")})
+
+    if os.environ.get("CD_RESTRAINED") == "1":
+        # No uncertain automatic callouts over faces or decorative hits.
+        cards, sfx, tbs_plan, punch = [], [], [], None
 
     # --- V5 captions (TypeX positioned PNG overlays, raqm-shaped) -------
     words = []
@@ -700,7 +737,7 @@ def main():
                       f"[aout]")
             amap = "[aout]"
         else:
-            amap = "[0:a]"
+            amap = "0:a"
         in_args = ["-ss", f"{start:.3f}", "-i", BASE]
         for ii, ip in enumerate(inputs[1:], start=1):
             if bed is not None and ip == bed["path"]:
@@ -723,10 +760,13 @@ def main():
     # stale chunk shipped an old card after the plan changed). Key the
     # cache on everything that reaches the filter graph.
     import hashlib
+    base_sha = (hashlib.sha1(Path(BASE).read_bytes()).hexdigest()
+                if Path(BASE).exists() else "missing")
     sig = hashlib.sha1(json.dumps(
         {"cards": cards, "sfx": sfx, "punch": punch,
          "prefilter": lighting_filt, "dur": res["duration"],
-         "base": BASE}, sort_keys=True, default=str).encode()).hexdigest()
+         "base": BASE, "base_sha": base_sha}, sort_keys=True,
+        default=str).encode()).hexdigest()
     chunks_dir = Path(WORKDIR) / "chunks"
     chunks_dir.mkdir(parents=True, exist_ok=True)
     sig_path = chunks_dir / "cmd.sha"

@@ -103,7 +103,8 @@ def main() -> int:
         "CD_WORKDIR": str(NB / f"{tag}_work"),
         "CD_CARDS": str(NB / f"{tag}_cards"),
         "CD_ENHANCE_AUDIO": "1",
-        "CD_REFRAME": "1",
+        "CD_RESTRAINED": "1" if draft else "0",
+        "CD_REFRAME": "0" if draft else "1",
         "CD_TEXT_BEHIND_SEGMENTS": "" if draft else "auto",
         "CD_PREFILTER": prefilter,
     })
@@ -119,13 +120,12 @@ def main() -> int:
     man = json.loads((NB / f"{tag}_manifest.json").read_text())
     tbs = man["tracks"].get("V7", {}).get("plan", [])
     final = NB / f"{tag}_final.mp4"
-    shots = {"start": 1.0, "mid": info.duration / 2,
-             "late": info.duration * 0.8}
+    fdur = probe(str(final)).duration
+    shots = {"start": 1.0, "mid": fdur / 2, "late": fdur * 0.8}
     if tbs:
         shots["emerge_mid"] = (tbs[0]["emerge_start"]
                                + tbs[0]["emerge_end"]) / 2
-        shots["hold"] = min(tbs[0]["hold_until"] - 0.3,
-                            info.duration - 0.3)
+        shots["hold"] = min(tbs[0]["hold_until"] - 0.3, fdur - 0.3)
     for name, t in shots.items():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
                         "-ss", f"{t:.2f}", "-i", str(final),

@@ -145,15 +145,24 @@ def main_subject_track(video: str, fps: float = 5.0, scale: float = 0.5,
 
 
 def reframe_filter(track: dict, occupy: float = 0.62,
-                   max_speed: float = 0.08) -> tuple[str, dict]:
+                   max_speed: float = 0.12) -> tuple[str, dict]:
     """Constant-size crop window panning with the speaker + scale back.
     x/y are piecewise-linear expressions of t (waypoints every second,
-    velocity-limited), so a single ffmpeg pass renders it."""
+    velocity-limited), so a single ffmpeg pass renders it.
+
+    Framing rules (measured on the practice clips): the crop must be big
+    enough that even lean-in frames keep headroom (p90 of person height,
+    not the median), the full bbox stays inside the crop with a side
+    margin whenever it fits, and the head keeps 16% headroom on top."""
     W, H = track["width"], track["height"]
     boxes = np.array(track["boxes"])
     fps = track["fps"]
-    hp = float(np.median(boxes[:, 3] - boxes[:, 1]))
+    heights = boxes[:, 3] - boxes[:, 1]
+    hp = float(np.median(heights))
+    hp90 = float(np.percentile(heights, 90))
     ch = float(np.clip(hp / occupy, 0.55 * H, H))
+    # lean-in guard: even the tallest observed bbox keeps ~28% headroom
+    ch = max(ch, min(H, hp90 / 0.72))
     cw = ch * W / H
     if cw > W:
         cw = float(W)
@@ -165,12 +174,18 @@ def reframe_filter(track: dict, occupy: float = 0.62,
     t_max = (len(boxes) - 1) / fps
     wps = []
     last_x = last_y = None
+    side_m = 0.04 * W
     for i in range(0, len(boxes), step):
         x0, y0, x1, y1 = boxes[i]
         cx = (x0 + x1) / 2
         top = y0
-        x = float(np.clip(cx - cw / 2, 0, W - cw))
-        y = float(np.clip(top - 0.12 * ch, 0, H - ch))
+        if (x1 - x0) + 2 * side_m <= cw:
+            # keep the whole bbox inside with a side margin when it fits
+            x = float(np.clip(cx - cw / 2, x1 + side_m - cw, x0 - side_m))
+        else:
+            x = cx - cw / 2
+        x = float(np.clip(x, 0, W - cw))
+        y = float(np.clip(top - 0.16 * ch, 0, H - ch))
         t = i / fps
         if last_x is not None:
             dt = t - wps[-1][0]
@@ -194,5 +209,6 @@ def reframe_filter(track: dict, occupy: float = 0.62,
     filt = (f"crop=w={cw}:h={ch}:x='{x_expr}':y='{y_expr}',"
             f"scale={W}:{H}")
     stats = {"crop": [cw, ch], "waypoints": len(wps),
-             "person_median_height_px": hp, "occupy_target": occupy}
+             "person_median_height_px": hp, "person_p90_height_px": hp90,
+             "occupy_target": occupy}
     return filt, stats

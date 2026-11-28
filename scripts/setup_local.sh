@@ -26,13 +26,13 @@ PYBIN=""
 if [ -x "$VENV/bin/python" ]; then
   PYBIN="$VENV/bin/python"
 elif command -v uv >/dev/null; then
-  uv venv --python 3.12 "$VENV" && PYBIN="$VENV/bin/python"
+  uv venv --seed --python 3.12 "$VENV" && PYBIN="$VENV/bin/python"
 elif command -v python3.12 >/dev/null; then
   python3.12 -m venv "$VENV" && PYBIN="$VENV/bin/python"
 elif command -v python3.11 >/dev/null; then
   python3.11 -m venv "$VENV" && PYBIN="$VENV/bin/python"
 elif command -v conda >/dev/null; then
-  conda create -y -q -p "$VENV" python=3.12 && PYBIN="$VENV/bin/python"
+  conda create -y -q -p "$VENV" python=3.12 pip && PYBIN="$VENV/bin/python"
 else
   echo "No Python 3.11/3.12 found. Install one:"
   echo "  sudo apt install -y python3.12 python3.12-venv   (or: brew/uv/conda)"
@@ -53,7 +53,7 @@ GPU=0
 if command -v nvidia-smi >/dev/null && nvidia-smi >/dev/null 2>&1; then GPU=1; fi
 if [ "$GPU" = 1 ]; then
   echo "== GPU found: installing CUDA extras (onnxruntime-gpu, torch) =="
-  PIP uninstall -y onnxruntime onnxruntime-gpu >/dev/null 2>&1 || true
+  PIP uninstall -y onnxruntime onnxruntime-gpu || true
   PIP install --quiet onnxruntime-gpu torch transformers accelerate
 else
   echo "== no NVIDIA GPU found: CPU mode (slower, still works) =="

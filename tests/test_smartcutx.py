@@ -135,3 +135,10 @@ def test_pacing_gate_accepts_balanced_cut():
     metrics = {"wps_before": 2.0, "wps_after": 2.1, "wps_delta_pct": 5.0,
                "boundary_pauses": {"after": {"n": 3, "median": 0.4}}}
     assert pacing_gate(metrics) is None
+
+
+def test_silence_inside_word_is_never_removed():
+    words = [{"start": 0.5, "end": 2.5, "word": "speech"}]
+    gap = Gap(start=1.0, end=2.0, kind="silence", mean_db=-60, flatness=0)
+    plan = plan_cuts(3.0, [gap], words, "professional")
+    assert not plan["removals"]

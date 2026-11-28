@@ -20,6 +20,7 @@ gap between transitions, clip-length preconditions) - not every cut.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -188,25 +189,45 @@ class Executor:
             if not available:
                 rec.set("SKIPPED", "no verified transition shaders on disk")
                 continue
-            if a.duration < 2 * self.d or b.duration < 2 * self.d:
-                rec.set("SKIPPED",
-                        f"clips too short for {self.d}s transition",
-                        a_duration=round(a.duration, 2),
-                        b_duration=round(b.duration, 2))
+            score = scene_change_score(timeline.source_path, a.source_end,
+                                       b.source_start)
+            if score is not None and score < self.scene_threshold:
+                # Same scene across the cut (a silence/jump cut inside one
+                # continuous take): a GLSL scene transition would look
+                # wrong, but a bare hard cut jars. Schedule a short
+                # cross-dissolve when the clips can spare the frames.
+                dd = 0.25
+                if (os.environ.get("CD_SOFT_DISSOLVES") == "1"
+                        and a.duration >= 2 * dd + 0.4
+                        and b.duration >= 2 * dd + 0.4
+                        and out_t - last_transition_out >= 2.0):
+                    last_transition_out = out_t
+                    rec.set("VALIDATED", "same-scene jump cut: short "
+                            "cross-dissolve softening (xfade fade, 0.25s)")
+                    rec.set("SCHEDULED", f"at output t={out_t:.2f}s, "
+                            f"duration {dd}s", type="dissolve",
+                            at_output=round(out_t, 3), duration=dd,
+                            scene_change=score)
+                    plans[i] = {"type": "dissolve", "at_output": out_t,
+                                "after_clip": i, "record": rec,
+                                "duration": dd}
+                else:
+                    rec.set("SKIPPED",
+                            "same scene across cut (measured frame diff "
+                            "below threshold) - hard cut keeps pacing",
+                            scene_change=round(score, 4),
+                            threshold=self.scene_threshold)
                 continue
             if out_t - last_transition_out < self.min_gap:
                 rec.set("SKIPPED",
                         f"min gap {self.min_gap}s between transitions",
                         seconds_since_last=round(out_t - last_transition_out, 2))
                 continue
-            score = scene_change_score(timeline.source_path, a.source_end,
-                                       b.source_start)
-            if score is not None and score < self.scene_threshold:
+            if a.duration < 2 * self.d or b.duration < 2 * self.d:
                 rec.set("SKIPPED",
-                        "same scene across cut (measured frame diff below "
-                        "threshold) - hard cut keeps pacing",
-                        scene_change=round(score, 4),
-                        threshold=self.scene_threshold)
+                        f"clips too short for {self.d}s transition",
+                        a_duration=round(a.duration, 2),
+                        b_duration=round(b.duration, 2))
                 continue
             luma_a = _luma_at(timeline.source_path, a.source_end - 0.05)
             luma_b = _luma_at(timeline.source_path, b.source_start + 0.05)
@@ -221,7 +242,7 @@ class Executor:
                     type=ttype, at_output=round(out_t, 3),
                     duration=self.d, scene_change=score)
             plans[i] = {"type": ttype, "at_output": out_t,
-                        "after_clip": i, "record": rec}
+                        "after_clip": i, "record": rec, "duration": self.d}
         return plans
 
     # -- execution ---------------------------------------------------------
@@ -238,17 +259,34 @@ class Executor:
     def _render_transition_segment(self, plan: dict, timeline: Timeline,
                                    workdir: Path, w: int, h: int,
                                    fps: float) -> str:
-        from .transitionx_render import render_transition
         i = plan["after_clip"]
         a, b = timeline.clips[i], timeline.clips[i + 1]
+        pd = plan.get("duration", self.d)
         tail = str(workdir / f"tail_{i}.mp4")
         head = str(workdir / f"head_{i}.mp4")
-        self._extract_segment(timeline.source_path, a.source_end - self.d,
-                              self.d, tail)
+        self._extract_segment(timeline.source_path, a.source_end - pd,
+                              pd, tail)
         self._extract_segment(timeline.source_path, b.source_start,
-                              self.d, head)
+                              pd, head)
         out = str(workdir / f"trans_{i}.mp4")
-        frames = max(int(round(self.d * fps)), 8)
+        if plan["type"] == "dissolve":
+            # Same-scene jump-cut softening: plain xfade, no GLSL.
+            proc = subprocess.run([
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", tail, "-i", head, "-filter_complex",
+                f"[0:v][1:v]xfade=transition=fade:duration={pd:.3f}:offset=0,"
+                "format=yuv420p,setsar=1[v]", "-map", "[v]",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                "-r", str(int(round(fps))), out],
+                capture_output=True, text=True)
+            if proc.returncode != 0:
+                raise MediaError(f"dissolve render failed: {proc.stderr[-300:]}")
+            plan["render_evidence"] = {
+                "frames_rendered": max(int(round(pd * fps)), 2),
+                "renderer": "ffmpeg xfade fade", "license": "ffmpeg"}
+            return out
+        from .transitionx_render import render_transition
+        frames = max(int(round(pd * fps)), 8)
         res = render_transition(str(GLSL_DIR / f"{plan['type']}.glsl"),
                                 tail, head, out, frames=frames,
                                 size=(w, h), fps=int(round(fps)))
@@ -326,9 +364,9 @@ class Executor:
             start = clip.source_start
             end = clip.source_end
             if i > 0 and (i - 1) in trans_files and not plans[i - 1].get("failed"):
-                start += self.d
+                start += plans[i - 1].get("duration", self.d)
             if i < len(clips) - 1 and i in trans_files and not plans[i].get("failed"):
-                end -= self.d
+                end -= plans[i].get("duration", self.d)
             vparts.append(
                 f"[0:v]trim=start={start:.6f}:end={end:.6f},setpts=PTS-STARTPTS[cv{vi}]")
             vlabels.append(f"[cv{vi}]")
@@ -344,8 +382,8 @@ class Executor:
                 vlabels.append(f"[tv{i}]")
 
         expected = sum(c.duration for c in clips)
-        expected -= self.d * sum(1 for i in trans_files
-                                 if not plans[i].get("failed"))
+        expected -= sum(plans[i].get("duration", self.d) for i in trans_files
+                        if not plans[i].get("failed"))
         vparts.append(
             f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0[vcat]")
 
@@ -357,7 +395,7 @@ class Executor:
                 nxt = alabels[i + 1]
                 if i in trans_files and not plans[i].get("failed"):
                     aparts.append(
-                        f"{cur}{nxt}acrossfade=d={self.d:.3f}:c1=tri:c2=tri[ax{step}]")
+                        f"{cur}{nxt}acrossfade=d={plans[i].get('duration', self.d):.3f}:c1=tri:c2=tri[ax{step}]")
                 else:
                     aparts.append(f"{cur}{nxt}concat=n=2:v=0:a=1[ax{step}]")
                 cur = f"[ax{step}]"
@@ -395,11 +433,13 @@ class Executor:
             if plan.get("failed"):
                 continue
             if verified:
-                mid = plan["at_output"] - self.d / 2
+                mid = plan["at_output"] - plan.get("duration", self.d) / 2
                 rec.set("VERIFIED",
                         "output rendered; duration drift "
                         f"{drift:.3f}s <= 0.5s; blend frames present",
                         duration_drift=round(drift, 3),
+                        type=plan["type"],
+                        duration=round(plan.get("duration", self.d), 3),
                         transition_midpoint_output_t=round(mid, 3))
             else:
                 rec.set("FAILED", f"output duration drift {drift:.3f}s > 0.5s")

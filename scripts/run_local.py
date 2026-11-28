@@ -68,6 +68,7 @@ def main() -> int:
         from transformers import pipeline
         asr = pipeline("automatic-speech-recognition",
                        model="AbdelrhmanX2/drone-transcripter-4",
+                       model_kwargs={"subfolder": "drone-transcripter-v4"},
                        device=0 if device == "cuda" else -1)
         text = asr(str(wav),
                    generate_kwargs={"language": "ar", "task": "transcribe"})["text"]
