@@ -38,7 +38,7 @@ def parse_transition(text: str, name: str = "") -> dict:
         "tags": [t.strip() for t in headers.get("tags", "").split(",")
                  if t.strip()],
         "uniforms": uniforms,
-        "has_transition_fn": "vec4 transition(" in text,
+        "has_transition_fn": bool(re.search(r"vec4\s+transition\s*\(", text)),
     }
 
 

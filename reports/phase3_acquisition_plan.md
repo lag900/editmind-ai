@@ -25,8 +25,8 @@ yet; this is the plan + dry-run design.
 | Pack | Count | Size | Licence | Commercial | Source |
 |---|---|---|---|---|---|
 | code4fukui/sound-cc0 | 9 audio files | 2.32 MB | Unlicense | yes | https://github.com/code4fukui/sound-cc0 |
-| wyzowl/sfx-kit | 183 audio files | 42.7 MB | CC0-1.0 | yes | https://github.com/wyzowl/sfx-kit |
-| facebookincubator/Meta-open-sound | 119 audio files | 21.1 MB tree (repo 131 MB with history) | CC0-1.0 | yes | https://github.com/facebookincubator/Meta-open-sound |
+| wyzowl/sfx-kit | 320 audio files (measured on disk) | 67.5 MB | CC0-1.0 | yes | https://github.com/wyzowl/sfx-kit |
+| facebookincubator/Meta-open-sound | 1,583 audio files (measured on disk; earlier tree-API regex undercounted) | 136 MB | CC0-1.0 | yes | https://github.com/facebookincubator/Meta-open-sound |
 
 Counts and sizes from each repo's git trees API today. No AI-processing
 restrictions in Unlicense/CC0.
@@ -50,7 +50,7 @@ integration cost flagged, no unlicensed scraper repo proposed
 
 | Field | Value |
 |---|---|
-| Source | Clipabay light-leak pack: https://clipabay.com/free-light-leaks |
+| Source | Clipabay light-leak pack: https://clipabay.com/free-light-leaks (downloaded: 12 MP4, 5.7 MB, CC0 1.0 LICENSE.txt in pack) |
 | Real asset count | 12 overlays (their page) |
 | Format/size | 1080p MP4; byte sizes DRY-RUN (page states no sizes) |
 | Licence | CC0, commercial yes, no attribution (their licence FAQ on the same page) |
