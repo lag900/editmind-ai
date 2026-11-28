@@ -14,6 +14,7 @@ We never reverse Arabic strings by hand and never double-reshape.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -209,9 +210,21 @@ def preset_to_ass_style(p: dict, play_res: tuple[int, int]) -> str:
     margin_v = int(h * p["safe_area"]) + (60 if p["position"] in
                                           ("lower_third",) else 0)
     back = p["background"] or "&H64000000"
+    bold = 1 if p["weight"] >= 700 else 0
     return (f"Style: TypeX,{p['arabic_font']},{p['size']},{p['color']},"
-            f"&H000000FF,&H00000000,{back},1,0,0,0,100,100,0,0,1,"
+            f"&H000000FF,&H00000000,{back},{bold},0,0,0,100,100,0,0,1,"
             f"{p['outline']},{p['shadow']},{align},28,28,{margin_v},1")
+
+
+_LATIN_RUN = re.compile(r"[A-Za-z][A-Za-z0-9_+()#./-]*(?: [A-Za-z0-9_+()#./-]+)*")
+
+
+def pair_dialogue(text: str, latin_font: str) -> str:
+    """Item 4: mixed-language dialogue - wrap Latin runs (technical terms)
+    in an ASS \\fn override for the paired Latin font; Arabic keeps the
+    style's font and libass shapes it. Never reverses Arabic."""
+    return _LATIN_RUN.sub(lambda m: "{\\fn" + latin_font + "}" + m.group(0)
+                          + "{\\fn}", text)
 
 
 def auto_discover() -> list[str]:

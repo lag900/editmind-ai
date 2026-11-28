@@ -83,3 +83,22 @@ def test_preset_to_ass_style_uses_arabic_font():
 def test_auto_discover_matches_disk():
     assert set(auto_discover()) == {
         p.parent.name for p in typex.FONTS_DIR.rglob("*.ttf")}
+
+
+def test_pair_dialogue_wraps_latin_runs():
+    from editmind.typex import pair_dialogue
+    out = pair_dialogue("الـ HashMap بتخزن البيانات Key و Value",
+                        "JetBrains Mono")
+    assert "{\\fnJetBrains Mono}HashMap{\\fn}" in out
+    assert "{\\fnJetBrains Mono}Key{\\fn}" in out
+    # Arabic untouched - never reversed, never double-wrapped
+    assert "بتخزن البيانات" in out
+    assert out.count("{\\fnJetBrains Mono}") == 3
+
+
+def test_style_bold_only_for_heavy_weights():
+    p = select_preset("educational")          # weight 600
+    line = preset_to_ass_style(p, (1920, 1080))
+    assert ",0,0,0,0,100,100," in line        # Bold=0
+    p2 = dict(p); p2["weight"] = 800
+    assert ",1,0,0,0,100,100," in preset_to_ass_style(p2, (1920, 1080))
