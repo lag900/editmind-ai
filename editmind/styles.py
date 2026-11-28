@@ -16,6 +16,7 @@ STYLES_DIR = Path(__file__).resolve().parent.parent / "styles"
 CONSUMED_KEYS = {
     "noise_db", "min_silence", "cut_silence",
     "transcribe", "burn_captions", "model", "encoder",
+    "caption_profile",
 }
 
 

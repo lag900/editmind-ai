@@ -6,5 +6,6 @@
   "transcribe": true,
   "burn_captions": true,
   "model": "small",
-  "encoder": "libx264"
+  "encoder": "libx264",
+  "caption_profile": "educational_tech"
 }

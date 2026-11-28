@@ -55,7 +55,8 @@ def test_signature_tech_loads_and_consumes_only_real_params():
     style = load("signature-tech")
     assert style["transcribe"] is True
     assert set(style) <= {"noise_db", "min_silence", "cut_silence",
-                          "transcribe", "burn_captions", "model", "encoder"}
+                          "transcribe", "burn_captions", "model", "encoder",
+                          "caption_profile"}
     assert "signature-tech" in available()
 
 

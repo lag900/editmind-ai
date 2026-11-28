@@ -166,10 +166,18 @@ class Director:
             from .transcribe import transcribe
             t = transcribe(path, model_size=self.style.get("model", "small"),
                            device=device)
+            profile = self.style.get("caption_profile")
             if self.style.get("burn_captions"):
-                burn = output + ".burn.srt"
-            write_captions(t, timeline, srt_path=output + ".srt",
-                           burn_srt_path=burn)
+                burn = output + (".burn.ass" if profile else ".burn.srt")
+            cues = write_captions(
+                t, timeline, srt_path=output + ".srt", burn_srt_path=burn,
+                burn_profile=profile,
+                play_res=(probe(path).width, probe(path).height))
+            from .captions import validate_captions
+            problems = validate_captions(cues)
+            self.decide("captions_quality", "clean" if not problems else problems,
+                        "cue overlap/over-length check on the burn captions",
+                        {"cues": len(cues)})
         executor = Executor(
             transition_duration=self.style.get("transition_duration", 0.6))
         result = executor.render_with_transitions(

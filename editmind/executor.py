@@ -41,8 +41,9 @@ STATES = ("PROPOSED", "VALIDATED", "SCHEDULED", "EXECUTING", "EXECUTED",
 # curated subtle set for educational/tech content; every entry must exist
 # on disk AND be in the software-GL-verified rows of the compatibility
 # report (weak/defect shaders are excluded there).
-TASTEFUL = ["BloomDissolve", "BandWipe", "BillowWipe", "ApertureWipe",
-            "ArrowWipe", "BlockSlide"]
+TASTEFUL = ["BandWipe", "BillowWipe", "ApertureWipe", "ArrowWipe",
+            "BlockSlide", "BloomDissolve"]  # restrained first; BloomDissolve
+# whites out heavily at midpoint (measured on the integrated run) - last resort
 
 
 def verified_transitions() -> list[str]:
