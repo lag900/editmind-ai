@@ -2,9 +2,9 @@
  "note": "Canonical 500-skill catalog (editmind_500_skills.json) migrated per user integration note 2026-11-28. Seed statuses preserved; no status was upgraded by inclusion.",
  "total_registered": 500,
  "by_status": {
-  "SPECIFIED": 491,
+  "SPECIFIED": 488,
   "INTEGRATION_TESTED": 3,
-  "UNIT_TESTED": 6
+  "UNIT_TESTED": 9
  },
  "by_category": {
   "raw_video_analysis": {
@@ -65,7 +65,7 @@
   },
   "vfx": {
    "total": 20,
-   "executable": 0
+   "executable": 3
   },
   "color_correction": {
    "total": 20,
@@ -108,7 +108,7 @@
    "executable": 0
   }
  },
- "executable_total": 12,
+ "executable_total": 15,
  "extensions_total": 8,
  "extensions_by_status": {
   "INTEGRATION_TESTED": 1,
