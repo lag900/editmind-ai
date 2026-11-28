@@ -1,0 +1,19 @@
+{
+  "algorithm_counts": {
+    "hybrid": 90
+  },
+  "frames": 90,
+  "seconds_cpu": 16.974960452000232,
+  "device": "cpu",
+  "plate": "temporal_median",
+  "notes": [
+    "frames decoded at scale 0.4: output is scaled, not native"
+  ],
+  "wall_seconds_total": 20.49,
+  "ms_per_frame": 188.6,
+  "mode": "hybrid",
+  "plate_mode": "temporal_median",
+  "scale": 0.4,
+  "src": "assets/library/footage/filming_with_green_screen.webm",
+  "timing_label": "CPU (sandbox); GPU-UNVALIDATED on RTX 4050"
+}

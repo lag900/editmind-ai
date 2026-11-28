@@ -1,0 +1,19 @@
+{
+  "algorithm_counts": {
+    "hybrid": 90
+  },
+  "frames": 90,
+  "seconds_cpu": 12.120636777000072,
+  "device": "cpu",
+  "plate": "temporal_median",
+  "notes": [
+    "frames decoded at scale 0.6: output is scaled, not native"
+  ],
+  "wall_seconds_total": 13.57,
+  "ms_per_frame": 134.7,
+  "mode": "hybrid",
+  "plate_mode": "temporal_median",
+  "scale": 0.6,
+  "src": "/tmp/chromax_cmp/voa_crop.mp4",
+  "timing_label": "CPU (sandbox); GPU-UNVALIDATED on RTX 4050"
+}

@@ -133,3 +133,26 @@ def test_hair_recovery_keeps_soft_band():
     a = np.full((60, 80), 0.5, np.float32)
     out = hair_edge_recovery(a, img, (0, 1, 0))
     assert 0.0 < out[10, 30] <= 1.0
+
+
+def test_temporal_plate_recovers_background(tmp_path):
+    import subprocess
+    from editmind.chromax_hybrid import estimate_plate_from_video
+    # synthetic 2s clip: grey room, red block "subject" that moves each frame
+    frames = []
+    for i in range(20):
+        f = np.full((40, 60, 3), 128, np.uint8)
+        x = (i * 7) % 40
+        f[10:25, x:x + 12] = (220, 30, 30)
+        frames.append(f)
+    raw = tmp_path / "in.rgb"
+    with open(raw, "wb") as fh:
+        for f in frames:
+            fh.write(f.tobytes())
+    clip = tmp_path / "in.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo",
+                    "-pix_fmt", "rgb24", "-s", "60x40", "-r", "10",
+                    "-i", str(raw), "-pix_fmt", "yuv420p", str(clip)], check=True)
+    plate = estimate_plate_from_video(str(clip), 0, 2.0, samples=8)
+    # where the moving block passed, the median is back to the room grey
+    assert abs(plate[17, 20, 0] * 255 - 128) < 30

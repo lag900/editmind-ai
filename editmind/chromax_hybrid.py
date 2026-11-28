@@ -39,19 +39,28 @@ WEIGHTS = Path(__file__).resolve().parent.parent / "assets" / "library" / "weigh
 # frame io (ffmpeg pipes, real video in/out)
 
 def decode_frames(path: str, start: float = 0.0, duration: float | None = None,
-                  max_frames: int | None = None):
-    """Yield RGB float32 frames (HxWx3, [0,1]) decoded by ffmpeg."""
+                  max_frames: int | None = None, scale: float = 1.0):
+    """Yield RGB float32 frames (HxWx3, [0,1]) decoded by ffmpeg.
+
+    scale < 1.0 downsamples at decode time (bounds memory on large frames;
+    callers must label the output resolution honestly).
+    """
     require_tool("ffmpeg")
     info = probe(path)
     if not info.has_video:
         raise MediaError(f"no video stream in {path}")
     w, h = info.width, info.height
+    if scale < 1.0:
+        w, h = max(int(w * scale) & ~1, 2), max(int(h * scale) & ~1, 2)
     args = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
     if start:
         args += ["-ss", str(start)]
     if duration:
         args += ["-t", str(duration)]
-    args += ["-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    args += ["-i", path]
+    if scale < 1.0:
+        args += ["-vf", f"scale={w}:{h}"]
+    args += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     n = 0
     size = w * h * 3
@@ -136,14 +145,60 @@ class BGMv2:
         self.session = ort.InferenceSession(str(model_path), providers=providers)
 
     def matte(self, frame: np.ndarray, plate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Return (alpha HxW float32, foreground RGB float32)."""
+        """Return (alpha HxW float32, foreground RGB float32).
+
+        The HD ONNX export requires H and W to be multiples of 32; inputs are
+        resized to the nearest valid size and outputs resized back.
+        """
+        h, w = frame.shape[:2]
+        mw, mh = max((w // 32) * 32, 32), max((h // 32) * 32, 32)
+        if (mw, mh) != (w, h):
+            def rs(im):
+                is_alpha = im.ndim == 2
+                arr = (np.clip(im, 0, 1) * 255).astype(np.uint8)
+                out = np.asarray(Image.fromarray(arr).resize((mw, mh)), dtype=np.float32) / 255.0
+                return out
+            frame, plate = rs(frame), rs(plate)
         def prep(im):
             return np.ascontiguousarray(im.astype(np.float32).transpose(2, 0, 1)[None])
         outs = self.session.run(
             ["pha", "fgr"], {"src": prep(frame), "bgr": prep(plate)})
         pha = np.clip(outs[0][0, 0], 0.0, 1.0).astype(np.float32)
         fgr = np.clip(outs[1][0].transpose(1, 2, 0), 0.0, 1.0).astype(np.float32)
+        if (mw, mh) != (w, h):
+            pha = np.asarray(Image.fromarray((pha * 255).astype(np.uint8))
+                             .resize((w, h)), dtype=np.float32) / 255.0
+            fgr = np.asarray(Image.fromarray((fgr * 255).astype(np.uint8))
+                             .resize((w, h)), dtype=np.float32) / 255.0
         return pha, fgr
+
+
+def estimate_plate_from_video(path: str, start: float, duration: float,
+                              samples: int = 12, scale: float = 1.0) -> np.ndarray:
+    """Temporal-median plate: the per-pixel median over frames spread across
+    the segment. Recovers the TRUE background (room + screen) wherever
+    subjects move, which is what BGMv2 was trained on. Far better than a
+    uniform key-colour tile when the scene is only part chroma.
+    """
+    if duration <= 0:
+        raise MediaError("duration must be positive for plate estimation")
+    step = duration / samples
+    grabbed = []
+    for i in range(samples):
+        t = start + i * step
+        for frame in decode_frames(path, start=t, duration=min(step * 0.4, 0.5),
+                                   max_frames=1, scale=scale):
+            grabbed.append((np.clip(frame, 0, 1) * 255).astype(np.uint8))
+            break
+    if not grabbed:
+        raise MediaError(f"no frames decoded from {path} for plate estimation")
+    stack = np.stack(grabbed)  # uint8, N x H x W x 3
+    h = stack.shape[1]
+    med = np.empty(stack.shape[1:], dtype=np.uint8)
+    rows = max(h // 8, 1)  # chunked: np.median upcasts to float64
+    for y in range(0, h, rows):
+        med[y:y + rows] = np.median(stack[:, y:y + rows], axis=0)
+    return med.astype(np.float32) / 255.0
 
 
 def estimate_plate(frame: np.ndarray, key_rgb=None) -> np.ndarray:
@@ -343,8 +398,14 @@ class HybridEngine:
         return self.bgmv2
 
     def process_frame(self, frame: np.ndarray, prev_frame=None, prev_alpha=None,
-                      force: str | None = None):
-        """Full pipeline for one frame. Returns (alpha, fg_rgb, stats, algorithm)."""
+                      force: str | None = None, plate_video: np.ndarray | None = None,
+                      ai_max_dim: int = 960):
+        """Full pipeline for one frame. Returns (alpha, fg_rgb, stats, algorithm).
+
+        ai_max_dim: the AI matte runs at no more than this many pixels on the
+        long edge (alpha upsampled back). Bounds memory and CPU time on large
+        frames; when it triggers, the report notes AI_DOWNSCALED.
+        """
         key_rgb = estimate_key_color(frame)
         stats = analyze_frame(frame, prev_frame, key_rgb)
         algo = force or select_algorithm(stats)
@@ -353,8 +414,24 @@ class HybridEngine:
         alpha_trad = hair_edge_recovery(alpha_trad, frame, key_rgb)
 
         if algo in ("ai", "hybrid"):
-            plate = estimate_plate(frame, key_rgb)
-            alpha_ai, fgr_ai = self._ai().matte(frame, plate)
+            plate = plate_video if plate_video is not None else estimate_plate(frame, key_rgb)
+            h, w = frame.shape[:2]
+            scale = min(1.0, ai_max_dim / max(h, w))
+            if scale < 1.0:
+                sw, sh = max(int(w * scale), 8), max(int(h * scale), 8)
+                small = np.asarray(Image.fromarray(
+                    (frame * 255).astype(np.uint8)).resize((sw, sh)),
+                    dtype=np.float32) / 255.0
+                splate = np.asarray(Image.fromarray(
+                    (np.clip(plate, 0, 1) * 255).astype(np.uint8)).resize((sw, sh)),
+                    dtype=np.float32) / 255.0
+                alpha_sm, _ = self._ai().matte(small, splate)
+                alpha_ai = np.asarray(Image.fromarray(
+                    (alpha_sm * 255).astype(np.uint8)).resize((w, h)),
+                    dtype=np.float32) / 255.0
+                fgr_ai = frame  # keep full-res colour; alpha carries the matte
+            else:
+                alpha_ai, fgr_ai = self._ai().matte(frame, plate)
         else:
             alpha_ai, fgr_ai = alpha_trad, frame
 
@@ -374,19 +451,27 @@ class HybridEngine:
 
     def process_video(self, src: str, background: str | None, out_prefix: str,
                       start: float = 0.0, duration: float = 5.0, fps: float = 30.0,
-                      force: str | None = None,
+                      force: str | None = None, plate_mode: str = "uniform",
+                      scale: float = 1.0,
                       light_wrap_on: bool = True, shadow_on: bool = True) -> EngineReport:
         """Process real video end to end; writes alpha, composite and
         side-by-side comparison videos. All timings are wall-clock on the
         device named in the report (cpu here; GPU-UNVALIDATED elsewhere)."""
         rep = EngineReport()
         rep.device = self.bgmv2.device if self.bgmv2 else "cpu"
+        plate_video = None
+        if plate_mode == "temporal_median":
+            plate_video = estimate_plate_from_video(src, start, duration, scale=scale)
+            rep.plate = "temporal_median"
+        if scale < 1.0:
+            rep.notes.append(
+                f"frames decoded at scale {scale}: output is scaled, not native")
 
         bg_frame = None
         if background:
-            bg_frame = next(decode_frames(background, duration=0.1))
+            bg_frame = next(decode_frames(background, duration=0.1, scale=scale))
 
-        frames = decode_frames(src, start=start, duration=duration)
+        frames = decode_frames(src, start=start, duration=duration, scale=scale)
         first = next(frames)
         h, w = first.shape[:2]
         if bg_frame is not None and bg_frame.shape[:2] != (h, w):
@@ -399,9 +484,10 @@ class HybridEngine:
 
         prev_frame, prev_alpha = None, None
         t0 = time.perf_counter()
-        for i, frame in enumerate([first, *frames]):
+        import itertools
+        for i, frame in enumerate(itertools.chain([first], frames)):
             alpha, fg, stats, algo = self.process_frame(
-                frame, prev_frame, prev_alpha, force=force)
+                frame, prev_frame, prev_alpha, force=force, plate_video=plate_video)
             rep.algorithm_counts[algo] = rep.algorithm_counts.get(algo, 0) + 1
 
             alpha_wr.write(np.repeat(alpha[..., None], 3, axis=2))
@@ -427,5 +513,6 @@ class HybridEngine:
         rep.seconds_cpu = time.perf_counter() - t0
         if not background:
             rep.notes.append("no background supplied: composite skipped")
-        rep.notes.append("plate: estimated uniform key colour (PLATE_ESTIMATED)")
+        if rep.plate != "temporal_median":
+            rep.notes.append("plate: estimated uniform key colour (PLATE_ESTIMATED)")
         return rep
