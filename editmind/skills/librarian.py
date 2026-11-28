@@ -128,7 +128,8 @@ def search(query: str, category: str | None = None,
 def acquire_from_commons(titles: list[str], category: str) -> list[dict]:
     """Download files from Wikimedia Commons with license metadata from
     the API. Only files whose license we can read are imported."""
-    titles_param = "|".join(f"File:{t}" for t in titles)
+    from urllib.parse import quote
+    titles_param = quote("|".join(f"File:{t}" for t in titles))
     out = subprocess.run(
         ["curl", "-sS", f"{COMMONS_API}?action=query&titles={titles_param}"
          "&prop=imageinfo&iiprop=url|size|extmetadata&format=json"],
