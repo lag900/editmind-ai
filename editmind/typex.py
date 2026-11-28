@@ -1,0 +1,220 @@
+"""TypeX Professional Typography Engine (user spec: Telegram 30010477/30010479).
+
+Shared typography system for CaptionX and MotionX. Local-first: every font
+lives under assets/fonts/ (gitignored), verified against google/fonts with
+license preserved in assets/fonts/licenses/. The registry
+(editmind/typex_registry.json, committed) is built from REAL file
+inspection (fontTools): family names, weight classes, variable axes,
+Arabic/Latin coverage, sha256, byte size. No internet at render time.
+
+Rendering: ASS/libass (ffmpeg subtitles filter) does Arabic shaping via
+HarfBuzz + FriBidi internally; Pillow+raqm is the rasterizer for previews.
+We never reverse Arabic strings by hand and never double-reshape.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FONTS_DIR = ROOT / "assets" / "fonts"
+REGISTRY_PATH = Path(__file__).resolve().parent / "typex_registry.json"
+
+# Item 4: his initial pairing presets (Arabic + Latin partner)
+PAIRINGS = [
+    ("IBM Plex Sans Arabic", "Space Grotesk"),
+    ("Cairo", "Inter"),
+    ("Alexandria", "Manrope"),
+    ("Tajawal", "DM Sans"),
+    ("Changa", "Anton"),
+    ("Almarai", "Montserrat"),
+    ("Readex Pro", "Sora"),
+    ("Baloo Bhaijaan 2", "Fredoka"),
+    ("IBM Plex Sans Arabic", "JetBrains Mono"),
+]
+
+MONO_FAMILIES = {"JetBrains Mono", "Fira Code", "IBM Plex Mono",
+                 "Space Mono", "Ubuntu Mono"}
+
+
+def load_registry() -> list[dict]:
+    return json.loads(REGISTRY_PATH.read_text())
+
+
+class FontLibrary:
+    """Query layer over the real font files on disk."""
+
+    def __init__(self, registry: list[dict] | None = None):
+        self.entries = registry if registry is not None else load_registry()
+        # family names in name table can carry weight suffixes
+        # ("Poppins Black"); index by the requested base family too
+        self.by_family: dict[str, list[dict]] = {}
+        for e in self.entries:
+            self.by_family.setdefault(e["family"], []).append(e)
+
+    def families(self, arabic: bool | None = None) -> list[str]:
+        out = []
+        for fam, entries in self.by_family.items():
+            if arabic is None or any(e["arabic_basic"] for e in entries) == arabic:
+                out.append(fam)
+        return sorted(out)
+
+    def resolve(self, family: str, weight: int = 400) -> dict | None:
+        """Best file for (family, weight): variable font with a wght axis
+        covering the weight wins; otherwise nearest static weight class."""
+        cands = self.by_family.get(family)
+        if not cands:
+            # base-name match for weight-suffixed families
+            cands = [e for fam, es in self.by_family.items()
+                     for e in es if fam.split(" ")[0] == family.split(" ")[0]
+                     or fam.startswith(family)]
+        if not cands:
+            return None
+        for e in cands:
+            axes = {a["tag"]: a for a in e["variable_axes"]}
+            if "wght" in axes and axes["wght"]["min"] <= weight <= axes["wght"]["max"]:
+                return e
+        return min(cands, key=lambda e: abs(e["weight_class"] - weight))
+
+    def pairing(self, index: int) -> tuple[str, str] | None:
+        return PAIRINGS[index] if 0 <= index < len(PAIRINGS) else None
+
+    def arabic_partner_for(self, latin: str) -> str | None:
+        for ar, lat in PAIRINGS:
+            if lat == latin:
+                return ar
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Item 7: 30 typography presets across 13 categories.
+# position: vertical anchor band; safe_area: margin fraction kept clear.
+# animation names are TypeX effect ids (editmind/typex_effects.py).
+# ---------------------------------------------------------------------------
+def _p(cat, name, ar, en, weight, size, color, hi, anim, pos="bottom",
+       outline=2.0, shadow=0.5, bg=None, line_height=1.25, easing="ease_out",
+       safe=0.06):
+    return {"category": cat, "name": name, "arabic_font": ar,
+            "english_font": en, "weight": weight, "size": size,
+            "line_height": line_height, "color": color, "highlight": hi,
+            "background": bg, "outline": outline, "shadow": shadow,
+            "position": pos, "animation": anim, "easing": easing,
+            "safe_area": safe}
+
+
+PRESETS = [
+    # educational (3)
+    _p("educational", "edu_clear", "Cairo", "Inter", 600, 40, "&H00FFFFFF",
+       "&H0000D7FF", "keyword_highlight"),
+    _p("educational", "edu_board", "Noto Naskh Arabic", "IBM Plex Mono", 500,
+       38, "&H00FFFFFF", "&H0056FF56", "word_reveal", bg="&H80000000"),
+    _p("educational", "edu_steps", "Tajawal", "Manrope", 700, 42,
+       "&H00FFFFFF", "&H00FFB84D", "word_reveal"),
+    # programming (3)
+    _p("programming", "code_term", "IBM Plex Sans Arabic", "JetBrains Mono",
+       500, 36, "&H00E6EDF3", "&H00FF7B72", "code_highlight",
+       bg="&HCC0D1117"),
+    _p("programming", "code_talk", "Cairo", "Fira Code", 600, 38,
+       "&H00FFFFFF", "&H00D2A8FF", "keyword_highlight"),
+    _p("programming", "code_big", "Changa", "JetBrains Mono", 700, 46,
+       "&H00FFFFFF", "&H0079C0FF", "pop"),
+    # premium youtube (3)
+    _p("premium_youtube", "yt_punch", "Changa", "Anton", 700, 52,
+       "&H00FFFFFF", "&H0000CCFF", "pop", pos="lower_third"),
+    _p("premium_youtube", "yt_smooth", "Alexandria", "Manrope", 600, 44,
+       "&H00FFFFFF", "&H00FFE45E", "smooth_scale"),
+    # minimal (2)
+    _p("minimal", "min_thin", "Almarai", "Inter", 300, 36, "&H00F5F5F5",
+       "&H00F5F5F5", "fade", outline=0.8, shadow=0.0),
+    _p("minimal", "min_air", "Readex Pro", "Outfit", 400, 38,
+       "&H00FFFFFF", "&H00AAAAAA", "fade", outline=1.0, shadow=0.0),
+    # cinematic (3)
+    _p("cinematic", "cin_serif", "Amiri", "Playfair Display", 500, 44,
+       "&H00F0E6D2", "&H00D4AF37", "fade", pos="lower_third", outline=1.2),
+    _p("cinematic", "cin_wide", "Markazi Text", "Urbanist", 400, 42,
+       "&H00EDEDED", "&H00C9A227", "mask_reveal"),
+    _p("cinematic", "cin_title", "Aref Ruqaa", "Playfair Display", 700, 64,
+       "&H00F5EFDF", "&H00D4AF37", "mask_reveal", pos="center"),
+    # viral shorts (3)
+    _p("viral_shorts", "vrl_blast", "Baloo Bhaijaan 2", "Fredoka", 700, 56,
+       "&H00FFFFFF", "&H0000F0FF", "bounce", pos="center", outline=3.5),
+    _p("viral_shorts", "vrl_pop", "Changa", "Bungee", 700, 54,
+       "&H00FFFFFF", "&H00FF3DF2", "pop", pos="center", outline=3.0),
+    _p("viral_shorts", "vrl_fast", "Lalezar", "Russo One", 400, 52,
+       "&H00FFFFFF", "&H00FFE600", "kinetic", pos="center", outline=3.0),
+    # documentary (2)
+    _p("documentary", "doc_calm", "Noto Naskh Arabic", "Playfair Display",
+       400, 40, "&H00E8E8E8", "&H00B8B8B8", "fade", outline=1.4),
+    _p("documentary", "doc_lower", "Tajawal", "Roboto", 500, 38,
+       "&H00FFFFFF", "&H00CCCCCC", "word_reveal", pos="lower_third"),
+    # corporate (2)
+    _p("corporate", "corp_clean", "IBM Plex Sans Arabic", "Inter", 600, 40,
+       "&H00FFFFFF", "&H003D7BFF", "word_reveal", bg="&H66000000"),
+    _p("corporate", "corp_head", "Alexandria", "Montserrat", 700, 48,
+       "&H00FFFFFF", "&H000055FF", "smooth_scale", pos="title"),
+    # technology (2)
+    _p("technology", "tech_grid", "IBM Plex Sans Arabic", "Space Grotesk",
+       600, 42, "&H00E6FFFA", "&H0000FFD1", "code_highlight"),
+    _p("technology", "tech_mono", "Cairo", "JetBrains Mono", 500, 38,
+       "&H00DDE6EE", "&H005EEAD4", "typewriter"),
+    # kids (2)
+    _p("kids", "kid_play", "Baloo Bhaijaan 2", "Fredoka", 600, 50,
+       "&H00FFFFFF", "&H00FF9DE2", "bounce", outline=3.5),
+    _p("kids", "kid_soft", "Marhey", "Fredoka", 500, 48, "&H00FFFFFF",
+       "&H00A0E9FF", "pop", outline=3.0),
+    # gaming (2)
+    _p("gaming", "game_hard", "Lalezar", "Russo One", 400, 52,
+       "&H00FFFFFF", "&H0000FF9C", "kinetic", outline=3.0),
+    _p("gaming", "game_neon", "Changa", "Michroma", 600, 46,
+       "&H00FFFFFF", "&H0000E5FF", "glow", outline=2.5),
+    # news (2)
+    _p("news", "news_band", "Cairo", "Roboto", 700, 40, "&H00FFFFFF",
+       "&H00FF3131", "word_reveal", pos="lower_third", bg="&HCC101010"),
+    _p("news", "news_ticker", "Tajawal", "Barlow Condensed", 600, 36,
+       "&H00FFFFFF", "&H00FFD02F", "mask_reveal", pos="bottom",
+       bg="&HCC8A0000"),
+    # data visualization (2)
+    _p("data_visualization", "data_num", "Readex Pro", "Space Grotesk", 700,
+       56, "&H00FFFFFF", "&H007CFFB2", "number_counter", pos="center"),
+    _p("data_visualization", "data_label", "IBM Plex Sans Arabic",
+       "IBM Plex Mono", 500, 34, "&H00E8EDF2", "&H008AB4FF", "fade"),
+]
+assert len(PRESETS) == 30
+
+
+def select_preset(category: str, *, orientation: str = "16:9",
+                  purpose: str = "subtitles") -> dict | None:
+    """Item 3: deterministic selection - same context always yields the
+    same preset (no random font switching, consistent identity)."""
+    cands = [p for p in PRESETS if p["category"] == category]
+    if not cands:
+        return None
+    if orientation == "9:16":
+        # vertical: prefer presets already sized for shorts, else scale down
+        for p in cands:
+            if p["category"] == "viral_shorts":
+                return p
+        p = dict(cands[0])
+        p["size"] = int(p["size"] * 0.9)
+        return p
+    return cands[0]
+
+
+def preset_to_ass_style(p: dict, play_res: tuple[int, int]) -> str:
+    """Render a TypeX preset as an ASS V4+ style line (libass does the
+    shaping; Arabic font listed first, Latin fallback via fontconfig)."""
+    w, h = play_res
+    align = {"bottom": 2, "center": 5, "title": 8, "lower_third": 2,
+             "top": 8}[p["position"]]
+    margin_v = int(h * p["safe_area"]) + (60 if p["position"] in
+                                          ("lower_third",) else 0)
+    back = p["background"] or "&H64000000"
+    return (f"Style: TypeX,{p['arabic_font']},{p['size']},{p['color']},"
+            f"&H000000FF,&H00000000,{back},1,0,0,0,100,100,0,0,1,"
+            f"{p['outline']},{p['shadow']},{align},28,28,{margin_v},1")
+
+
+def auto_discover() -> list[str]:
+    """Item 10: the Director discovers installed families from the files on
+    disk - installing a new family + rebuilding the registry is enough."""
+    return sorted({ttf.parent.name for ttf in FONTS_DIR.rglob("*.ttf")})
