@@ -9,7 +9,7 @@ manifest proof, assets stay under 500MB, unclear licences are ideas-only.
 
 | Repo | Size | Licence | Commit reviewed | Verdict |
 | --- | --- | --- | --- | --- |
-| kmilo93sd/agent-video-editor (`sfx/`) | 122 files | CC0 1.0 (files traced: Kenney/OpenGameArt/generated) | 8e32c0aff64c | **IMPORTED** 110 files → `assets/library/soundx/kmilo-cc0/` (catalogue `soundx_kmilo`); 12 music/ambience skipped to stay under the 500MB cap (asset tree was already 483MB) |
+| kmilo93sd/agent-video-editor (`sfx/`) | 122 files | CC0 1.0 (files traced: Kenney/OpenGameArt/generated) | 8e32c0aff64c | **IMPORTED** all 128 files → `assets/library/soundx/kmilo-cc0/` (first 110, then the 15 music + 3 ambience beds on 2026-11-28 after he raised the asset budget to 5GB; the 3 tracks with unrecorded notices were re-verified CC0 live on OpenGameArt before import) |
 | kajisho5/sound-design-skill | 645KB | MIT | e876708 | **ADOPTED knowledge**: cue-sheet discipline (min-spacing, min-reuse-spacing, character tags), stinger *peak-at* timing (our 2-4-frames-early rule generalised: stinger starts `peak_at` before the cut so the peak lands ON the cut), loop-bed seam-check. No engine code run |
 | FantasyClouds/sound-effects | 15KB | MIT | fb4ae3c | **SKIP** — downloader for external SFX sites (Mixkit/Freesound/Pixabay). Conflicts with our verified-local-library rule; no code run |
 | sfxmint/sfxmint-mcp | 1.8MB | CC0 | 047233d | **SKIP** — requires an MCP server; ideas noted only (skill routing by task category) |
