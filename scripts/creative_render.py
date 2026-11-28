@@ -718,17 +718,39 @@ def main():
 
     json.dump(_build_cmd(cards, 0.0, res["duration"], FINAL),
               open("/tmp/cd_cmd.json", "w"))
+    # Chunk-cache invalidation: render_chunked reuses any chunk file that
+    # still validates, regardless of WHAT it contains (measured bug: a
+    # stale chunk shipped an old card after the plan changed). Key the
+    # cache on everything that reaches the filter graph.
+    import hashlib
+    sig = hashlib.sha1(json.dumps(
+        {"cards": cards, "sfx": sfx, "punch": punch,
+         "prefilter": lighting_filt, "dur": res["duration"],
+         "base": BASE}, sort_keys=True, default=str).encode()).hexdigest()
+    chunks_dir = Path(WORKDIR) / "chunks"
+    chunks_dir.mkdir(parents=True, exist_ok=True)
+    sig_path = chunks_dir / "cmd.sha"
+    if sig_path.exists() and sig_path.read_text() != sig:
+        for stale in chunks_dir.glob("chunk_*.mp4"):
+            stale.unlink()
+        print("chunk cache invalidated (filter graph changed)")
+    sig_path.write_text(sig)
     # Chunked, validated render (Phase 5B section 10): the graph has
     # infinite -stream_loop inputs, so an unbounded output never
     # terminates; and a sandbox kill mid-write must never pass as final.
-    report = render_chunked(
-        lambda s_, e_, out_: _build_cmd(
-            [c for c in cards if c["end"] > s_ and c["start"] < e_],
-            s_, e_, out_),
-        FINAL, res["duration"], info.fps or 30.0, WORKDIR + "/chunks")
-    if not report.ok:
-        print("render failed integrity validation")
-        sys.exit(1)
+    if os.environ.get("CD_REUSE_FINAL") == "1" and Path(FINAL).exists():
+        # rescue path: a prior run died after the validated render (e.g.
+        # OOM in the composite); keep the good video, redo the rest.
+        print("reusing existing FINAL render:", FINAL)
+    else:
+        report = render_chunked(
+            lambda s_, e_, out_: _build_cmd(
+                [c for c in cards if c["end"] > s_ and c["start"] < e_],
+                s_, e_, out_),
+            FINAL, res["duration"], info.fps or 30.0, WORKDIR + "/chunks")
+        if not report.ok:
+            print("render failed integrity validation")
+            sys.exit(1)
 
     # --- 4.4: text-behind-subject post-pass (person cutout over footage,
     # term emerging from behind him); runs before the loudness gate so the
