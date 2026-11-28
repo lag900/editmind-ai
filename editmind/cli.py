@@ -141,6 +141,27 @@ def _cmd_edit(args) -> int:
     return 0
 
 
+def _cmd_auto(args) -> int:
+    from .director import Director
+    from .styles import StyleError, load as load_style
+    style = {}
+    if args.style:
+        try:
+            style = load_style(args.style)
+        except StyleError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+    report = Director(style=style).execute(args.input, args.output,
+                                           device=args.device)
+    print(json.dumps({"output": report["output"],
+                      "music_mix": report["music_mix"],
+                      "timeline": report["timeline"],
+                      "report_json": report["report_json"],
+                      "decisions": len(report["decisions"]),
+                      "wall_seconds": report["wall_seconds"]}, indent=2))
+    return 0
+
+
 def _cmd_models(args) -> int:
     from .models import REGISTRY, download, list_models
     if args.models_command == "list":
@@ -246,6 +267,13 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--no-resume", action="store_true",
                    help="discard saved job state and start over")
     e.set_defaults(func=_cmd_edit)
+
+    au = sub.add_parser("auto", help="AI Director: fully autonomous edit with decision report")
+    au.add_argument("input")
+    au.add_argument("-o", "--output", required=True)
+    au.add_argument("--style", default="signature-tech")
+    au.add_argument("--device", default="cpu", choices=["cpu", "cuda", "auto"])
+    au.set_defaults(func=_cmd_auto)
 
     mo = sub.add_parser("models", help="model manager: list, status, approved downloads")
     mo_sub = mo.add_subparsers(dest="models_command", required=True)

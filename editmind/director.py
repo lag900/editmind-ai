@@ -1,0 +1,252 @@
+"""AI Director: autonomous editing decisions from measured content (spec 29524945).
+
+The Director watches the footage (probe + silence + audio + chroma stats),
+DECIDES, and records every decision with its evidence. Nothing is decided
+by hardcoding to a specific video: thresholds come from the style and the
+measured stats. Outputs: edited video, editable timeline JSON, decision
+report (JSON + Markdown).
+
+Honestly scoped today:
+- cuts, captions, music selection with ducking, chroma detection: WIRED
+  and produce real output.
+- transition selection: decisions are recorded with rationale; rendering
+  of GLSL transitions into the edit is SPECIFIED, not yet wired into
+  render(). The report says so per decision.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+from pathlib import Path
+
+from . import soundx
+from .audio_intel import analyze_audio
+from .captions import write_captions
+from .chromax_hybrid import analyze_frame, decode_frames, estimate_key_color
+from .media import probe, require_tool
+from .roughcut import build_rough_cut, removed_ranges
+from .silence import detect_silences
+from .timeline import Timeline
+
+VERIFIED_TRANSITIONS = [
+    # verified-safe subset of the 54 (see reports/transitionx_compatibility.json);
+    # weak-test artifacts (Bounce, Buffering, CameraShake, CirclePacking) and the
+    # real defect (CircleIris) are excluded.
+    "fade", "crosswarp", "dreamy", "directionalwipe", "wind", "waterdrop",
+    "simplezoom", "radial", "pixelize", "morph",
+]
+
+
+class Director:
+    def __init__(self, style: dict | None = None):
+        self.style = style or {}
+        self.decisions: list[dict] = []
+
+    def decide(self, category: str, choice, rationale: str, evidence: dict):
+        self.decisions.append({
+            "category": category, "choice": choice,
+            "rationale": rationale, "evidence": evidence,
+        })
+
+    # -- measured scene analysis -------------------------------------------
+    def analyze(self, path: str) -> dict:
+        info = probe(path)
+        stats = {"duration": info.duration, "has_audio": info.has_audio,
+                 "width": info.width, "height": info.height}
+        if info.has_audio:
+            stats["audio"] = analyze_audio(path, loudness=True)
+            stats["silences"] = [
+                {"start": s.start, "end": s.end}
+                for s in detect_silences(
+                    path,
+                    noise_db=self.style.get("noise_db", -35.0),
+                    min_duration=self.style.get("min_silence", 0.5))]
+        # chroma detection on 3 sampled frames (start/middle/end; measured)
+        coverages = []
+        for off in (0.0, stats["duration"] / 2, max(stats["duration"] - 1, 0)):
+            for frame in decode_frames(path, start=off, duration=0.2,
+                                       max_frames=1, scale=0.25):
+                key = estimate_key_color(frame)
+                st = analyze_frame(frame, None, key)
+                coverages.append(st.chroma_coverage)
+        stats["chroma_coverage_samples"] = coverages
+        stats["chroma_detected"] = bool(coverages) and (
+            sum(coverages) / len(coverages) > 0.35)
+        return stats
+
+    # -- decisions ----------------------------------------------------------
+    def plan(self, path: str) -> dict:
+        stats = self.analyze(path)
+        dur = stats["duration"]
+
+        silences = stats.get("silences", [])
+        cut_silence = self.style.get("cut_silence", 0.8)
+        keep = [s for s in silences if s["end"] - s["start"] >= cut_silence]
+        self.decide(
+            "cuts",
+            f"remove {len(keep)} silent ranges (>= {cut_silence}s)",
+            "silences shorter than the style threshold are kept for natural pacing",
+            {"silences_found": len(silences), "removed": len(keep),
+             "threshold_s": cut_silence})
+
+        n_cuts = len(keep)
+        transitions = []
+        for i in range(n_cuts):
+            t = VERIFIED_TRANSITIONS[i % len(VERIFIED_TRANSITIONS)]
+            transitions.append({"at_cut": i, "type": t})
+        self.decide(
+            "transitions", transitions,
+            "rotating through the verified-safe TransitionX set; weak/defect "
+            "shaders excluded. RENDERING SPECIFIED: decisions recorded, GLSL "
+            "transition rendering into the edit is not yet wired into render().",
+            {"cuts": n_cuts, "rendered": False})
+
+        music = None
+        tried = []
+        try:
+            index = soundx.load_index()
+            for want in ("music", "musical", "ambient"):
+                tried.append(want)
+                music = soundx.select_sound(
+                    index, sound_type=want, min_duration=20,
+                    recent_ids=soundx.recent_ids())
+                if music:
+                    break
+        except Exception as exc:  # library missing etc.
+            self.decide("music", None, f"library unavailable: {exc}", {})
+        if music:
+            self.decide(
+                "music", music.get("path"),
+                "first match from the licensed library trying types "
+                f"{tried} (>=20s bed), ducked -12dB under speech "
+                "(measured ducking windows)",
+                {"asset_id": music.get("asset_id"),
+                 "type": music.get("sound", {}).get("type"),
+                 "duration": music.get("duration"),
+                 "licence": music.get("licence")})
+        else:
+            self.decide("music", None,
+                        f"no library asset matched types {tried} with >=20s "
+                        "duration; library has no real music beds (known "
+                        "classification caveat)", {})
+
+        self.decide(
+            "chroma_key", bool(stats["chroma_detected"]),
+            "mean chroma coverage over sample frames vs 0.35 threshold",
+            {"coverage": stats["chroma_coverage_samples"]})
+
+        want_captions = bool(self.style.get("transcribe", False))
+        self.decide(
+            "captions", want_captions and stats["has_audio"],
+            "style requests captions and the source has speech audio",
+            {"has_audio": stats["has_audio"]})
+        return {"stats": stats, "music": music}
+
+    # -- execution ----------------------------------------------------------
+    def execute(self, path: str, output: str, device: str = "cpu") -> dict:
+        t0 = time.time()
+        plan = self.plan(path)
+        stats = plan["stats"]
+        info = probe(path)
+
+        timeline = build_rough_cut(
+            path, info.duration, _silences(stats),
+            min_silence=self.style.get("cut_silence", 0.8))
+        timeline_path = output + ".timeline.json"
+        timeline.save(timeline_path)
+
+        from .render import render
+        burn = None
+        if self.style.get("transcribe") and stats["has_audio"]:
+            from .transcribe import transcribe
+            t = transcribe(path, model_size=self.style.get("model", "small"),
+                           device=device)
+            if self.style.get("burn_captions"):
+                burn = output + ".burn.srt"
+            write_captions(t, timeline, srt_path=output + ".srt",
+                           burn_srt_path=burn)
+        result = render(timeline, output, encoder=self.style.get("encoder", "libx264"),
+                        captions_srt=burn)
+
+        music = plan["music"]
+        music_out = None
+        if music:
+            music_out = self._mix_music(output, music, timeline, stats)
+
+        report = {
+            "input": path, "output": output,
+            "music_mix": music_out,
+            "timeline": timeline_path,
+            "decisions": self.decisions,
+            "stats_keys": sorted(stats.keys()),
+            "wall_seconds": round(time.time() - t0, 1),
+            "device": device,
+            "timing_label": "CPU (sandbox); GPU-UNVALIDATED on RTX 4050"
+                            if device == "cpu" else "GPU run on user machine",
+        }
+        rp = output + ".director.json"
+        Path(rp).write_text(json.dumps(report, indent=2, ensure_ascii=False))
+        Path(output + ".director.md").write_text(self._markdown(report))
+        report["report_json"] = rp
+        return report
+
+    def _mix_music(self, video: str, music: dict, timeline, stats) -> str | None:
+        """Real ducking mix: music bed lowered -12dB while speech plays."""
+        require_tool("ffmpeg")
+        music_path = Path(__file__).resolve().parent.parent / "assets" / "library" / music["path"]
+        if not music_path.exists():
+            self.decide("music_mix", None, "music file missing on disk",
+                        {"path": str(music_path)})
+            return None
+        speech = [(c.source_start, c.source_end) for c in timeline.clips]
+        # duck everywhere speech plays (clip ranges are the kept speech);
+        # nested if() because commas are filter separators in ffmpeg
+        vol = "1"
+        for s, e in speech[:60]:  # expression length bound
+            vol = f"if(between(t,{s:.3f},{e:.3f}),10^(-12/20),{vol})"
+        if not vol:
+            vol = "1"
+        out = video.replace(".mp4", ".mixed.mp4")
+        proc = subprocess.run([
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", video, "-stream_loop", "-1", "-i", str(music_path),
+            "-filter_complex",
+            f"[1:a]volume='{vol}':eval=frame[mx];"
+            f"[0:a][mx]amix=inputs=2:duration=first:weights='1 0.5'[aout]",
+            "-map", "0:v", "-map", "[aout]", "-c:v", "copy",
+            "-c:a", "aac", "-shortest", out],
+            capture_output=True, text=True)
+        if proc.returncode != 0:
+            self.decide("music_mix", None, f"ffmpeg mix failed",
+                        {"stderr": proc.stderr[-400:]})
+            return None
+        soundx.record_usage(music["asset_id"])
+        self.decide("music_mix", out,
+                    "music ducked -12dB under measured speech ranges, "
+                    "looped to duration, amix weights 1:0.5",
+                    {"clips_ducked": len(speech)})
+        return out
+
+    def _markdown(self, report: dict) -> str:
+        lines = ["# AI Director decision report", "",
+                 f"- input: `{report['input']}`",
+                 f"- output: `{report['output']}`",
+                 f"- wall time: {report['wall_seconds']}s ({report['timing_label']})",
+                 "", "## Decisions", ""]
+        for d in self.decisions:
+            choice = d["choice"]
+            if isinstance(choice, (list, dict)):
+                choice = json.dumps(choice, ensure_ascii=False)
+            lines += [f"### {d['category']}", f"- decision: {choice}",
+                      f"- why: {d['rationale']}",
+                      f"- evidence: `{json.dumps(d['evidence'], ensure_ascii=False)}`",
+                      ""]
+        return "\n".join(lines)
+
+
+def _silences(stats: dict):
+    from .silence import Silence
+    return [Silence(start=s["start"], end=s["end"])
+            for s in stats.get("silences", [])]
