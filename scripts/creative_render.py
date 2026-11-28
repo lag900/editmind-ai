@@ -165,8 +165,16 @@ def main():
     words = []
     for s in tr["segments"]:
         for w in s.get("words", []):
-            for ws, we in _map_interval(w["start"], w["end"], mapping):
-                words.append({"start": ws, "end": we, "word": w["word"]})
+            pieces = _map_interval(w["start"], w["end"], mapping)
+            if not pieces:
+                continue
+            # A word straddling a SmartCut boundary maps to TWO pieces;
+            # emitting both prints the word twice at adjacent positions
+            # (garbled overlap). Keep it once, anchored at its start.
+            ws = pieces[0][0]
+            we = pieces[0][1] if len(pieces) == 1 else pieces[0][0] + max(
+                0.08, (w["end"] - w["start"]) * 0.5)
+            words.append({"start": ws, "end": we, "word": w["word"]})
     cues = _chunk_words(sorted(words, key=lambda x: x["start"]))
     ass_path = Path("/tmp/cd_captions.ass")
     ass_path.write_text(to_ass_typex(cues, (info.width, info.height),

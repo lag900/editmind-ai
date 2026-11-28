@@ -635,7 +635,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 base_tags = (f"{{\\an5\\pos({cx:.0f},{cy})\\fs{fs_tag}}}"
                              f"{fn}")
                 events.append(
-                    f"Dialogue: 0,{_fmt_ass(c['start'])},{_fmt_ass(c['end'])},"
+                    f"Dialogue: 0,{_fmt_ass(c['start'])},"
+                    f"{_fmt_ass(cue_end[id(c)])},"
                     f"TypeXDim,,0,0,0,,{base_tags}{{\\1c&H00C8C8C8&}}{text}")
                 span = None
                 if animate_words and c.get("words"):
