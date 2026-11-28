@@ -45,6 +45,26 @@ QUARANTINED_FONTS: set[str] = set()  # changa released 2026-11-28 after the
 # fontfix cmap patch + positioned emitter passed the textgate render check
 # (OCR ara_best + per-word ink verification + order + clipping)
 
+# Validation-engine rejections (textgate sweep over all 4 test sentences,
+# 2026-11-28, /tmp/font_validation.json): these families can NEVER enter
+# the production path. Quarantine covers both the registry family names
+# and the base request names presets might use.
+REJECTED_FONTS: dict[str, str] = {
+    "Aref Ruqaa": "GSUB missing rlig (required ligatures)",
+    "Baloo Bhaijaan 2": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Lateef": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Lateef Medium": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Lateef SemiBold": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Lateef ExtraBold": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Mada": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Marhey": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Marhey Light": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Noto Nastaliq Urdu": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Readex Pro": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+    "Reem Kufi": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
+}
+QUARANTINED_FONTS |= REJECTED_FONTS.keys()
+
 
 def optical_size(purpose: str, play_res: tuple[int, int],
                  scale: float = 1.0) -> int:
@@ -108,8 +128,8 @@ PAIRINGS = [
     ("Tajawal", "DM Sans"),
     ("Changa", "Anton"),
     ("Almarai", "Montserrat"),
-    ("Readex Pro", "Sora"),
-    ("Baloo Bhaijaan 2", "Fredoka"),
+    ("Alexandria", "Sora"),
+    ("Playpen Sans Arabic", "Fredoka"),
     ("IBM Plex Sans Arabic", "JetBrains Mono"),
 ]
 
@@ -210,17 +230,17 @@ PRESETS = [
     # minimal (2)
     _p("minimal", "min_thin", "Almarai", "Inter", 300, 36, "&H00F5F5F5",
        "&H00F5F5F5", "fade", outline=0.8, shadow=0.0),
-    _p("minimal", "min_air", "Readex Pro", "Outfit", 400, 38,
+    _p("minimal", "min_air", "Alexandria", "Outfit", 400, 38,
        "&H00FFFFFF", "&H00AAAAAA", "fade", outline=1.0, shadow=0.0),
     # cinematic (3)
     _p("cinematic", "cin_serif", "Amiri", "Playfair Display", 500, 44,
        "&H00F0E6D2", "&H00D4AF37", "fade", pos="lower_third", outline=1.2),
     _p("cinematic", "cin_wide", "Markazi Text", "Urbanist", 400, 42,
        "&H00EDEDED", "&H00C9A227", "mask_reveal"),
-    _p("cinematic", "cin_title", "Aref Ruqaa", "Playfair Display", 700, 64,
+    _p("cinematic", "cin_title", "Rakkas", "Playfair Display", 700, 64,
        "&H00F5EFDF", "&H00D4AF37", "mask_reveal", pos="center"),
     # viral shorts (3)
-    _p("viral_shorts", "vrl_blast", "Baloo Bhaijaan 2", "Fredoka", 700, 56,
+    _p("viral_shorts", "vrl_blast", "Playpen Sans Arabic", "Fredoka", 700, 56,
        "&H00FFFFFF", "&H0000F0FF", "bounce", pos="center", outline=2.0, shadow=2.0),
     _p("viral_shorts", "vrl_pop", "Changa", "Bungee", 700, 54,
        "&H00FFFFFF", "&H00FF3DF2", "pop", pos="center", outline=1.8, shadow=2.0),
@@ -242,9 +262,9 @@ PRESETS = [
     _p("technology", "tech_mono", "Cairo", "JetBrains Mono", 500, 38,
        "&H00DDE6EE", "&H005EEAD4", "typewriter"),
     # kids (2)
-    _p("kids", "kid_play", "Baloo Bhaijaan 2", "Fredoka", 600, 50,
+    _p("kids", "kid_play", "Playpen Sans Arabic", "Fredoka", 600, 50,
        "&H00FFFFFF", "&H00FF9DE2", "bounce", outline=2.0, shadow=2.0),
-    _p("kids", "kid_soft", "Marhey", "Fredoka", 500, 48, "&H00FFFFFF",
+    _p("kids", "kid_soft", "Playpen Sans Arabic", "Fredoka", 500, 48, "&H00FFFFFF",
        "&H00A0E9FF", "pop", outline=1.8, shadow=2.0),
     # gaming (2)
     _p("gaming", "game_hard", "Lalezar", "Russo One", 400, 52,
@@ -258,7 +278,7 @@ PRESETS = [
        "&H00FFFFFF", "&H00FFD02F", "mask_reveal", pos="bottom",
        bg="&HCC8A0000"),
     # data visualization (2)
-    _p("data_visualization", "data_num", "Readex Pro", "Space Grotesk", 700,
+    _p("data_visualization", "data_num", "Alexandria", "Space Grotesk", 700,
        56, "&H00FFFFFF", "&H007CFFB2", "number_counter", pos="center"),
     _p("data_visualization", "data_label", "IBM Plex Sans Arabic",
        "IBM Plex Mono", 500, 34, "&H00E8EDF2", "&H008AB4FF", "fade"),

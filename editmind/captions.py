@@ -580,23 +580,29 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             if not frags:
                 continue
             order = _tgate.visual_word_order([f[0] for f in frags])
-            space_w = max(4, _pil_measure(" ", ar_file, fit_size) // 2)
+            # Tight, even word gaps (visual review): a third of the font's
+            # space glyph, and ZERO gap after a fragment ending in tatweel
+            # so an "الـ" prefix stays attached to its noun.
+            space_w = max(2, _pil_measure(" ", ar_file, fit_size) // 3)
             widths = [_pil_measure(t, lat_file if isl else ar_file, fit_size)
                       for t, isl, _ in frags]
-            total = sum(widths) + space_w * (len(frags) - 1)
+            visual = list(reversed(order))  # rightmost fragment first
+            gaps = [0 if frags[oi][0].endswith("ـ") else space_w
+                    for oi in visual[:-1]]
+            total = sum(widths[oi] for oi in visual) + sum(gaps)
             x = w / 2 + total / 2  # right edge of the line
-            for oi in reversed(order):  # rightmost fragment first
+            for gi, oi in enumerate(visual):
                 text, is_lat, wi = frags[oi]
                 fw = widths[oi]
                 cx = x - fw / 2
-                x -= fw + space_w
+                x -= fw + (gaps[gi] if gi < len(gaps) else 0)
                 fn = f"{{\\fn{lat}}}" if is_lat else ""
                 bare = text.strip(".,!?:;()[]{}\"'")
                 hi_tag = ("{\\1c" + hi + "&}") if (is_lat and bare in kw) else ""
                 base_tags = f"{{\\an5\\pos({cx:.0f},{cy}){shrink}}}{fn}"
                 events.append(
                     f"Dialogue: 0,{_fmt_ass(c['start'])},{_fmt_ass(c['end'])},"
-                    f"TypeXDim,,0,0,0,,{base_tags}{{\\1c&H00808080&}}{text}")
+                    f"TypeXDim,,0,0,0,,{base_tags}{{\\1c&H00C8C8C8&}}{text}")
                 span = None
                 if animate_words and c.get("words"):
                     matches = [t for t in c["words"]

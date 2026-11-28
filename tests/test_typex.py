@@ -123,3 +123,23 @@ def test_style_bold_only_for_heavy_weights():
     assert ",0,0,0,0,100,100," in line        # Bold=0
     p2 = dict(p); p2["weight"] = 800
     assert ",1,0,0,0,100,100," in preset_to_ass_style(p2, (1920, 1080))
+
+
+def test_presets_only_use_engine_verified_fonts():
+    """No preset may reference a font the validation engine rejected, and
+    every preset font must resolve to a real file that passes
+    textgate.validate_font (cmap incl. PF-B isolateds + lam-alef, GSUB)."""
+    from editmind import typex
+    from editmind.textgate import validate_font
+    lib = typex.FontLibrary()
+    for p in typex.PRESETS:
+        for role in ("arabic_font", "english_font"):
+            fam = p[role]
+            assert fam not in typex.REJECTED_FONTS, (
+                f"preset {p['name']!r} uses engine-rejected font {fam!r}: "
+                f"{typex.REJECTED_FONTS.get(fam)}")
+            entry = lib.resolve(fam, p["weight"])
+            assert entry, f"preset {p['name']!r}: {fam!r} does not resolve"
+            verdict = validate_font(typex.FONTS_ROOT / entry["file"])
+            assert verdict.ok, (f"preset {p['name']!r}: {fam!r} fails "
+                                f"font validation: {verdict.problems}")
