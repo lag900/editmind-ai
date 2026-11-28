@@ -18,6 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from editmind.asr_align import align, normalize
+from editmind.creative_director import _CODE_TERMS
+from editmind.term_restore import restore_latin_terms
 
 
 def _resegment(orig_segments, aligned):
@@ -96,10 +98,17 @@ def main() -> int:
         # word joins the small segment whose window contains its start.
         "segments": _resegment(tr["segments"], aligned),
     }
+    # His standing caption rule: Latin technical terms stay Latin.
+    # Restore Arabic letter-spellings of known terms (دي اي اف -> def);
+    # every replacement is audited, unmatched runs stay untouched.
+    latin_rest = []
+    n_restored = restore_latin_terms(corrected["segments"], _CODE_TERMS,
+                                     latin_rest)
     Path(out_path).write_text(json.dumps(corrected, ensure_ascii=False,
                                          indent=1))
     audit = {
         "ops": ops,
+        "latin_restorations": latin_rest,
         "wer_small_vs_drone_v4": round(wer, 4),
         "n_small_words": len(asr_words), "n_ref_words": len(ref_words),
         "substitutions": [{"asr": s, "ref": r, "t": t}
@@ -108,7 +117,8 @@ def main() -> int:
     }
     Path(audit_path).write_text(json.dumps(audit, ensure_ascii=False,
                                            indent=1))
-    print("ops:", ops, "WER(small vs drone-v4):", f"{wer:.1%}")
+    print("ops:", ops, "WER(small vs drone-v4):", f"{wer:.1%}",
+          "latin-restored:", n_restored)
     print("subs:")
     for s, r, t in subs:
         print(f"  {t:6.2f}  {s!r} -> {r!r}")
