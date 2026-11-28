@@ -849,7 +849,7 @@ def to_png_overlays_typex(cues: list[dict], play_res: tuple[int, int],
                         "x": round(cx - dwh[0] / 2),
                         "y": round(cy - dwh[1] / 2),
                         "start": dw0, "end": dw1,
-                        "fade_in": 0.01, "fade_out": 0.01,
+                        "fade_in": 0.0, "fade_out": 0.0,
                         "kind": "caption_dim", "cue": ci})
                 if span:
                     overlays.append({
@@ -858,7 +858,7 @@ def to_png_overlays_typex(cues: list[dict], play_res: tuple[int, int],
                         "y": round(cy - pwh[1] / 2) - lift,
                         "start": round(span[0], 3),
                         "end": round(min(span[0] + pop_dur, span[1]), 3),
-                        "fade_in": 0.01, "fade_out": 0.01,
+                        "fade_in": 0.0, "fade_out": 0.0,
                         "kind": "caption_pop", "cue": ci})
                     overlays.append({
                         "path": str(base) + "_act.png",
@@ -866,7 +866,7 @@ def to_png_overlays_typex(cues: list[dict], play_res: tuple[int, int],
                         "y": round(cy - awh[1] / 2),
                         "start": round(min(span[0] + pop_dur, span[1]), 3),
                         "end": round(span[1], 3),
-                        "fade_in": 0.01, "fade_out": 0.01,
+                        "fade_in": 0.0, "fade_out": 0.0,
                         "kind": "caption_act", "cue": ci})
         cue_map.append({"cue": ci, "start": round(c["start"], 3),
                         "end": round(cue_end[id(c)], 3), "text": c["text"],

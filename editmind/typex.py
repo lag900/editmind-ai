@@ -208,7 +208,7 @@ def _p(cat, name, ar, en, weight, size, color, hi, anim, pos="bottom",
 
 PRESETS = [
     # educational (3)
-    _p("educational", "edu_clear", "Cairo", "Inter", 600, 40, "&H00FFFFFF",
+    _p("educational", "edu_clear", "Almarai", "Inter", 600, 40, "&H00FFFFFF",
        "&H0000D7FF", "keyword_highlight"),
     _p("educational", "edu_board", "Noto Naskh Arabic", "IBM Plex Mono", 500,
        38, "&H00FFFFFF", "&H0056FF56", "word_reveal", bg="&H80000000"),

@@ -34,7 +34,9 @@ from editmind.timeline import Clip, Timeline
 
 VIDEO = "/tmp/hashmap_raw.mp4"
 SC_PLAN = "/tmp/smartcut_professional.json"
-TRANSCRIPT = "/tmp/cd_transcript.json"
+TRANSCRIPT = ("/tmp/cd_transcript_corrected.json"
+             if Path("/tmp/cd_transcript_corrected.json").exists()
+             else "/tmp/cd_transcript.json")
 BASE = "/tmp/cd_base.mp4"
 FINAL = "/tmp/cd_final.mp4"
 MANIFEST = "/tmp/cd_manifest.json"
@@ -364,9 +366,21 @@ def main():
             fi = card.get("fade_in", 0.35)
             fo = card.get("fade_out", 0.3)
             ox, oy = card.get("x", 0), card.get("y", 0)
-            fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={st}:d={fi}:alpha=1,"
-                      f"fade=t=out:st={max(st, en - fo)}:d={fo}:alpha=1,"
-                      f"setpts=PTS-STARTPTS[c{ci}]")
+            # No alpha fades on short caption windows: the looped PNG
+            # stream starts at pts 0 while the seeked main starts ~1
+            # frame later, so a fade that starts AT the window start
+            # renders alpha 0 on the first window frames and the word
+            # blacks out for 1-2 frames at every dim->pop->act handoff
+            # (measured on الآخر, cue 12). Caption pops are snappy by
+            # design; the enable gate alone cuts them in cleanly.
+            if fi > 0 or fo > 0:
+                fc.append(f"[{idx}:v]format=rgba,fps={info.fps or 30},"
+                          f"fade=t=in:st={st}:d={fi}:alpha=1,"
+                          f"fade=t=out:st={max(st, en - fo)}:d={fo}:alpha=1,"
+                          f"setpts=PTS-STARTPTS[c{ci}]")
+            else:
+                fc.append(f"[{idx}:v]format=rgba,fps={info.fps or 30},"
+                          f"setpts=PTS-STARTPTS[c{ci}]")
             fc.append(f"{chain}[c{ci}]overlay={ox}:{oy}:"
                       f"enable='between(t,{st},{en})'[v{ci}]")
             chain = f"[v{ci}]"

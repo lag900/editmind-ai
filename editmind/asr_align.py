@@ -38,12 +38,69 @@ def _cost(a: str, b: str) -> float:
     return 0.6 if n >= 3 else 1.0
 
 
-def align(asr_words: list[dict], ref_words: list[str]):
+def _anchor_blocks(a: list[str], b: list[str],
+                   min_run: int = 2) -> list[tuple[int, int, int]]:
+    """Exact-match anchor runs (normalized forms) between the two word
+    sequences. Runs of >= min_run identical words are trusted as hard
+    anchors: a long reference (e.g. drone-v4's 122 words vs small's 90)
+    otherwise drifts a global alignment off by whole phrases (measured:
+    البايس aligned onto اختاروا)."""
+    import difflib
+    sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
+    return [(x, y, z) for x, y, z in sm.get_matching_blocks() if z >= min_run]
+
+
+def align(asr_words: list[dict], ref_words: list[str], use_anchors: bool = True):
     """asr_words: [{word,start,end}]; ref_words: corrected surface forms.
-    Returns (aligned_words, ops) where aligned_words are dicts with
-    word/start/end/source in {match, sub, ins} and ops counts."""
+    Anchor-constrained by default: each inter-anchor gap is aligned
+    independently (NW), so a long insertion/deletion can never pull
+    distant matches out of place. Returns (aligned_words, ops, subs, dels)
+    where aligned words carry source in {match, sub, ins}; subs and dels
+    are auditable (old, new, t) / (word, t) lists."""
     a = [normalize(w["word"]) for w in asr_words]
     b = [normalize(w) for w in ref_words]
+    anchors = _anchor_blocks(a, b) if use_anchors else []
+    # split into independent segments: (asr_lo, asr_hi, ref_lo, ref_hi)
+    segments = []
+    ai = bi = 0
+    for x, y, z in anchors + [(len(a), len(b), 0)]:
+        segments.append((ai, x, bi, y))
+        for k in range(z):  # the anchor run itself aligns 1:1
+            segments.append((x + k, x + k + 1, y + k, y + k + 1))
+        ai, bi = x + z, y + z
+
+    out = []
+    subs = []
+    dels = []
+    for a0, a1, b0, b1 in segments:
+        seg_out, seg_ops, seg_subs, seg_dels = _align_span(
+            asr_words[a0:a1], ref_words[b0:b1], a[a0:a1], b[b0:b1])
+        out.extend(seg_out)
+        subs.extend(seg_subs)
+        dels.extend(seg_dels)
+
+    # interpolate timings for inserted words from aligned neighbours
+    last_end = None
+    for k, w in enumerate(out):
+        if w["start"] is not None:
+            last_end = w["end"]
+            continue
+        nxt = next((x for x in out[k + 1:] if x["start"] is not None), None)
+        t0 = last_end if last_end is not None else (
+            nxt["start"] if nxt else 0.0)
+        t1 = nxt["start"] if nxt else t0 + 0.25
+        mid = (t0 + t1) / 2
+        w["start"], w["end"] = round(t0, 3), round(max(t0 + 0.05, mid), 3)
+        if nxt:
+            nxt["start"] = max(nxt["start"], w["end"])
+    ops = {"match": sum(1 for w in out if w["source"] == "match"),
+           "sub": len(subs),
+           "ins": sum(1 for w in out if w["source"] == "ins"),
+           "del": len(dels)}
+    return out, ops, subs, dels
+
+
+def _align_span(asr_words, ref_words, a, b):
     n, m = len(a), len(b)
     SUB_OK, GAP = 1.0, 1.2
     dp = [[0.0] * (m + 1) for _ in range(n + 1)]
@@ -82,6 +139,7 @@ def align(asr_words: list[dict], ref_words: list[str]):
 
     out = []
     subs = []
+    dels = []
     for ai, ri in pairs:
         if ai is not None and ri is not None:
             w = dict(asr_words[ai])
@@ -96,24 +154,13 @@ def align(asr_words: list[dict], ref_words: list[str]):
         elif ri is not None:
             out.append({"word": ref_words[ri], "start": None, "end": None,
                         "source": "ins"})
-        # deletions (ai not None, ri None) drop hallucinated ASR words
-
-    # interpolate timings for inserted words from aligned neighbours
-    last_end = None
-    for k, w in enumerate(out):
-        if w["start"] is not None:
-            last_end = w["end"]
-            continue
-        nxt = next((x for x in out[k + 1:] if x["start"] is not None), None)
-        t0 = last_end if last_end is not None else (
-            nxt["start"] if nxt else 0.0)
-        t1 = nxt["start"] if nxt else t0 + 0.25
-        mid = (t0 + t1) / 2
-        w["start"], w["end"] = round(t0, 3), round(max(t0 + 0.05, mid), 3)
-        if nxt:
-            nxt["start"] = max(nxt["start"], w["end"])
+        else:
+            # deletion: an ASR word the reference does not have. Never
+            # silent - recorded for the audit (the 'never delete useful
+            # speech' rule is enforced by review of this list).
+            dels.append((asr_words[ai]["word"], asr_words[ai]["start"]))
     ops = {"match": sum(1 for w in out if w["source"] == "match"),
            "sub": len(subs),
            "ins": sum(1 for w in out if w["source"] == "ins"),
-           "del": sum(1 for ai, ri in pairs if ri is None)}
-    return out, ops, subs
+           "del": len(dels)}
+    return out, ops, subs, dels

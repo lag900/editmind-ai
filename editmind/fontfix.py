@@ -250,6 +250,9 @@ def patch_lam_alef_composites(original, patched) -> dict:
     contract: isolated forms = lam+alef composite (both chars consumed),
     final forms = alef-only composite (the shaper keeps the lam glyph).
     Originals are never modified."""
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.misc.transform import Transform
     from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
     original, patched = Path(original), Path(patched)
     f = TTFont(str(original), fontNumber=0)
@@ -275,19 +278,16 @@ def patch_lam_alef_composites(original, patched) -> dict:
             eg = glyf[existing]
             if not eg.isComposite():
                 return None  # real drawn glyph: keep the font's own
-            if [c.glyphName for c in eg.components] == [c[0] for c in comps]:
-                return None  # already a correct v3.2 composite
-            # an older composite of ours (or a reproducible font
-            # composite): rebuild it with the correct components
-        comp = Glyph()
-        comp.numberOfContours = -1
-        comp.components = []
+            # flatten into a SIMPLE glyph: FreeType/libass renders our
+            # hand-built composites as hollow boxes (flag/nesting
+            # sensitivity), so no composite output survives here
+        pen = TTGlyphPen(f.getGlyphSet())
+        gs = f.getGlyphSet()
         for gname, x in comps:
-            c = GlyphComponent()
-            c.glyphName, c.flags, c.x, c.y = gname, 0x0001 | 0x0002, x, 0
-            comp.components.append(c)
+            tp = TransformPen(pen, Transform(1, 0, 0, 1, x, 0))
+            gs[gname].draw(tp)
         name = target if target in order else (existing or target)
-        glyf[name] = comp
+        glyf[name] = pen.glyph()
         hmtx[name] = (adv, 0)
         for table in f["cmap"].tables:
             if table.isUnicode():
@@ -319,8 +319,25 @@ def patch_lam_alef_composites(original, patched) -> dict:
                   "rectangles in captions)",
     }
     if rebuilt:
-        patched.parent.mkdir(parents=True, exist_ok=True)
-        f.save(str(patched))
+        # variable fonts: our flattened glyphs invalidate gvar deltas;
+        # drop variation records for the names we replaced (font stays
+        # variable for everything else)
+        if "gvar" in f:
+            for cp in list(_ISOLATED_LA) + list(_FINAL_LA):
+                name = cmap.get(cp)
+                if name and name in f["gvar"].variations:
+                    del f["gvar"].variations[name]
+        try:
+            patched.parent.mkdir(parents=True, exist_ok=True)
+            f.save(str(patched))
+        except Exception:
+            # gvar data beyond our glyphs is corrupt: fall back to a
+            # static font rather than a broken one (documented)
+            for tag in ("gvar", "fvar", "avar", "STAT"):
+                if tag in f:
+                    del f[tag]
+            f.save(str(patched))
+            manifest["static_fallback"] = True
         manifest["patched"] = str(patched)
         manifest["patched_sha256"] = _sha256(patched)
     return manifest
