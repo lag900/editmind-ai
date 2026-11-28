@@ -650,9 +650,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                         t1 = max(m["end"] for m in matches)
                         span = (t0, max(t1, t0 + 0.08))
                 if span:
+                    pop = ("{\\fscx128\\fscy128"
+                           "\\t(0,140,\\fscx100\\fscy100)}")
                     events.append(
                         f"Dialogue: 1,{_fmt_ass(span[0])},{_fmt_ass(span[1])},"
-                        f"TypeX,,0,0,0,,{base_tags}{anim}{hi_tag}{text}")
+                        f"TypeX,,0,0,0,,{base_tags}{pop}{anim}{hi_tag}{text}")
     return header + "\n".join(events) + "\n"
 
 

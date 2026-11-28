@@ -68,6 +68,82 @@ def speaker_side(video: str, t0: float, t1: float) -> str:
     return "left" if sum(xs) / len(xs) > 0.5 else "right"
 
 
+# Generic Arabic glosses for verified CS Latin terms (a language
+# resource, not video-specific content). Graphic text is ONLY the
+# verified Latin term + its short gloss; raw ASR never reaches a graphic.
+TERM_GLOSS_AR = {
+    "function": "دالة", "def": "تعريف دالة",
+    "return": "القيمة الراجعة", "parameters": "المدخلات",
+    "parameter": "مدخل", "class": "صنف", "loop": "حلقة تكرار",
+    "variable": "متغير", "array": "مصفوفة", "list": "قائمة",
+    "dict": "قاموس", "dictionary": "قاموس", "string": "نص",
+    "integer": "عدد صحيح", "boolean": "قيمة منطقية",
+    "lambda": "دالة مجهولة", "import": "استيراد", "module": "وحدة",
+    "database": "قاعدة بيانات", "query": "استعلام",
+    "api": "واجهة برمجية", "compile": "ترجمة",
+}
+
+
+AR_TO_LATIN = {
+    "ريترن": "return", "الريترن": "return", "فونكشن": "function",
+    "الفونكشن": "function", "ديف": "def", "براميتر": "parameters",
+    "براميترز": "parameters", "البراميتر": "parameters",
+    "كلاس": "class", "الكلاس": "class", "لوب": "loop",
+    "اللوب": "loop", "فاريابل": "variable", "اري": "array",
+    "ليست": "list", "الليست": "list", "ديكشنري": "dictionary",
+    "سترينج": "string", "انتجر": "integer", "بوليان": "boolean",
+    "لامبدا": "lambda", "امبورت": "import", "موديول": "module",
+    "داتابيز": "database", "الداتابيز": "database",
+    "كويري": "query", "كومبايل": "compile",
+}
+
+
+def art_director_visuals(dec, seg, out_prefix, side, size):
+    """Phase 5B art direction: kinetic chips + flow diagrams instead of
+    transcript cards. Returns ordered overlay states (pop/reveal states
+    first, final hold state last), or [] when nothing confident can be
+    shown. Text comes ONLY from verified Latin terms, detected numbers,
+    or Arabic-script CS transliterations canonicalized through the
+    glossary (the speaker said the English word; the small ASR spelled
+    it in Arabic script), never raw ASR sentences."""
+    out_prefix = str(out_prefix)
+    if dec.kind == "stat_card":
+        g = gfx.make_term_chip(dec.title, "", f"{out_prefix}_final.png",
+                               size=size, side=side)
+        g["key"] = ("chip", dec.title)
+        return [g]
+    effective = list(seg.latin_terms)
+    for t in seg.terms:
+        c = AR_TO_LATIN.get(t)
+        if c and c not in effective:
+            effective.append(c)
+    if not effective:
+        return []  # low semantic confidence: omit the graphic
+    if "return" in [t.lower() for t in effective]:
+        states = [gfx.make_flow_diagram(["inputs", "function", "output"],
+                                        f"{out_prefix}_reveal.png",
+                                        size=size, side=side,
+                                        arrows_up_to=0),
+                  gfx.make_flow_diagram(["inputs", "function", "output"],
+                                        f"{out_prefix}_final.png",
+                                        size=size, side=side)]
+        for st in states:
+            st["key"] = ("flow", "io")
+        return states
+    term = effective[0]
+    gloss = TERM_GLOSS_AR.get(term.lower(), "")
+    states = [gfx.make_term_chip(term, gloss,
+                                 f"{out_prefix}_pop{s}.png",
+                                 size=size, side=side, scale=s)
+              for s in (0.82, 0.94)]
+    states.append(gfx.make_term_chip(term, gloss,
+                                     f"{out_prefix}_final.png",
+                                     size=size, side=side))
+    for st in states:
+        st["key"] = ("chip", term)
+    return states
+
+
 def main():
     sc = json.load(open(SC_PLAN))
     clips = [Clip.from_dict(c) for c in sc["clips"]]
@@ -105,6 +181,7 @@ def main():
         return sp if Path(sp).is_absolute() else str(LIB / sp)
     recent = soundx.recent_ids()
     cards, sfx = [], []
+    last_visual_key = None
     for si, (seg, dec) in enumerate(zip(segments, decisions)):
         pieces = _map_interval(seg.start, seg.end, mapping)
         o0 = pieces[0][0] if pieces else None
@@ -120,17 +197,46 @@ def main():
             start = o0 + 0.25
             end = min(o1 - 0.15, start + 8.0)
             if end - start >= 1.8:
-                card_path = CARDS / f"card_{si}_{dec.kind}.png"
                 side = speaker_side(BASE, start, end)
-                g = gfx.make_card(dec.kind, dec.title, dec.body, card_path,
-                                  size=(info.width, info.height), side=side)
-                # rawvideo RGBA copy: ffmpeg decodes it per looped frame at
-                # memcpy cost instead of a full PNG decode per frame
-                raw = card_path.with_suffix(".mov")
-                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i",
-                                str(card_path), "-c:v", "rawvideo",
-                                "-pix_fmt", "rgba", str(raw)], check=True)
-                g["path"] = str(raw)
+                states = art_director_visuals(
+                    dec, seg, CARDS / f"card_{si}", side,
+                    (info.width, info.height))
+                if states and states[-1].get("key") == last_visual_key:
+                    states = []  # same graphic as the previous shown one
+                if states:
+                    last_visual_key = states[-1].get("key")
+                if not states:
+                    entry["art"] = "omitted: no confident visual"
+                    seg_out = entry.pop("output_span")
+                    entry["output_span"] = seg_out
+                    continue
+                # every state -> rawvideo .mov (memcpy per looped frame
+                # instead of a PNG decode); pop/reveal states switch hard
+                # every 0.14s, the final state holds with normal fades
+                n_pop = len(states) - 1
+                for st_i, st_g in enumerate(states):
+                    png = Path(st_g["path"])
+                    raw = png.with_suffix(".mov")
+                    subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
+                                    "-i", str(png), "-c:v", "rawvideo",
+                                    "-pix_fmt", "rgba", str(raw)],
+                                   check=True)
+                    st_g["path"] = str(raw)
+                    if st_i < n_pop:
+                        st0 = start + st_i * 0.14
+                        cards.append({"segment": si, **st_g,
+                                      "start": round(st0, 3),
+                                      "end": round(st0 + 0.14, 3),
+                                      "title": dec.title,
+                                      "reason": dec.reason,
+                                      "fade_in": 0.02, "fade_out": 0.02})
+                    else:
+                        cards.append({"segment": si, **st_g,
+                                      "start": round(start + n_pop * 0.14,
+                                                     3),
+                                      "end": round(end, 3),
+                                      "title": dec.title,
+                                      "reason": dec.reason})
                 snd = soundx.select_sound(
                     index, sound_type=dec.sound, feeling="calm",
                     max_duration=1.6, recent_ids=recent)
@@ -138,9 +244,6 @@ def main():
                     snd = soundx.select_sound(index, sound_type=dec.sound,
                                               max_duration=2.0,
                                               recent_ids=recent)
-                cards.append({"segment": si, **g, "start": round(start, 3),
-                              "end": round(end, 3), "title": dec.title,
-                              "reason": dec.reason})
                 if snd:
                     recent.add(snd["asset_id"])
                     sfx.append({"event": f"card_{si}_entrance",
@@ -149,8 +252,54 @@ def main():
                                 "path": _abs(snd["path"]),
                                 "licence": snd.get("licence")})
                 entry["card"] = cards[-1]["path"]
+                entry["art"] = [s["kind"] for s in states]
         seg_out = entry.pop("output_span")
         entry["output_span"] = seg_out
+
+    # camera punch-in: the first speaker segment the director flagged for
+    # emphasis (streak >= 2), 12% zoom ramped over 1.5s + an impact hit
+    punch = None
+    for si, (seg, dec) in enumerate(zip(segments, decisions)):
+        if dec.kind != "speaker" or dec.camera != "punch_in":
+            continue
+        pieces = _map_interval(seg.start, seg.end, mapping)
+        if not pieces:
+            continue
+        p0, p1 = pieces[0][0], pieces[-1][1]
+        if p1 - p0 >= 2.5:
+            punch = {"segment": si, "start": round(p0, 3),
+                     "end": round(p1, 3), "zoom": 1.12,
+                     "reason": "director emphasis (speaker streak)"}
+            break
+    if punch is None:  # fallback: the longest confident speaker segment
+        best = None
+        for si, (seg, dec) in enumerate(zip(segments, decisions)):
+            if dec.kind != "speaker":
+                continue
+            pieces = _map_interval(seg.start, seg.end, mapping)
+            if not pieces:
+                continue
+            p0, p1 = pieces[0][0], pieces[-1][1]
+            if p1 - p0 >= 3.0 and (best is None
+                                   or p1 - p0 > best[1] - best[0]):
+                best = (p0, p1, si)
+        if best:
+            punch = {"segment": best[2], "start": round(best[0], 3),
+                     "end": round(best[1], 3), "zoom": 1.12,
+                     "reason": "longest speaker segment (fallback)"}
+    if punch:
+        snd = soundx.select_sound(index, sound_type="impact",
+                                  feeling="calm", max_duration=1.5,
+                                  recent_ids=recent)
+        if snd:
+            recent.add(snd["asset_id"])
+            sfx.append({"event": f"punch_in_seg_{punch['segment']}",
+                        "sound": "impact",
+                        "at": round(punch["start"] + 0.1, 3),
+                        "asset_id": snd["asset_id"],
+                        "path": _abs(snd["path"]),
+                        "licence": snd.get("licence")})
+
     for i, mid in junctions.items():
         snd = soundx.select_sound(index, sound_type="whoosh",
                                   max_duration=1.2, recent_ids=recent)
@@ -158,7 +307,8 @@ def main():
             recent.add(snd["asset_id"])
             sfx.append({"event": f"transition_cut_{i}", "sound": "whoosh",
                         "at": round(max(0.0, mid - 0.15), 3),
-                        "asset_id": snd["asset_id"], "path": _abs(snd["path"]),
+                        "asset_id": snd["asset_id"],
+                        "path": _abs(snd["path"]),
                         "licence": snd.get("licence")})
 
     # --- V5 captions (TypeX positioned emitter, real word timings) -------
@@ -184,14 +334,23 @@ def main():
     inputs = [BASE]
     fc = []
     chain = "[0:v]"
+    if punch:
+        p0, p1 = punch["start"], punch["end"]
+        z = (f"1+0.12*between(t,{p0},{p1})*min((t-{p0})/1.5,1)")
+        fc.append(f"[0:v]crop=w='iw/({z})':h='ih/({z})':"
+                  f"x='(iw-ow)/2':y='(ih-oh)/2',"
+                  f"scale={info.width}:{info.height}[vbase]")
+        chain = "[vbase]"
     loop_inputs = set()
     for ci, card in enumerate(cards):
         inputs.append(card["path"])
         loop_inputs.add(len(inputs) - 1)
         idx = ci + 1
         st, en = card["start"], card["end"]
-        fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={st}:d=0.35:alpha=1,"
-                  f"fade=t=out:st={en - 0.3}:d=0.3:alpha=1,"
+        fi = card.get("fade_in", 0.35)
+        fo = card.get("fade_out", 0.3)
+        fc.append(f"[{idx}:v]format=rgba,fade=t=in:st={st}:d={fi}:alpha=1,"
+                  f"fade=t=out:st={max(st, en - fo)}:d={fo}:alpha=1,"
                   f"setpts=PTS-STARTPTS[c{ci}]")
         fc.append(f"{chain}[c{ci}]overlay=0:0:enable='between(t,{st},{en})'"
                   f"[v{ci}]")
@@ -265,6 +424,7 @@ def main():
              "visual": d.kind, "reason": d.reason, "camera": d.camera}
             for si, (s, d) in enumerate(zip(segments, decisions))],
         "transitions": {"executor": res, "report": exec_report},
+        "camera": {"punch_in": punch},
         "smartcut": {"profile": sc["profile"],
                      "removed_seconds": sc["removed_seconds"],
                      "pacing_gate": sc["pacing_gate"]},
@@ -293,6 +453,9 @@ def _chunk_cmd(full_cmd: list, ass_path: str, start: float, end: float,
     fc = re.sub(r"between\(t,([0-9.]+),([0-9.]+)\)",
                 lambda m: (f"between(t,{float(m.group(1)) - start:.3f},"
                            f"{float(m.group(2)) - start:.3f})"), fc)
+    # punch-in ramp term (t-P0) inside the crop zoom expression
+    fc = re.sub(r"\(t-([0-9.]+)\)",
+                lambda m: f"(t-{float(m.group(1)) - start:.3f})", fc)
     fc = re.sub(r"adelay=(\d+)\|(\d+)",
                 lambda m: (f"adelay={max(0, int(m.group(1)) - int(start * 1000))}"
                            f"|{max(0, int(m.group(2)) - int(start * 1000))}"), fc)

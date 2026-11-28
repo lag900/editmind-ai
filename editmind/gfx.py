@@ -101,3 +101,81 @@ def make_card(kind: str, title: str, body: str, out: str | Path,
 
 def lib_has(family: str) -> bool:
     return typex.FontLibrary().resolve(family, 400) is not None
+
+
+def make_term_chip(term: str, arabic_hint: str, out: str | Path,
+                   size: tuple[int, int] = (1920, 1080),
+                   side: str = "right",
+                   scale: float = 1.0) -> dict:
+    """Kinetic term chip (Phase 5B): a small pill with ONLY the verified
+    Latin term + optional short Arabic gloss - never an ASR paragraph.
+    `scale` renders the pop animation states (0.82 -> 0.94 -> 1.0)."""
+    W, H = size
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    lat = _font_file("Inter", 700)
+    ar_b = _font_file("Cairo", 700)
+    f_t = ImageFont.truetype(lat, int(84 * scale))
+    tw = dr.textlength(term, font=f_t)
+    f_a = ImageFont.truetype(ar_b, int(44 * scale))
+    aw = dr.textlength(arabic_hint, font=f_a) if arabic_hint else 0
+    pad = int(44 * scale)
+    bw = int(max(tw, aw) + pad * 2)
+    bh = int(150 * scale + (66 * scale if arabic_hint else 0))
+    cx = int(W * 0.24) if side == "left" else int(W * 0.76)
+    cy = int(H * 0.30)
+    x0, y0 = cx - bw // 2, cy - bh // 2
+    dr.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=int(28 * scale),
+                         fill=(18, 22, 30, 232))
+    dr.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=int(28 * scale),
+                         outline=(94, 234, 212), width=max(2, int(3 * scale)))
+    ty = y0 + int(70 * scale)
+    dr.text((cx, ty), term, font=f_t, anchor="mm", fill=(94, 234, 212))
+    if arabic_hint:
+        dr.text((cx, y0 + int(140 * scale)), arabic_hint, font=f_a,
+                anchor="mm", direction="rtl", fill=(235, 235, 235))
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    im.save(out)
+    return {"path": str(out), "kind": "term_chip", "center": [cx, cy],
+            "scale": scale, "fonts": {"latin": lat, "arabic": ar_b}}
+
+
+def make_flow_diagram(nodes: list[str], out: str | Path,
+                      size: tuple[int, int] = (1920, 1080),
+                      side: str = "right",
+                      arrows_up_to: int | None = None) -> dict:
+    """Concept flow diagram (Phase 5B): rounded nodes with flowing arrows
+    (input -> process -> output). `arrows_up_to` renders the reveal
+    animation states: arrows drawn only up to that index. All labels are
+    caller-supplied from verified content detection, never raw ASR."""
+    W, H = size
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    lat = _font_file("Inter", 700)
+    f_n = ImageFont.truetype(lat, 52)
+    n = len(nodes)
+    bw, bh, gap = 240, 120, 90
+    total = n * bw + (n - 1) * gap
+    cx = int(W * 0.25) if side == "left" else int(W * 0.75)
+    x = cx - total // 2
+    cy = int(H * 0.32)
+    colors = [(94, 234, 212), (147, 197, 253), (252, 211, 77)]
+    for i, label in enumerate(nodes):
+        x0 = x + i * (bw + gap)
+        dr.rounded_rectangle([x0, cy - bh // 2, x0 + bw, cy + bh // 2],
+                             radius=24, fill=(18, 22, 30, 235),
+                             outline=colors[i % 3], width=3)
+        dr.text((x0 + bw / 2, cy), label, font=f_n, anchor="mm",
+                fill=colors[i % 3])
+        if i < n - 1 and (arrows_up_to is None or i < arrows_up_to):
+            ax0 = x0 + bw + 18
+            ax1 = x0 + bw + gap - 18
+            ay = cy
+            dr.line([ax0, ay, ax1, ay], fill=(200, 205, 215), width=8)
+            dr.polygon([(ax1, ay - 18), (ax1 + 26, ay), (ax1, ay + 18)],
+                       fill=(200, 205, 215))
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    im.save(out)
+    return {"path": str(out), "kind": "flow_diagram", "nodes": nodes,
+            "arrows_up_to": arrows_up_to,
+            "fonts": {"latin": lat}}
