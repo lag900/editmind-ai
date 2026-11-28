@@ -35,6 +35,12 @@ COLLECTION_LICENCES = {
         "licence_url": "https://github.com/facebookincubator/Meta-open-sound",
         "commercial_use": True, "attribution_required": False,
         "ai_restrictions": "none"},
+    "footage": {
+        "licence": "per file: green_screen_bunch_480p.webm = CC BY 3.0 (We Made a Bunch of Green Screen Footage!); filming_with_green_screen.webm = Public domain (VOA)",
+        "licence_url": "https://commons.wikimedia.org/wiki/File:We_Made_a_Bunch_of_Green_Screen_Footage!.webm ; https://commons.wikimedia.org/wiki/File:Filming_with_the_green_screen.webm",
+        "commercial_use": True,
+        "attribution_required": "CC BY 3.0 file only",
+        "ai_restrictions": "none stated"},
     "fusionx/Clipabay Free Light Leaks": {
         "licence": "CC0",
         "licence_url": "https://clipabay.com/free-light-leaks",
