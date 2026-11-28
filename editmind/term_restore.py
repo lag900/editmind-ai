@@ -90,6 +90,15 @@ def restore_latin_terms(segments, lexicon, audit_list):
                     first, last = spans[0], spans[-1]
                     arabic = " ".join(words[k]["word"]
                                       for k in range(i, last + 1))
+                    # drop stutter/filler residue directly before the run
+                    # (ااا in "يعملوا ااا دي اي اي اي اف"); his rule: no raw
+                    # ASR debris in captions
+                    dropped = []
+                    while i > 0 and words[i - 1]["word"] in _FILLERS:
+                        dropped.append(words.pop(i - 1)["word"])
+                        i -= 1
+                        first -= 1
+                        last -= 1
                     words[i] = {"word": match,
                                 "start": words[first]["start"],
                                 "end": words[last]["end"],
@@ -99,6 +108,7 @@ def restore_latin_terms(segments, lexicon, audit_list):
                     audit_list.append({
                         "arabic": arabic, "latin": match,
                         "t": words[i]["start"],
+                        "dropped_fillers": dropped,
                         "rule": "letter-spelling of a known Latin term "
                                 "(never-transliterate rule)"})
                     restored += 1
