@@ -193,6 +193,14 @@ def estimate_plate_from_video(path: str, start: float, duration: float,
     if not grabbed:
         raise MediaError(f"no frames decoded from {path} for plate estimation")
     stack = np.stack(grabbed)  # uint8, N x H x W x 3
+    # validity check: a temporal-median plate only recovers the background
+    # when the subject MOVES. With a nearly static subject the plate contains
+    # the person and BGMv2 erases them. Measured from the samples themselves.
+    diffs = [np.abs(stack[i + 1].astype(np.int16) - stack[i].astype(np.int16)).mean()
+             for i in range(len(stack) - 1)]
+    motion = float(np.mean(diffs)) if diffs else 0.0
+    if motion < 2.0:  # mean abs pixel diff (0-255): below this, subject is static
+        return None
     h = stack.shape[1]
     med = np.empty(stack.shape[1:], dtype=np.uint8)
     rows = max(h // 8, 1)  # chunked: np.median upcasts to float64
@@ -462,17 +470,30 @@ class HybridEngine:
         plate_video = None
         if plate_mode == "temporal_median":
             plate_video = estimate_plate_from_video(src, start, duration, scale=scale)
-            rep.plate = "temporal_median"
+            if plate_video is not None:
+                rep.plate = "temporal_median"
+            else:
+                rep.notes.append(
+                    "temporal plate rejected: subject nearly static in segment, "
+                    "fell back to uniform estimated plate")
         if scale < 1.0:
             rep.notes.append(
                 f"frames decoded at scale {scale}: output is scaled, not native")
-
         bg_frame = None
         if background:
             bg_frame = next(decode_frames(background, duration=0.1, scale=scale))
 
         frames = decode_frames(src, start=start, duration=duration, scale=scale)
         first = next(frames)
+        # part-chroma guard: a frame that is only partly chroma with no clean
+        # plate cannot be keyed automatically; say so instead of shipping garbage
+        probe_stats = analyze_frame(first, None, estimate_key_color(first))
+        if (0.10 < probe_stats.chroma_coverage < 0.60
+                and plate_video is None and force != "traditional"):
+            rep.notes.append(
+                "PART_CHROMA_SCENE: background is only partly chroma and no clean "
+                "plate is available; results need a supplied plate or a crop to "
+                "the chroma region")
         h, w = first.shape[:2]
         if bg_frame is not None and bg_frame.shape[:2] != (h, w):
             bg_frame = np.asarray(

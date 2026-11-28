@@ -156,3 +156,20 @@ def test_temporal_plate_recovers_background(tmp_path):
     plate = estimate_plate_from_video(str(clip), 0, 2.0, samples=8)
     # where the moving block passed, the median is back to the room grey
     assert abs(plate[17, 20, 0] * 255 - 128) < 30
+
+
+def test_temporal_plate_rejected_when_subject_static(tmp_path):
+    import subprocess
+    from editmind.chromax_hybrid import estimate_plate_from_video
+    # static synthetic clip: same frame every time
+    f = np.full((40, 60, 3), 128, np.uint8)
+    f[10:25, 20:32] = (220, 30, 30)
+    raw = tmp_path / "s.rgb"
+    with open(raw, "wb") as fh:
+        for _ in range(20):
+            fh.write(f.tobytes())
+    clip = tmp_path / "s.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo",
+                    "-pix_fmt", "rgb24", "-s", "60x40", "-r", "10",
+                    "-i", str(raw), "-pix_fmt", "yuv420p", str(clip)], check=True)
+    assert estimate_plate_from_video(str(clip), 0, 2.0, samples=8) is None
