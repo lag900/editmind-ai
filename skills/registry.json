@@ -1,0 +1,3424 @@
+{
+  "registry_version": "0.1.0",
+  "created": "2026-11-28",
+  "provenance": "Seed entries derived ONLY from the user's two spec documents (2026-11-28). The official 500-skill catalog was NOT available; it was requested from the user. IDs are provisional and will be reconciled with the catalog when it arrives. Counts here must never be presented as catalog coverage.",
+  "categories": [
+    "analysis_understanding",
+    "assets_library",
+    "audio_repair",
+    "broll_visual_support",
+    "camera_motion",
+    "captions_typography",
+    "composition_layout",
+    "cutting_trimming",
+    "educational_visualization",
+    "kinetic_text",
+    "masking_reveal",
+    "motion_graphics",
+    "music_mixing",
+    "narrative_story",
+    "quality_review",
+    "rendering_export",
+    "retention_engagement",
+    "shorts_repurposing",
+    "sound_design",
+    "speed_time",
+    "tracking",
+    "transitions"
+  ],
+  "skills": [
+    {
+      "skill_id": "SKILL_001",
+      "name": "Silence Removal (Rough Cut)",
+      "category": "cutting_trimming",
+      "description": "Silence Removal (Rough Cut) (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Remove measured dead air without touching natural pauses",
+      "semantic_triggers": [
+        "silence_detected",
+        "long_pause"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio",
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "min_silence",
+          "type": "number",
+          "default": 0.8,
+          "min": 0.3,
+          "max": 5.0
+        },
+        {
+          "name": "padding",
+          "type": "number",
+          "default": 0.12,
+          "min": 0.0,
+          "max": 1.0
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec s.10",
+        "https://github.com/WyattBlue/auto-editor (prior art, verified 2026-11-28)"
+      ],
+      "implementation_status": "INTEGRATION_TESTED",
+      "status_evidence": "editmind/roughcut.py; tests/test_roughcut.py + test_render.py (2026-11-28)",
+      "implementation_ref": "editmind.roughcut:build_rough_cut",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_002",
+      "name": "Speech Transcription",
+      "category": "analysis_understanding",
+      "description": "Speech Transcription (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Word-level transcript for captions, cuts and concept detection",
+      "semantic_triggers": [
+        "speech_present"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "model",
+          "type": "enum",
+          "default": "small",
+          "values": [
+            "tiny",
+            "base",
+            "small",
+            "medium",
+            "large-v3"
+          ]
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "faster_whisper",
+        "silero_vad"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "https://github.com/SYSTRAN/faster-whisper (verified 2026-11-28)",
+        "arXiv:2410.04527 (dialectal Arabic risk)"
+      ],
+      "implementation_status": "INTEGRATION_TESTED",
+      "status_evidence": "editmind/transcribe.py; tests/test_transcribe.py + test_arabic.py (real model, 2026-11-28)",
+      "implementation_ref": "editmind.transcribe:transcribe",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_003",
+      "name": "Caption Generation (SRT/VTT)",
+      "category": "captions_typography",
+      "description": "Caption Generation (SRT/VTT) (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Readable captions remapped through cuts",
+      "semantic_triggers": [
+        "transcript_available"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_002"
+      ],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "negligible",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "INTEGRATION_TESTED",
+      "status_evidence": "editmind/captions.py; tests/test_captions.py (2026-11-28)",
+      "implementation_ref": "editmind.captions:write_captions",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_004",
+      "name": "Arabic Bidi Burn-in",
+      "category": "captions_typography",
+      "description": "Arabic Bidi Burn-in (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Correct RTL/shaping for Arabic and mixed captions at burn-in",
+      "semantic_triggers": [
+        "arabic_text"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "measured finding, research/editing_grammar.json CAPTION_AR_001"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "captions.wrap_for_burn; frame-inspected 2026-11-28 (RLE..PDF fixes mixed-line direction)",
+      "implementation_ref": "editmind.captions:wrap_for_burn",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_005",
+      "name": "Validated MP4 Render",
+      "category": "rendering_export",
+      "description": "Validated MP4 Render (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Frame-accurate render with probed output validation",
+      "semantic_triggers": [
+        "timeline_ready"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline",
+        "video",
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "encoder",
+          "type": "enum",
+          "default": "libx264",
+          "values": [
+            "libx264",
+            "nvenc"
+          ]
+        },
+        {
+          "name": "crf",
+          "type": "integer",
+          "default": 20,
+          "min": 0,
+          "max": 51
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "INTEGRATION_TESTED",
+      "status_evidence": "editmind/render.py; tests/test_render.py (2026-11-28)",
+      "implementation_ref": "editmind.render:render",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_006",
+      "name": "Hardware Capability Report",
+      "category": "analysis_understanding",
+      "description": "Hardware Capability Report (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Ground model/backend choices in the real machine",
+      "semantic_triggers": [
+        "setup",
+        "doctor"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "negligible",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "editmind/hardware.py; tests/test_doctor.py (2026-11-28)",
+      "implementation_ref": "editmind.hardware:doctor",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_007",
+      "name": "Hard Cut",
+      "category": "cutting_trimming",
+      "description": "Hard Cut (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Default invisible edit; continuity without distraction",
+      "semantic_triggers": [
+        "cut_point"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11; composable via Timeline clips",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_008",
+      "name": "Jump Cut",
+      "category": "cutting_trimming",
+      "description": "Jump Cut (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Compress time within one take while signaling the skip",
+      "semantic_triggers": [
+        "same_angle",
+        "time_compress"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_009",
+      "name": "J-Cut",
+      "category": "transitions",
+      "description": "J-Cut (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Audio of next scene leads its video for smooth continuity",
+      "semantic_triggers": [
+        "scene_boundary"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline",
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_010",
+      "name": "L-Cut",
+      "category": "transitions",
+      "description": "L-Cut (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Audio of previous scene trails its video",
+      "semantic_triggers": [
+        "scene_boundary"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline",
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_011",
+      "name": "Match Cut",
+      "category": "transitions",
+      "description": "Match Cut (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Visual rhyme between two shots",
+      "semantic_triggers": [
+        "visual_similarity"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline",
+        "visual_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_012",
+      "name": "Audio Bridge",
+      "category": "transitions",
+      "description": "Audio Bridge (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Continuous audio smooths a visual change",
+      "semantic_triggers": [
+        "scene_boundary"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_013",
+      "name": "Punch-In",
+      "category": "camera_motion",
+      "description": "Punch-In (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Emphasize an important statement by tightening the frame",
+      "semantic_triggers": [
+        "important_statement",
+        "keyword"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "start",
+          "type": "number",
+          "default": 1.0,
+          "min": 0.0
+        },
+        {
+          "name": "end",
+          "type": "number",
+          "default": 3.0,
+          "min": 0.0
+        },
+        {
+          "name": "zoom",
+          "type": "number",
+          "default": 1.5,
+          "min": 1.01,
+          "max": 4.0
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [
+        "SKILL_014"
+      ],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [
+        "tests/test_skills_batch1.py"
+      ],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "tests/test_skills_batch1.py renders and probes real output (2026-11-28, CPU sandbox; GPU-unvalidated)",
+      "implementation_ref": "editmind.skills.impl_basic:punch_in",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_014",
+      "name": "Punch-Out",
+      "category": "camera_motion",
+      "description": "Punch-Out (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Release emphasis; re-establish context",
+      "semantic_triggers": [
+        "emphasis_end"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [
+        "SKILL_013"
+      ],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_015",
+      "name": "Smart Zoom",
+      "category": "camera_motion",
+      "description": "Smart Zoom (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Content-aware zoom avoiding faces/code",
+      "semantic_triggers": [
+        "visual_analysis"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "visual_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_016",
+      "name": "Dynamic Reframing",
+      "category": "composition_layout",
+      "description": "Dynamic Reframing (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Reframe for aspect changes while tracking the subject",
+      "semantic_triggers": [
+        "aspect_change"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "visual_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "opencv",
+        "mediapipe"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11; needed by 9:16 conversion",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_017",
+      "name": "Pattern Interrupt",
+      "category": "retention_engagement",
+      "description": "Pattern Interrupt (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Break visual monotony at measured inactivity, not on a timer",
+      "semantic_triggers": [
+        "visual_inactivity"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "visual_analysis",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11/12",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_018",
+      "name": "Split-Screen Comparison",
+      "category": "composition_layout",
+      "description": "Split-Screen Comparison (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Compare two items side by side",
+      "semantic_triggers": [
+        "comparison"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_019",
+      "name": "Picture-in-Picture",
+      "category": "composition_layout",
+      "description": "Picture-in-Picture (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Secondary visual without losing the speaker",
+      "semantic_triggers": [
+        "demo_with_commentary"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_020",
+      "name": "Kinetic Typography",
+      "category": "kinetic_text",
+      "description": "Kinetic Typography (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Motion text for emphasis moments",
+      "semantic_triggers": [
+        "emphasis",
+        "keyword"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "svg",
+        "html_css"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_021",
+      "name": "Text Reveal",
+      "category": "kinetic_text",
+      "description": "Text Reveal (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Reveal text progressively with the narration",
+      "semantic_triggers": [
+        "list_or_steps"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "svg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_022",
+      "name": "Word Highlighting",
+      "category": "captions_typography",
+      "description": "Word Highlighting (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Highlight the spoken word in captions",
+      "semantic_triggers": [
+        "captions_on"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "word_timestamps"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_002",
+        "SKILL_003"
+      ],
+      "execution_backend": [
+        "ffmpeg",
+        "internal"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11/17",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_023",
+      "name": "Mask Reveal",
+      "category": "masking_reveal",
+      "description": "Mask Reveal (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Reveal content through an animated mask",
+      "semantic_triggers": [
+        "graphic_entrance"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "svg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_024",
+      "name": "Motion Tracking",
+      "category": "tracking",
+      "description": "Motion Tracking (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Attach graphics to moving subjects",
+      "semantic_triggers": [
+        "graphic_on_moving_subject"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "opencv",
+        "mediapipe"
+      ],
+      "estimated_cost": "high",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_025",
+      "name": "Parallax Animation",
+      "category": "motion_graphics",
+      "description": "Parallax Animation (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Depth from layered images",
+      "semantic_triggers": [
+        "static_image_story"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "assets"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "svg",
+        "blender"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_026",
+      "name": "2.5D Composition",
+      "category": "motion_graphics",
+      "description": "2.5D Composition (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Virtual camera move through layered scene",
+      "semantic_triggers": [
+        "documentary_image"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "assets"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "blender",
+        "ffmpeg"
+      ],
+      "estimated_cost": "high",
+      "gpu_required": true,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_027",
+      "name": "Rotoscoping",
+      "category": "masking_reveal",
+      "description": "Rotoscoping (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Isolate subject when practical",
+      "semantic_triggers": [
+        "subject_isolation"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "opencv",
+        "onnxruntime"
+      ],
+      "estimated_cost": "very_high",
+      "gpu_required": true,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_028",
+      "name": "Freeze Frame",
+      "category": "speed_time",
+      "description": "Freeze Frame (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Hold a frame to let a point land",
+      "semantic_triggers": [
+        "key_visual"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "at",
+          "type": "number",
+          "default": 2.0,
+          "min": 0.0
+        },
+        {
+          "name": "hold",
+          "type": "number",
+          "default": 1.0,
+          "min": 0.1,
+          "max": 10.0
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [
+        "tests/test_skills_batch1.py"
+      ],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "tests/test_skills_batch1.py renders and probes real output (2026-11-28, CPU sandbox; GPU-unvalidated)",
+      "implementation_ref": "editmind.skills.impl_basic:freeze_frame",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_029",
+      "name": "Speed Ramping",
+      "category": "speed_time",
+      "description": "Speed Ramping (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Vary speed for energy or emphasis",
+      "semantic_triggers": [
+        "action_segment"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "factor",
+          "type": "number",
+          "default": 2.0,
+          "min": 0.25,
+          "max": 4.0
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [
+        "tests/test_skills_batch1.py"
+      ],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "tests/test_skills_batch1.py renders and probes real output (2026-11-28, CPU sandbox; GPU-unvalidated)",
+      "implementation_ref": "editmind.skills.impl_basic:speed_ramp",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_030",
+      "name": "Motion Blur",
+      "category": "motion_graphics",
+      "description": "Motion Blur (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Smooth synthetic motion realism",
+      "semantic_triggers": [
+        "fast_graphic_motion"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_031",
+      "name": "Camera Shake",
+      "category": "camera_motion",
+      "description": "Camera Shake (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Energy accent, rarely appropriate for education",
+      "semantic_triggers": [
+        "impact_moment"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11; restraint rule in editing_grammar",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_032",
+      "name": "Animated Arrows",
+      "category": "motion_graphics",
+      "description": "Animated Arrows (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Point attention at screen elements",
+      "semantic_triggers": [
+        "ui_reference"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "svg",
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_033",
+      "name": "Lower Third",
+      "category": "captions_typography",
+      "description": "Lower Third (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Identify speaker/topic without covering content",
+      "semantic_triggers": [
+        "person_or_topic_intro"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "svg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_034",
+      "name": "Visual Metaphor",
+      "category": "motion_graphics",
+      "description": "Visual Metaphor (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Make an abstract idea concrete",
+      "semantic_triggers": [
+        "abstract_concept"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "assets"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "svg",
+        "manim",
+        "local_llm"
+      ],
+      "estimated_cost": "high",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_035",
+      "name": "Animated Diagram",
+      "category": "educational_visualization",
+      "description": "Animated Diagram (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Explain structure/process visually",
+      "semantic_triggers": [
+        "complex_concept"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "manim",
+        "svg"
+      ],
+      "estimated_cost": "high",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11/14; Phase 2 example composition",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_036",
+      "name": "Code Highlighting",
+      "category": "educational_visualization",
+      "description": "Code Highlighting (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Focus on the relevant code lines",
+      "semantic_triggers": [
+        "code_explanation"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "visual_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_037",
+      "name": "Contextual B-Roll",
+      "category": "broll_visual_support",
+      "description": "Contextual B-Roll (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Evidence/context visuals with recorded purpose class",
+      "semantic_triggers": [
+        "needs_visual_support"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "assets"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_053"
+      ],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11/18 priority ladder",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_038",
+      "name": "Animated Comparison",
+      "category": "educational_visualization",
+      "description": "Animated Comparison (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Side-by-side animated contrast",
+      "semantic_triggers": [
+        "comparison"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "manim",
+        "svg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_039",
+      "name": "Progress Indicator",
+      "category": "motion_graphics",
+      "description": "Progress Indicator (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Orient viewers in multi-part content",
+      "semantic_triggers": [
+        "multi_part_structure"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "svg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_040",
+      "name": "Visual Callback",
+      "category": "narrative_story",
+      "description": "Visual Callback (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Re-show an earlier visual to close a loop",
+      "semantic_triggers": [
+        "reference_back"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_041",
+      "name": "Comedic Timing Preservation",
+      "category": "narrative_story",
+      "description": "Comedic Timing Preservation (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Never cut into a joke's pause",
+      "semantic_triggers": [
+        "humor_detected"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "audio_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.10/11; constraint on SKILL_001",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_042",
+      "name": "Cinematic Transition",
+      "category": "transitions",
+      "description": "Cinematic Transition (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Occasional stylistic transition where the story earns it",
+      "semantic_triggers": [
+        "narrative_shift"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.11; restraint rule",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_043",
+      "name": "Noise Reduction",
+      "category": "audio_repair",
+      "description": "Noise Reduction (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Clean speech without artifacts",
+      "semantic_triggers": [
+        "noisy_audio"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "deepfilternet",
+        "ffmpeg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16; DeepFilterNet verified 2026-11-28",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_044",
+      "name": "Equalization",
+      "category": "audio_repair",
+      "description": "Equalization (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Speech clarity EQ",
+      "semantic_triggers": [
+        "muffled_audio"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_045",
+      "name": "Compression",
+      "category": "audio_repair",
+      "description": "Compression (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Even out vocal dynamics",
+      "semantic_triggers": [
+        "dynamic_range_high"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_046",
+      "name": "De-essing",
+      "category": "audio_repair",
+      "description": "De-essing (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Tame sibilance",
+      "semantic_triggers": [
+        "sibilance"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_047",
+      "name": "Loudness Normalization",
+      "category": "music_mixing",
+      "description": "Loudness Normalization (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Consistent perceived loudness (EBU R128)",
+      "semantic_triggers": [
+        "export"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "target_i",
+          "type": "number",
+          "default": -16.0,
+          "min": -30.0,
+          "max": -5.0
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [
+        "tests/test_skills_batch1.py"
+      ],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "tests/test_skills_batch1.py renders and probes real output (2026-11-28, CPU sandbox; GPU-unvalidated)",
+      "implementation_ref": "editmind.skills.impl_basic:loudness_normalize",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_048",
+      "name": "Peak Limiting",
+      "category": "audio_repair",
+      "description": "Peak Limiting (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Prevent clipping",
+      "semantic_triggers": [
+        "export"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_049",
+      "name": "Music Ducking",
+      "category": "music_mixing",
+      "description": "Music Ducking (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Music yields to voice automatically",
+      "semantic_triggers": [
+        "music_and_speech"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "librosa"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16; grammar AUDIO_PRIORITY_001",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_050",
+      "name": "Audio Crossfade",
+      "category": "music_mixing",
+      "description": "Audio Crossfade (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Smooth audio joins",
+      "semantic_triggers": [
+        "audio_join"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_051",
+      "name": "Beat Detection",
+      "category": "sound_design",
+      "description": "Beat Detection (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Sync visual events to music beats",
+      "semantic_triggers": [
+        "music_sync"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "librosa"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.16",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_052",
+      "name": "Clipping Detection",
+      "category": "quality_review",
+      "description": "Clipping Detection (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Find distorted audio before export",
+      "semantic_triggers": [
+        "qa_pass"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "audio"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [
+        {
+          "name": "max_peak_db",
+          "type": "number",
+          "default": -0.5,
+          "min": -20.0,
+          "max": 0.0
+        }
+      ],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [
+        "tests/test_skills_batch1.py"
+      ],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "tests/test_skills_batch1.py renders and probes real output (2026-11-28, CPU sandbox; GPU-unvalidated)",
+      "implementation_ref": "editmind.skills.impl_basic:clipping_report",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_053",
+      "name": "Asset Librarian",
+      "category": "assets_library",
+      "description": "Asset Librarian (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Acquire/index licensed assets with license metadata",
+      "semantic_triggers": [
+        "asset_needed"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "assets"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.15 + Phase2 s.8",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_054",
+      "name": "Semantic Topic Detection",
+      "category": "analysis_understanding",
+      "description": "Semantic Topic Detection (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Find topics/concepts in transcript",
+      "semantic_triggers": [
+        "transcript_available"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_002"
+      ],
+      "execution_backend": [
+        "local_llm"
+      ],
+      "estimated_cost": "high",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "Phase2 example composition",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_055",
+      "name": "Technical Concept Visualization",
+      "category": "educational_visualization",
+      "description": "Technical Concept Visualization (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Turn a detected concept into a correct visual",
+      "semantic_triggers": [
+        "concept_detected"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_054",
+        "SKILL_035"
+      ],
+      "execution_backend": [
+        "manim",
+        "svg"
+      ],
+      "estimated_cost": "high",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "Phase2 example composition",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_056",
+      "name": "SVG Path Animation",
+      "category": "motion_graphics",
+      "description": "SVG Path Animation (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Animate SVG strokes for diagrams",
+      "semantic_triggers": [
+        "diagram_animation"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "assets"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "svg",
+        "manim"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "Phase2 example composition",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_057",
+      "name": "Face-Aware Layout",
+      "category": "composition_layout",
+      "description": "Face-Aware Layout (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Never cover the speaker's face",
+      "semantic_triggers": [
+        "overlay_placement"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "visual_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "mediapipe",
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "Phase2 example composition + spec s.19",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_058",
+      "name": "Soft Pop Sound",
+      "category": "sound_design",
+      "description": "Soft Pop Sound (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Subtle accent when a graphic appears",
+      "semantic_triggers": [
+        "graphic_entrance"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "assets",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "Phase2 example composition; restraint: not on every caption",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_059",
+      "name": "Quality Validation",
+      "category": "quality_review",
+      "description": "Quality Validation (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Rubrics over the rendered output",
+      "semantic_triggers": [
+        "render_done"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "audio",
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg",
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.22 + Phase2 s.12",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_060",
+      "name": "Repeated-Take Detection",
+      "category": "cutting_trimming",
+      "description": "Repeated-Take Detection (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Find and remove duplicate sentences via semantic similarity",
+      "semantic_triggers": [
+        "repeat_suspected"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "word_timestamps"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_002"
+      ],
+      "execution_backend": [
+        "local_llm",
+        "internal"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.10",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_061",
+      "name": "Filler Word Removal",
+      "category": "cutting_trimming",
+      "description": "Filler Word Removal (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Remove filler words without breaking grammar",
+      "semantic_triggers": [
+        "filler_detected"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "word_timestamps"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [
+        "SKILL_041"
+      ],
+      "dependencies": [
+        "SKILL_002"
+      ],
+      "execution_backend": [
+        "internal"
+      ],
+      "estimated_cost": "low",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.10",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_062",
+      "name": "Scene Detection",
+      "category": "analysis_understanding",
+      "description": "Scene Detection (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Measure cut/scene structure of footage",
+      "semantic_triggers": [
+        "analysis_request"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "spec s.4; PySceneDetect verified 2026-11-28",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_063",
+      "name": "Aspect Conversion 9:16",
+      "category": "shorts_repurposing",
+      "description": "Aspect Conversion 9:16 (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Vertical cutdown with subject-aware reframing",
+      "semantic_triggers": [
+        "shorts_request"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "video",
+        "visual_analysis"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [
+        "SKILL_016"
+      ],
+      "execution_backend": [
+        "ffmpeg",
+        "opencv"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [
+        "tests/test_skills_batch1.py"
+      ],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "UNIT_TESTED",
+      "status_evidence": "tests/test_skills_batch1.py renders and probes real output (2026-11-28, CPU sandbox; GPU-unvalidated)",
+      "implementation_ref": "editmind.skills.impl_basic:convert_9_16",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_064",
+      "name": "NVENC Hardware Encode",
+      "category": "rendering_export",
+      "description": "NVENC Hardware Encode (spec-derived seed entry; see research references)",
+      "editorial_purpose": "GPU-accelerated export on the target RTX 4050",
+      "semantic_triggers": [
+        "export"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "timeline"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "ffmpeg"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": true,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "GPU-UNVALIDATED; encoder flag exists in render.py, untested on target GPU",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    },
+    {
+      "skill_id": "SKILL_065",
+      "name": "Editing Director",
+      "category": "narrative_story",
+      "description": "Editing Director (spec-derived seed entry; see research references)",
+      "editorial_purpose": "Select and justify skills; may decide NO-OP",
+      "semantic_triggers": [
+        "edit_request"
+      ],
+      "preconditions": [],
+      "contraindications": [],
+      "required_inputs": [
+        "transcript",
+        "timeline",
+        "style",
+        "user_preferences"
+      ],
+      "output_schema": {
+        "type": "timeline_ops | media | analysis"
+      },
+      "parameters": [],
+      "compatible_styles": [
+        "signature-tech",
+        "educational-pro",
+        "youtube-premium",
+        "tech-fast",
+        "cinematic-documentary",
+        "viral-shorts",
+        "minimal-professional"
+      ],
+      "compatible_skills": [],
+      "conflicting_skills": [],
+      "dependencies": [],
+      "execution_backend": [
+        "internal",
+        "local_llm"
+      ],
+      "estimated_cost": "medium",
+      "gpu_required": false,
+      "gpu_validated": false,
+      "cpu_fallback": true,
+      "quality_checks": [
+        "output re-probed and duration-validated"
+      ],
+      "test_cases": [],
+      "research_references": [
+        "user spec 2026-11-28"
+      ],
+      "implementation_status": "SPECIFIED",
+      "status_evidence": "Phase2 s.4/7; restraint is a valid output",
+      "implementation_ref": "",
+      "version": "0.1.0"
+    }
+  ]
+}

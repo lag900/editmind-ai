@@ -1,0 +1,27 @@
+{
+  "composition_id": "COMP_EDU_CONCEPT_REVEAL",
+  "name": "Educational Concept Reveal",
+  "source": "Phase 2 framework spec section 5 example, adapted to implemented skills only",
+  "note": "The spec's example names skills that are still SPECIFIED (topic detection, diagrams, face-aware layout). This executable version uses only UNIT_TESTED+ skills; each omitted skill is listed honestly.",
+  "deferred_skills": {
+    "SKILL_054": "Semantic Topic Detection - SPECIFIED (needs local LLM)",
+    "SKILL_055": "Technical Concept Visualization - SPECIFIED (needs Manim stage)",
+    "SKILL_035": "Animated Diagram - SPECIFIED",
+    "SKILL_056": "SVG Path Animation - SPECIFIED",
+    "SKILL_057": "Face-Aware Layout - SPECIFIED (needs MediaPipe)",
+    "SKILL_058": "Soft Pop Sound - SPECIFIED (needs asset library content)",
+    "SKILL_049": "Music Ducking - SPECIFIED"
+  },
+  "skills": ["SKILL_002", "SKILL_003", "SKILL_013", "SKILL_047", "SKILL_052"],
+  "steps": [
+    {"skill": "SKILL_002", "when": ["speech_present"]},
+    {"skill": "SKILL_003", "when": ["speech_present"]},
+    {"skill": "SKILL_013", "when": ["important_statement", "keyword"]},
+    {"skill": "SKILL_047", "when": []},
+    {"skill": "SKILL_052", "when": []}
+  ],
+  "defaults": {
+    "SKILL_013": {"zoom": 1.5},
+    "SKILL_047": {"target_i": -16.0}
+  }
+}

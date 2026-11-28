@@ -86,6 +86,45 @@ def _cmd_edit(args) -> int:
     return 0
 
 
+def _cmd_skills(args) -> int:
+    from .skills.registry import SkillRegistry
+    reg = SkillRegistry()
+    if args.skills_command == "list":
+        for s in reg.skills.values():
+            print(f"{s['skill_id']}  [{s['implementation_status']:<19}] "
+                  f"{s['category']:<24} {s['name']}")
+    elif args.skills_command == "show":
+        print(json.dumps(reg.get(args.skill_id), indent=2, ensure_ascii=False))
+    elif args.skills_command == "coverage":
+        print(json.dumps(reg.coverage(), indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_report(args) -> int:
+    from .reporting import build_coverage
+    report = build_coverage()
+    print(json.dumps(report["coverage"], indent=2, ensure_ascii=False))
+    print(f"test suite: {report['test_suite_summary']}")
+    print("reports/skill_coverage.json + implementation_status.json written")
+    return 0
+
+
+def _cmd_assets(args) -> int:
+    from .skills import librarian
+    if args.assets_command == "stats":
+        print(json.dumps(librarian.stats(), indent=2))
+    elif args.assets_command == "search":
+        print(json.dumps(librarian.search(args.query), indent=2, ensure_ascii=False))
+    elif args.assets_command == "acquire":
+        if args.provider != "commons":
+            print("only provider 'commons' is implemented; others are SPECIFIED",
+                  file=sys.stderr)
+            return 2
+        imported = librarian.acquire_from_commons(args.titles, args.category)
+        print(json.dumps(imported, indent=2, ensure_ascii=False))
+    return 0
+
+
 def _cmd_render(args) -> int:
     timeline = Timeline.load(args.timeline)
     result = render(timeline, args.output, encoder=args.encoder)
@@ -126,6 +165,29 @@ def build_parser() -> argparse.ArgumentParser:
                    help="nvenc is GPU-unvalidated on the target machine")
     e.add_argument("--timeline", help="write timeline JSON here")
     e.set_defaults(func=_cmd_edit)
+
+    sk = sub.add_parser("skills", help="skill registry operations")
+    sk_sub = sk.add_subparsers(dest="skills_command", required=True)
+    sk_sub.add_parser("list").set_defaults(func=_cmd_skills)
+    sh = sk_sub.add_parser("show")
+    sh.add_argument("skill_id")
+    sh.set_defaults(func=_cmd_skills)
+    sk_sub.add_parser("coverage").set_defaults(func=_cmd_skills)
+
+    rep = sub.add_parser("report", help="compute coverage dashboard from live registry + tests")
+    rep.set_defaults(func=_cmd_report)
+
+    ass = sub.add_parser("assets", help="asset library operations")
+    ass_sub = ass.add_subparsers(dest="assets_command", required=True)
+    ass_sub.add_parser("stats").set_defaults(func=_cmd_assets)
+    se = ass_sub.add_parser("search")
+    se.add_argument("query")
+    se.set_defaults(func=_cmd_assets)
+    ac = ass_sub.add_parser("acquire")
+    ac.add_argument("--category", required=True)
+    ac.add_argument("--provider", default="commons")
+    ac.add_argument("titles", nargs="+", help="Commons file titles (File:... without prefix)")
+    ac.set_defaults(func=_cmd_assets)
 
     r = sub.add_parser("render", help="render a saved timeline JSON")
     r.add_argument("timeline")
