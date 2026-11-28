@@ -515,6 +515,12 @@ def to_ass_typex(cues: list[dict], play_res: tuple[int, int],
         parts[-5] = "8"  # Alignment: top centre (order: ...,Alignment,MarginL,MarginR,MarginV,Encoding)
     style = ",".join(parts)
 
+    # preset animation -> real typex_effects override tag (wired, not dead)
+    from . import typex_effects as _fx
+    anim_map = {"pop": _fx.pop, "bounce": _fx.bounce,
+                "smooth_scale": _fx.smooth_scale, "fade": _fx.fade_in}
+    anim = anim_map.get(preset["animation"], lambda: "")()
+
     kw = set(keywords or [])
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -561,5 +567,5 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                           f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{kf}")
         else:
             events.append(f"Dialogue: 0,{_fmt_ass(c['start'])},"
-                          f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{body}")
+                          f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{anim}{body}")
     return header + "\n".join(events) + "\n"

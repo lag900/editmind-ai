@@ -154,9 +154,32 @@ class Director:
         stats = plan["stats"]
         info = probe(path)
 
-        timeline = build_rough_cut(
-            path, info.duration, _silences(stats),
-            min_silence=self.style.get("cut_silence", 0.8))
+        cut_profile = self.style.get("smartcut_profile")
+        smartcut_words: list[dict] | None = None
+        if cut_profile:
+            # SmartCut X (user spec 30209217 section 3): speech-aware cuts
+            # need word timings, so transcribe before cutting.
+            from .transcribe import transcribe as _tr
+            from .smartcutx import analyze_and_plan, build_timeline
+            t_early = _tr(path, model_size=self.style.get("model", "small"),
+                          device=device)
+            smartcut_words = [{"start": w.start, "end": w.end, "word": w.word}
+                              for s in t_early.segments for w in s.words]
+            sc_plan = analyze_and_plan(path, smartcut_words, cut_profile)
+            timeline = build_timeline(path, sc_plan)
+            self.decide("smartcut_profile", cut_profile,
+                        "breath/micropause/filler/repetition-aware cuts; "
+                        "silence-only is the legacy path",
+                        {"removed_seconds": sc_plan["removed_seconds"],
+                         "gap_stats": sc_plan["gap_stats"],
+                         "output_duration": sc_plan["output_duration"]})
+            Path(output + ".smartcut.json").write_text(json.dumps(
+                {**sc_plan, "clips": [c.to_dict() for c in sc_plan["clips"]]},
+                indent=2, ensure_ascii=False))
+        else:
+            timeline = build_rough_cut(
+                path, info.duration, _silences(stats),
+                min_silence=self.style.get("cut_silence", 0.8))
         timeline_path = output + ".timeline.json"
         timeline.save(timeline_path)
 
@@ -164,8 +187,10 @@ class Director:
         burn = None
         if self.style.get("transcribe") and stats["has_audio"]:
             from .transcribe import transcribe
-            t = transcribe(path, model_size=self.style.get("model", "small"),
-                           device=device)
+            t = (t_early if smartcut_words is not None
+                 else transcribe(path,
+                                 model_size=self.style.get("model", "small"),
+                                 device=device))
             profile = self.style.get("caption_profile")
             if self.style.get("burn_captions"):
                 burn = output + ".burn.ass"
@@ -239,6 +264,20 @@ class Director:
             encoder=self.style.get("encoder", "libx264"))
         if burn:
             self._burn_captions(output, burn)
+        if self.style.get("fusionx_overlay"):
+            # FusionX (audit 30209217): overlay fusion was implemented but
+            # never invoked by the auto flow; now a real Director stage.
+            from .fusionx import apply_overlay
+            ov = self.style["fusionx_overlay"]
+            fused = output.replace(".mp4", ".fused.mp4")
+            apply_overlay(output, ov["path"], fused,
+                          mode=ov.get("mode", "screen"),
+                          opacity=ov.get("opacity", 0.6))
+            Path(fused).replace(output)
+            self.decide("fusionx", f"{ov.get('mode', 'screen')} @ "
+                        f"{ov.get('opacity', 0.6)}",
+                        "light-leak/film-burn overlay fused into the render",
+                        {"overlay": ov["path"]})
         execution_report = executor.report()
 
         music = plan["music"]
@@ -327,10 +366,17 @@ class Director:
             "engines_not_invoked": [],
         }
         ops = manifest["operations"]
-        ops.append({"stage": "speech_cut", "engine": "roughcut+silence",
-                    "backend": "ffmpeg silencedetect (threshold-based)",
-                    "note": "silence-only; no breath/hesitation/filler "
-                            "detection yet (SmartCut X pending)"})
+        sc = self.style.get("smartcut_profile")
+        ops.append({"stage": "speech_cut",
+                    "engine": "SmartCut X" if sc else "roughcut+silence",
+                    "profile": sc or "legacy silence-only",
+                    "backend": "numpy waveform analysis + word timestamps"
+                               if sc else
+                               "ffmpeg silencedetect (threshold-based)",
+                    "note": "breath/micropause/filler/repetition aware"
+                            if sc else
+                            "silence-only; no breath/hesitation/filler "
+                            "detection (legacy path)"})
         if self.style.get("transcribe") and plan["stats"].get("has_audio"):
             ops.append({"stage": "transcription", "engine": "faster-whisper",
                         "model": self.style.get("model", "small"),
