@@ -168,11 +168,24 @@ class Director:
                            device=device)
             profile = self.style.get("caption_profile")
             if self.style.get("burn_captions"):
-                burn = output + (".burn.ass" if profile else ".burn.srt")
+                burn = output + ".burn.ass"
             cues = write_captions(
-                t, timeline, srt_path=output + ".srt", burn_srt_path=burn,
-                burn_profile=profile,
+                t, timeline, srt_path=output + ".srt",
                 play_res=(probe(path).width, probe(path).height))
+            if burn:
+                # TypeX production captions (user P0 30168649): real paired
+                # fonts, resolution-aware sizing, word-by-word timing.
+                from .captions import (LEGACY_PROFILE_MAP, to_ass_typex,
+                                       pick_keywords)
+                preset = self.style.get("typex_preset")
+                category = (LEGACY_PROFILE_MAP.get(profile, profile)
+                            or "educational")
+                full_text = " ".join(s.text for s in t.segments)
+                Path(burn).write_text(to_ass_typex(
+                    cues,
+                    play_res=(probe(path).width, probe(path).height),
+                    preset=preset, category=category,
+                    keywords=pick_keywords(full_text)))
             from .captions import validate_captions
             problems = validate_captions(cues)
             self.decide("captions_quality", "clean" if not problems else problems,
@@ -202,11 +215,18 @@ class Director:
                             Path(output + ".burn.srt").unlink(missing_ok=True)
                         elif (strategy["placement"] == "top"
                               and burn.endswith(".ass")):
-                            from .captions import to_ass
-                            Path(burn).write_text(to_ass(
-                                cues, profile=profile,
+                            from .captions import (LEGACY_PROFILE_MAP,
+                                                   to_ass_typex,
+                                                   pick_keywords)
+                            full_text = " ".join(s.text for s in t.segments)
+                            Path(burn).write_text(to_ass_typex(
+                                cues,
                                 play_res=(probe(path).width,
                                           probe(path).height),
+                                preset=self.style.get("typex_preset"),
+                                category=LEGACY_PROFILE_MAP.get(
+                                    profile, profile) or "educational",
+                                keywords=pick_keywords(full_text),
                                 placement="top"))
                     except Exception as exc:     # OCR must never kill a render
                         self.decide("subtitle_awareness", "unavailable",
@@ -227,10 +247,23 @@ class Director:
             music_out = self._mix_music(output, music, timeline, stats)
 
         # Quality Inspector (Phase 4B #6): measure the RENDERED video
-        from .inspector import inspect
+        from .inspector import inspect, caption_gate
         final_video = music_out or output
         quality = inspect(final_video, source=path,
                           execution_report=execution_report)
+        # Caption Quality Gate (user P0 30168649): the burned ASS itself
+        # must pass - size, safe area, real font, Arabic coverage, timing.
+        if burn and Path(burn).exists():
+            gate = caption_gate(
+                burn, cues=cues,
+                play_res=(probe(path).width, probe(path).height))
+            for p in gate:
+                quality["problems"].append(p)
+            quality["problem_count"] = len(quality["problems"])
+            quality["verdict"] = ("clean" if not quality["problems"]
+                                  else "problems found")
+            self.decide("caption_gate", "clean" if not gate else gate,
+                        "TypeX caption quality gate on burned ASS", {})
         # When Subtitle Awareness PRESERVED embedded subtitles, the lower
         # band text is intentional - not an obstruction we caused.
         subs_path = Path(output + ".subtitles.json")
@@ -336,10 +369,22 @@ class Director:
         srt_escaped = srt.replace("\\\\", "\\\\\\\\").replace(":", "\\\\:")
         tmp = video.replace(".mp4", ".capped.mp4")
         proc = subprocess.run([
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "info",
             "-i", video, "-vf", f"subtitles='{srt_escaped}'",
             "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
             "-c:a", "copy", tmp], capture_output=True, text=True)
+        # Fail loud on silent font fallback (user rule): parse the libass
+        # fontselect lines and verify every font the style named resolved.
+        if srt.endswith(".ass"):
+            import re as _re
+            from .typex import verify_fontselect
+            m = _re.search(r"^Style: \w+,([^,]+),", Path(srt).read_text(),
+                           _re.M)
+            expected = [m.group(1).strip()] if m else []
+            lat = _re.findall(r"\{\\fn([^}]+)\}", Path(srt).read_text())
+            expected += sorted(set(lat))
+            Path(srt + ".fontselect.log").write_text(proc.stderr)
+            verify_fontselect(proc.stderr, expected)
         if proc.returncode == 0:
             Path(tmp).replace(video)
 

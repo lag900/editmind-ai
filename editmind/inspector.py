@@ -193,3 +193,86 @@ def inspect(video: str, source: str | None = None,
             "notes": notes, "problem_count": len(problems),
             "by_check": counts, "problems": problems,
             "verdict": "clean" if not problems else "problems found"}
+
+
+# ---------------------------------------------------------------------------
+# Caption Quality Gate (user P0, Telegram 30168649): reject captions that
+# are unreadably small, too close to edges, in the wrong font, overlapping,
+# breaking Arabic glyphs, or mis-timed. "Tests pass" is never evidence of
+# design quality - these checks measure the artifact itself.
+
+def caption_gate(ass_path: str, cues: list[dict] | None = None,
+                 play_res: tuple[int, int] = (1920, 1080)) -> list[dict]:
+    """Reject-level checks on the exact ASS that will be burned."""
+    import re
+    from pathlib import Path
+    problems: list[dict] = []
+    text = Path(ass_path).read_text()
+    w, h = play_res
+
+    m = re.search(r"^Style: \w+,([^,]+),([0-9.]+),", text, re.M)
+    if not m:
+        return [{"check": "caption_style", "detail": "no Style line found"}]
+    fontname, fontsize = m.group(1).strip(), float(m.group(2))
+
+    # wrong font / silent fallback: DejaVu is never an approved caption font
+    if "dejavu" in fontname.lower():
+        problems.append({"check": "caption_font",
+                         "detail": f"fallback font in use: {fontname}"})
+    # unreadably small: user floor is 48px at 1080p (~4.4% of height)
+    min_px = 0.044 * h
+    if fontsize < min_px:
+        problems.append({"check": "caption_size",
+                         "detail": f"{fontsize:.0f}px below readable floor "
+                                   f"{min_px:.0f}px at {h}p"})
+    # too close to the edge: bottom safe area 6-10% of frame height
+    mv = re.search(r"^Style: .*?,(\d+),(\d+),(\d+),\d+\s*$", text, re.M)
+    if mv:
+        margin_v = int(mv.group(3))
+        if margin_v < 0.06 * h:
+            problems.append({"check": "caption_safe_area",
+                             "detail": f"MarginV {margin_v}px under 6% of "
+                                       f"height ({int(0.06*h)}px)"})
+
+    # broken Arabic: every Arabic char in the cues must exist in the
+    # resolved font's cmap (fontTools truth, not hope)
+    if cues:
+        arabic_chars = {ch for c in cues for ch in c.get("text", "")
+                        if "\u0600" <= ch <= "\u06ff"}
+        if arabic_chars:
+            try:
+                from .typex import FontLibrary, FONTS_ROOT
+                from fontTools.ttLib import TTFont
+                entry = FontLibrary().resolve(fontname)
+                if entry is None:
+                    problems.append({"check": "caption_arabic_glyphs",
+                                     "detail": f"font {fontname!r} not in "
+                                               "TypeX registry"})
+                else:
+                    tt = TTFont(str(FONTS_ROOT / entry["file"]))
+                    cmap = tt.getBestCmap()
+                    missing = sorted(ch for ch in arabic_chars
+                                     if ord(ch) not in cmap)
+                    if missing:
+                        problems.append({
+                            "check": "caption_arabic_glyphs",
+                            "detail": f"{fontname} lacks {len(missing)} "
+                                      f"Arabic chars: {''.join(missing)}"})
+            except Exception as exc:
+                problems.append({"check": "caption_arabic_glyphs",
+                                 "detail": f"cmap check failed: {exc}"})
+
+        # overlap and reading-speed timing
+        from .captions import validate_captions
+        for p in validate_captions(cues):
+            problems.append({"check": "caption_timing", "detail": p})
+
+    # fontselect proof: the burn log must not show a fallback
+    log_path = Path(ass_path + ".fontselect.log")
+    if log_path.exists():
+        log = log_path.read_text()
+        if "DejaVu" in log:
+            problems.append({"check": "caption_fontselect",
+                             "detail": "libass fontselect log shows DejaVu "
+                                       "resolution (silent fallback)"})
+    return problems

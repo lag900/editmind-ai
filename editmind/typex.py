@@ -34,6 +34,12 @@ OPTICAL_SIZE = {
     "keyword": 0.036, "callout": 0.030,
 }
 REF_HEIGHT = 1080  # preset "size" values are authored at this height
+FONTS_ROOT = FONTS_DIR  # registry "file" paths are relative to this
+
+# Fonts proven broken through the real libass burn path (user rule: keep
+# quarantined until actual rendering succeeds). Changa renders tofu via
+# libass (PIL renders the same file fine) - measured 2026-11-28.
+QUARANTINED_FONTS: set[str] = {"Changa"}
 
 
 def optical_size(purpose: str, play_res: tuple[int, int],
@@ -256,7 +262,9 @@ def select_preset(category: str, *, orientation: str = "16:9",
                   purpose: str = "subtitles") -> dict | None:
     """Item 3: deterministic selection - same context always yields the
     same preset (no random font switching, consistent identity)."""
-    cands = [p for p in PRESETS if p["category"] == category]
+    cands = [p for p in PRESETS if p["category"] == category
+             and p["arabic_font"] not in QUARANTINED_FONTS
+             and p["english_font"] not in QUARANTINED_FONTS]
     if not cands:
         return None
     if orientation == "9:16":

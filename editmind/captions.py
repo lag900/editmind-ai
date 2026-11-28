@@ -71,23 +71,30 @@ def _chunk_words(words: list[dict]) -> list[dict]:
     line would exceed MAX_CUE_CHARS, the cue would run past
     MAX_CUE_SECONDS, or the speaker paused. Whisper segments are far too
     long to burn as-is (measured: one 84-char segment wrapped into a
-    four-line wall on screen)."""
+    four-line wall on screen). Each cue keeps its per-word timings under
+    "words" for word-by-word animation."""
     cues: list[dict] = []
     cur: list[dict] = []
+
+    def _flush() -> None:
+        if cur:
+            cues.append({"start": cur[0]["start"],
+                         "end": cur[-1]["end"] + 0.15,
+                         "text": " ".join(x["word"].strip() for x in cur),
+                         "words": [{"start": x["start"], "end": x["end"],
+                                    "word": x["word"].strip()}
+                                   for x in cur]})
+
     for w in words:
         text_len = sum(len(x["word"]) for x in cur) + max(len(cur) - 1, 0)
         would = text_len + (1 if cur else 0) + len(w["word"])
         if cur and (would > MAX_CUE_CHARS
                     or w["end"] - cur[0]["start"] > MAX_CUE_SECONDS
                     or w["start"] - cur[-1]["end"] > MAX_PAUSE_JOIN):
-            cues.append({"start": cur[0]["start"],
-                         "end": cur[-1]["end"] + 0.15,
-                         "text": " ".join(x["word"].strip() for x in cur)})
+            _flush()
             cur = []
         cur.append(w)
-    if cur:
-        cues.append({"start": cur[0]["start"], "end": cur[-1]["end"] + 0.15,
-                     "text": " ".join(x["word"].strip() for x in cur)})
+    _flush()
     return cues
 
 
@@ -329,3 +336,230 @@ def write_captions(
             else:
                 f.write(to_srt(cues, for_burn=True))
     return cues
+
+
+# ---------------------------------------------------------------------------
+# TypeX production renderer (user P0, Telegram 30168649): the old DejaVu
+# STYLE_PROFILES path produced 38px captions he rejected as unreadable.
+# This path is TypeX-only: paired Arabic+Latin fonts from the downloaded
+# library, resolution-aware scaling, pixel-measured adaptive sizing, max two
+# lines, bottom safe area 6-10% of height, word-by-word karaoke timing from
+# real word timestamps, keyword highlighting for Latin technical terms, and
+# fail-loud font resolution (never silent DejaVu fallback).
+
+from . import typex as _tx
+
+# Legacy profile name -> TypeX category, so old style configs still render,
+# just through the professional path.
+LEGACY_PROFILE_MAP = {
+    "educational_tech": "educational",
+    "premium_minimal": "minimal",
+    "dynamic_youtube": "premium_youtube",
+    "cinematic": "cinematic",
+    "vertical_shorts": "viral_shorts",
+}
+
+_LATIN_TOKEN = None  # lazily compiled below
+
+
+def _latin_runs(text: str) -> list[tuple[str, bool]]:
+    """Split text into (chunk, is_latin) runs, preserving order/spaces."""
+    import re
+    global _LATIN_TOKEN
+    if _LATIN_TOKEN is None:
+        _LATIN_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_+()#./-]*")
+    parts: list[tuple[str, bool]] = []
+    pos = 0
+    for m in _LATIN_TOKEN.finditer(text):
+        if m.start() > pos:
+            parts.append((text[pos:m.start()], False))
+        parts.append((m.group(0), True))
+        pos = m.end()
+    if pos < len(text):
+        parts.append((text[pos:], False))
+    return parts
+
+
+def _pil_measure(text: str, font_file: str, size: int) -> int:
+    """Pixel width of one shaped line via PIL+raqm (real glyph bboxes)."""
+    from PIL import ImageFont
+    f = ImageFont.truetype(font_file, size)
+    try:
+        f.getbbox("test", features=["-latn"])  # probe raqm availability
+    except Exception:
+        pass
+    l, t, r, b = f.getbbox(text, direction="rtl" if _has_arabic(text) else "ltr")
+    return r - l
+
+
+def _measure_mixed(text: str, ar_file: str, lat_file: str, size: int) -> int:
+    """Width of a mixed line: Arabic runs measured with the Arabic face,
+    Latin runs with the Latin face (libass shapes them separately too)."""
+    total = 0
+    for chunk, is_lat in _latin_runs(text):
+        if not chunk.strip():
+            total += _pil_measure(chunk or " ", ar_file, size)
+        else:
+            total += _pil_measure(chunk, lat_file if is_lat else ar_file, size)
+    return total
+
+
+def _wrap_pixels(words: list[str], ar_file: str, lat_file: str, size: int,
+                 max_width: int) -> list[str] | None:
+    """Greedy pixel-measured wrap into at most two lines. None if 2 lines
+    cannot hold the text at this size."""
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        cand = f"{cur} {w}".strip()
+        if cur and _measure_mixed(cand, ar_file, lat_file, size) > max_width:
+            lines.append(cur)
+            cur = w
+            if len(lines) == 2:
+                return None
+        else:
+            cur = cand
+    if cur:
+        lines.append(cur)
+    if len(lines) > 2:
+        return None
+    return lines
+
+
+def fit_font_size(words: list[str], ar_file: str, lat_file: str,
+                  start_size: int, max_width: int,
+                  min_size: int) -> tuple[int, list[str]]:
+    """Adaptive sizing: walk down from start_size until the cue fits two
+    lines inside the safe width; never below the optical floor."""
+    size = start_size
+    while size > min_size:
+        lines = _wrap_pixels(words, ar_file, lat_file, size, max_width)
+        if lines is not None:
+            return size, lines
+        size -= 2
+    lines = _wrap_pixels(words, ar_file, lat_file, min_size, max_width)
+    if lines is None:  # even the floor overflows: two longest-measure lines
+        lines = _wrap_pixels(words, ar_file, lat_file, min_size,
+                             max_width * 2) or [" ".join(words)]
+    return min_size, lines
+
+
+def _kf_words(cue: dict) -> str | None:
+    """Word-by-word karaoke body from REAL word timings: each word gets a
+    \\kf tag (centiseconds from cue start); libass sweeps Secondary->Primary
+    as speech lands. Returns None when the cue has no word timings."""
+    words = cue.get("words")
+    if not words:
+        return None
+    base = cue["start"]
+    parts = []
+    for w in words:
+        k = max(1, int(round((w["end"] - base) * 100)))
+        parts.append(f"{{\\kf{k}}}{w['word']}")
+    return " ".join(parts)
+
+
+def to_ass_typex(cues: list[dict], play_res: tuple[int, int],
+                 preset: dict | str | None = None,
+                 category: str = "educational",
+                 keywords: list[str] | None = None,
+                 animate_words: bool = True,
+                 placement: str | None = None) -> str:
+    """Production ASS via TypeX. `preset` may be a preset dict, a preset
+    name, or None (deterministic select by category). Quarantined fonts
+    (e.g. Changa, broken through libass) raise instead of falling back."""
+    lib = _tx.FontLibrary()
+    if preset is None:
+        preset = _tx.select_preset(category, orientation=(
+            "9:16" if play_res[0] < play_res[1] else "16:9"))
+    elif isinstance(preset, str):
+        preset = next((p for p in _tx.PRESETS if p["name"] == preset), None)
+    if preset is None:
+        raise _tx.FontFallbackError(f"no TypeX preset for {category!r}")
+    for role in ("arabic_font", "english_font"):
+        if preset[role] in _tx.QUARANTINED_FONTS:
+            raise _tx.FontFallbackError(
+                f"preset {preset['name']!r} uses quarantined font "
+                f"{preset[role]!r} (broken through libass); pick another")
+        _tx.assert_font_resolves(preset[role])  # loud, never silent
+    ar_entry = lib.resolve(preset["arabic_font"], preset["weight"])
+    lat_entry = lib.resolve(preset["english_font"], preset["weight"])
+    if not ar_entry or not lat_entry:
+        raise _tx.FontFallbackError(
+            f"registry has no file for {preset['arabic_font']!r} or "
+            f"{preset['english_font']!r}")
+    ar_file = str(_tx.FONTS_ROOT / ar_entry["file"])
+    lat_file = str(_tx.FONTS_ROOT / lat_entry["file"])
+
+    import math
+    w, h = play_res
+    margin_v = max(math.ceil(h * 0.06), min(int(h * 0.10),
+                                            int(h * preset["safe_area"])))
+    max_width = int(w * 0.90)
+    floor = _tx.optical_size("subtitles", play_res)
+    start_size = max(floor, int(round(preset["size"] * h / _tx.REF_HEIGHT)),
+                     math.ceil(h * 0.044))  # user floor: 48px at 1080p
+
+    style = _tx.preset_to_ass_style(preset, play_res, min_size=floor)
+    # karaoke needs a meaningful SecondaryColour: dim version of primary
+    prim = preset["color"]
+    sec = "&H00808080" if animate_words else "&H000000FF"
+    parts = style.split(",")
+    parts[3 + 1] = sec  # SecondaryColour field
+    parts[2] = str(start_size)  # user floor beats the preset's authored size
+    style = ",".join(parts)
+    # enforce the user's safe-area floor on the style's MarginV
+    parts = style.split(",")
+    parts[-2] = str(margin_v)
+    if placement == "top":
+        parts[-5] = "8"  # Alignment: top centre (order: ...,Alignment,MarginL,MarginR,MarginV,Encoding)
+    style = ",".join(parts)
+
+    kw = set(keywords or [])
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+{style}
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    events = []
+    hi = preset["highlight"]
+    lat = preset["english_font"]
+    for c in cues:
+        words = c["text"].split()
+        fit_size, lines = fit_font_size(words, ar_file, lat_file, start_size,
+                                        max_width, floor)
+        shrink = f"{{\\fs{fit_size}}}" if fit_size < start_size else ""
+        body_lines = []
+        for line in lines:
+            out = []
+            for chunk, is_lat in _latin_runs(line):
+                if not is_lat:
+                    out.append(chunk)
+                    continue
+                bare = chunk.strip(".,!?:;()[]{}\"'")
+                piece = "{\\fn" + lat + "}" + chunk + "{\\fn}"
+                if bare in kw:
+                    piece = ("{\\1c" + hi + "&}" + piece
+                             + "{\\1c" + prim + "&}")
+                out.append(piece)
+            body_lines.append("".join(out))
+        body = "\\N".join(body_lines)
+        body = wrap_for_burn(body.replace("\\N", "\n")).replace("\n", "\\N")
+        kf = _kf_words(c) if animate_words else None
+        if kf:  # karaoke uses the unwrapped single line to keep timing honest
+            kf = wrap_for_burn(kf)
+            events.append(f"Dialogue: 0,{_fmt_ass(c['start'])},"
+                          f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{kf}")
+        else:
+            events.append(f"Dialogue: 0,{_fmt_ass(c['start'])},"
+                          f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{body}")
+    return header + "\n".join(events) + "\n"
