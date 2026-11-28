@@ -418,6 +418,9 @@ class HybridEngine:
         stats = analyze_frame(frame, prev_frame, key_rgb)
         algo = force or select_algorithm(stats)
 
+        # automatic green-screen boundary -> auto garbage matte (spec item 2/3)
+        region, bbox = detect_chroma_region(frame, key_rgb)
+
         alpha_trad = key_traditional(frame, key_rgb)
         alpha_trad = hair_edge_recovery(alpha_trad, frame, key_rgb)
 
@@ -452,9 +455,32 @@ class HybridEngine:
         else:
             alpha, fg = alpha_trad, frame
 
+        # garbage-matte gate: if the AI/hybrid matte fails measurably and the
+        # traditional key does not, fall back to traditional (spec items 1+15)
+        flags = matte_quality_flags(alpha)
+        if algo != "traditional" and flags and not matte_quality_flags(alpha_trad):
+            stats_note = f"GARBAGE_MATTE_FALLBACK: {flags} -> traditional"
+            alpha, fg, algo = alpha_trad, frame, "traditional"
+            flags = []
+        else:
+            stats_note = None
+
+        if region.any():
+            alpha = auto_garbage_matte(alpha, region)
+
         alpha = refine_matte(alpha)
         alpha = temporal_smooth(alpha, prev_alpha, frame, prev_frame)
-        fg = despill(fg, alpha)
+        motion_map = (np.abs(frame - prev_frame).mean(axis=2)
+                      if prev_frame is not None else None)
+        alpha = temporal_edge_stability(alpha, prev_alpha, motion_map)
+        alpha = remove_edge_halo(alpha)
+        fg = decontaminate_edges(fg, alpha, key_rgb)
+        fg = adaptive_despill(fg, alpha)
+        self.last_quality = {
+            "flags": flags, "note": stats_note,
+            "clipped_highlight_fraction": clipped_highlight_fraction(fg, alpha),
+            "chroma_bbox": bbox,
+        }
         return alpha, fg, stats, algo
 
     def process_video(self, src: str, background: str | None, out_prefix: str,
@@ -514,9 +540,10 @@ class HybridEngine:
             alpha_wr.write(np.repeat(alpha[..., None], 3, axis=2))
             if comp_wr is not None:
                 bg = bg_frame
-                fg2 = color_match(fg, bg, alpha)
+                fg2 = selective_color_match(fg, bg, alpha)
+                fg2 = environmental_tint(fg2, bg, alpha)
                 if light_wrap_on:
-                    fg2 = light_wrap(fg2, bg, alpha)
+                    fg2 = adaptive_light_wrap(fg2, bg, alpha)
                 bg2 = contact_shadow(bg, alpha) if shadow_on else bg
                 comp_wr.write(composite(fg2, bg2, alpha))
                 side_wr.write(np.concatenate(
@@ -536,4 +563,199 @@ class HybridEngine:
             rep.notes.append("no background supplied: composite skipped")
         if rep.plate != "temporal_median":
             rep.notes.append("plate: estimated uniform key colour (PLATE_ESTIMATED)")
+        q = getattr(self, "last_quality", None)
+        if q:
+            if q.get("clipped_highlight_fraction", 0) > 0.01:
+                rep.notes.append(
+                    f"SOURCE_LIMIT: {q['clipped_highlight_fraction']:.1%} of foreground "
+                    "pixels have clipped highlights (unrecoverable in the source; "
+                    "left as-is, no invented detail)")
+            if q.get("note"):
+                rep.notes.append(q["note"])
+            if q.get("flags"):
+                rep.notes.append(f"matte quality flags: {q['flags']}")
         return rep
+
+
+# ---------------------------------------------------------------------------
+# refinement pass (steering 29601801): quality gates, auto garbage matte,
+# edge decontamination, selective corrections. Every correction is local and
+# gated; no blind global colour operations.
+
+def detect_chroma_region(frame: np.ndarray, key_rgb,
+                         min_frac: float = 0.05) -> tuple[np.ndarray, tuple | None]:
+    """Largest connected chroma region: mask + (y0,y1,x0,x1) bbox.
+
+    Automatic green-screen boundary detection. The normal workflow needs no
+    manual region selection; a manual garbage matte stays possible via the
+    engine's `region` override but is a fallback, never required.
+    """
+    key = np.asarray(key_rgb, dtype=np.float32)
+    dist = np.sqrt(((frame - key) ** 2).sum(axis=2))
+    mask = dist < 0.30
+    if mask.mean() < min_frac:
+        return mask, None
+    # close gaps where the subject occludes the screen so the region is one;
+    # pad first so screens touching the frame edge are not eaten by closing
+    pad = 10
+    mask = np.pad(mask, pad, mode="edge")
+    mask = ndimage.binary_closing(mask, iterations=8)
+    mask = mask[pad:-pad, pad:-pad]
+    mask = ndimage.binary_fill_holes(mask)
+    labels, n = ndimage.label(mask)
+    if n == 0:
+        return mask, None
+    sizes = ndimage.sum(mask, labels, range(1, n + 1))
+    biggest = int(np.argmax(sizes)) + 1
+    region = labels == biggest
+    ys, xs = np.where(region)
+    bbox = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1)
+    # screens are rectangular: the bbox rect is the working region, so the
+    # subject (occluding the screen) stays keyable inside it while stands
+    # and equipment outside are excluded by the garbage matte
+    rect = np.zeros_like(region)
+    rect[bbox[0]:bbox[1], bbox[2]:bbox[3]] = True
+    return rect, bbox
+
+
+def auto_garbage_matte(alpha: np.ndarray, region: np.ndarray,
+                       dilate_px: int = 12) -> np.ndarray:
+    """Zero alpha outside the (dilated) chroma region: backdrop stands, rigs
+    and studio equipment outside the screen can never be foreground."""
+    keep = ndimage.binary_dilation(region, iterations=dilate_px)
+    return np.where(keep, alpha, 0.0).astype(np.float32)
+
+
+def matte_quality_flags(alpha: np.ndarray) -> list[str]:
+    """Automatic garbage-matte detection: measurable failure signals."""
+    flags = []
+    fg = float((alpha > 0.5).mean())
+    if fg < 0.005:
+        flags.append("EMPTY_MATTE")
+    if fg > 0.92:
+        flags.append("FULLFRAME_MATTE")
+    labels, n = ndimage.label(alpha > 0.5)
+    if n > 40:
+        sizes = ndimage.sum(alpha > 0.5, labels, range(1, n + 1))
+        if (sizes < 20).mean() > 0.7:
+            flags.append("FRAGMENTED_MATTE")
+    soft = float(((alpha > 0.05) & (alpha < 0.95)).mean())
+    if soft > 0.6:
+        flags.append("NO_SOLID_CORE")
+    return flags
+
+
+def skin_mask(frame: np.ndarray) -> np.ndarray:
+    """Rule-based skin detection (YCbCr-ish bounds). Protects skin from
+    colour operations that would shift tones."""
+    r, g, b = frame[..., 0], frame[..., 1], frame[..., 2]
+    mx = np.maximum(np.maximum(r, g), b)
+    mn = np.minimum(np.minimum(r, g), b)
+    return ((r > 0.25) & (r > g) & (g > b) & ((mx - mn) > 0.04)
+            & (np.abs(r - g) > 0.03))
+
+
+def decontaminate_edges(frame: np.ndarray, alpha: np.ndarray,
+                        key_rgb) -> np.ndarray:
+    """Edge colour decontamination: remove the key-colour contribution from
+    semi-transparent edge pixels: c = (c - (1-a)*key) / a, in the band only."""
+    key = np.asarray(key_rgb, dtype=np.float32)
+    band = ((alpha > 0.05) & (alpha < 0.95))[..., None]
+    a = np.clip(alpha, 0.08, 1.0)[..., None]
+    decon = np.clip((frame - (1 - a) * key) / a, 0, 1)
+    return np.where(band, decon, frame)
+
+
+def adaptive_despill(frame: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """Spill suppression scaled by the measured local spill amount instead
+    of one global clamp. Skin tones are protected."""
+    r, g, b = frame[..., 0], frame[..., 1], frame[..., 2]
+    spill = np.clip(g - np.maximum(r, b), 0, 1)
+    skin = skin_mask(frame)
+    strength = np.where(skin, 0.4, 1.0) * (alpha > 0.02)
+    new_g = g - spill * strength
+    out = frame.copy()
+    out[..., 1] = new_g
+    return out
+
+
+def remove_edge_halo(alpha: np.ndarray) -> np.ndarray:
+    """Contract the soft edge slightly to cut the dark/fringe halo ring."""
+    band = (alpha > 0.05) & (alpha < 0.95)
+    contracted = ndimage.grey_erosion(alpha, size=(3, 3))
+    out = np.where(band, np.minimum(alpha, contracted + 0.04), alpha)
+    return np.clip(out, 0, 1).astype(np.float32)
+
+
+def selective_color_match(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray,
+                          band_px: int = 8, max_gain: float = 0.15) -> np.ndarray:
+    """Fg/bg colour matching with protection: mid-tones only, skin and
+    highlights excluded, per-channel gain clamped to +/-max_gain. A clipped
+    (blown-out) pixel is left alone and reported by the caller."""
+    edge = ndimage.grey_dilation(alpha, size=(band_px * 2 + 1,) * 2) - \
+           ndimage.grey_erosion(alpha, size=(band_px * 2 + 1,) * 2)
+    lum = fg.mean(axis=2)
+    midtone = (lum > 0.15) & (lum < 0.85)
+    mask = (edge > 0.1) & (alpha > 0.2) & midtone & ~skin_mask(fg)
+    if mask.sum() < 50:
+        return fg
+    out = fg.copy()
+    for c in range(3):
+        fmv = fg[..., c][mask].mean()
+        bmv = bg[..., c][mask].mean()
+        if fmv > 1e-4:
+            gain = float(np.clip(bmv / fmv - 1.0, -max_gain, max_gain))
+            sel = mask & (fg[..., c] + gain * fg[..., c] <= 1.0)
+            out[..., c] = np.where(sel, fg[..., c] * (1 + gain), out[..., c])
+    return out
+
+
+def clipped_highlight_fraction(fg: np.ndarray, alpha: np.ndarray) -> float:
+    """Fraction of foreground pixels with clipped highlights. The caller
+    reports this as a source limit instead of inventing detail."""
+    fg_px = alpha > 0.5
+    if fg_px.sum() < 10:
+        return 0.0
+    clipped = (fg > 0.97).all(axis=2) & fg_px
+    return float(clipped.sum() / fg_px.sum())
+
+
+def adaptive_light_wrap(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray,
+                        width: int = 12, max_strength: float = 0.30) -> np.ndarray:
+    """Light wrap whose strength follows local background luminance at the
+    edge (bright bg wraps more), skin excluded."""
+    bg_lum = bg.mean(axis=2)
+    bg_blur = np.stack([ndimage.gaussian_filter(bg[..., c], width) for c in range(3)], axis=2)
+    lum_blur = ndimage.gaussian_filter(bg_lum, width)
+    # band INSIDE the foreground edge: wrap bleeds into the subject's rim
+    band = np.clip(alpha - ndimage.grey_erosion(alpha, size=(width * 2 + 1,) * 2), 0, 1)
+    strength = band * alpha * np.clip(lum_blur, 0, 1) * max_strength
+    strength = np.where(skin_mask(fg), strength * 0.3, strength)
+    s = strength[..., None]
+    return np.clip(fg * (1 - s) + bg_blur * s, 0, 1)
+
+
+def environmental_tint(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray,
+                       strength: float = 0.06) -> np.ndarray:
+    """Very mild environmental lighting integration: tint the outer edge
+    band toward the background's average colour. Edge band only, skin-safe."""
+    edge = np.clip(ndimage.grey_dilation(alpha, size=(9, 9)) - alpha, 0, 1)
+    bg_mean = bg.reshape(-1, 3).mean(axis=0)
+    s = (edge * alpha * strength)[..., None]
+    s = np.where(skin_mask(fg)[..., None], s * 0.5, s)
+    return np.clip(fg * (1 - s) + bg_mean * s, 0, 1)
+
+
+def temporal_edge_stability(alpha: np.ndarray, prev_alpha: np.ndarray | None,
+                            motion_map: np.ndarray | None) -> np.ndarray:
+    """Stabilise the edge band over time without lagging moving edges:
+    blend only where the local motion is small and only in the soft band."""
+    if prev_alpha is None:
+        return alpha
+    band = ((alpha > 0.05) & (alpha < 0.95)) | ((prev_alpha > 0.05) & (prev_alpha < 0.95))
+    if motion_map is None:
+        gate = np.ones_like(alpha)
+    else:
+        gate = np.clip(1.0 - motion_map * 6.0, 0.0, 1.0)
+    w = 0.4 * band * gate
+    return (alpha * (1 - w) + prev_alpha * w).astype(np.float32)

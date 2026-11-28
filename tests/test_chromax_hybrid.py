@@ -173,3 +173,125 @@ def test_temporal_plate_rejected_when_subject_static(tmp_path):
                     "-pix_fmt", "rgb24", "-s", "60x40", "-r", "10",
                     "-i", str(raw), "-pix_fmt", "yuv420p", str(clip)], check=True)
     assert estimate_plate_from_video(str(clip), 0, 2.0, samples=8) is None
+
+
+# --- refinement pass (steering 29601801) ---
+from editmind.chromax_hybrid import (
+    adaptive_despill, adaptive_light_wrap, auto_garbage_matte,
+    clipped_highlight_fraction, decontaminate_edges, detect_chroma_region,
+    environmental_tint, matte_quality_flags, remove_edge_halo,
+    selective_color_match, skin_mask, temporal_edge_stability)
+
+
+def frame_with_rig():
+    """Green screen region + non-green 'studio rig' area on the right."""
+    img = np.zeros((60, 100, 3), np.float32)
+    img[:, :70, 1] = 1.0                      # green screen area
+    img[10:50, 30:55] = (0.7, 0.5, 0.4)       # person
+    img[:, 80:90] = (0.2, 0.2, 0.2)           # dark equipment strip
+    return img
+
+
+def test_chroma_region_detects_screen_bbox():
+    region, bbox = detect_chroma_region(frame_with_rig(), (0, 1, 0))
+    assert bbox is not None
+    y0, y1, x0, x1 = bbox
+    assert x1 <= 75                  # rig strip excluded
+    assert region[:, :70].all() or region[:, :70].mean() > 0.9
+
+
+def test_auto_garbage_matte_kills_equipment():
+    img = frame_with_rig()
+    alpha = np.ones((60, 100), np.float32)    # broken matte claims everything
+    region, _ = detect_chroma_region(img, (0, 1, 0))
+    out = auto_garbage_matte(alpha, region)
+    assert out[30, 85] == 0.0                  # equipment removed
+    assert out[30, 40] == 1.0                  # person kept
+
+
+def test_garbage_flags_catch_empty_and_full():
+    assert "EMPTY_MATTE" in matte_quality_flags(np.zeros((50, 50), np.float32))
+    assert "FULLFRAME_MATTE" in matte_quality_flags(np.ones((50, 50), np.float32))
+    ok = np.zeros((50, 50), np.float32); ok[10:30, 10:30] = 1
+    assert matte_quality_flags(ok) == []
+
+
+def test_decontaminate_removes_green_bleed():
+    key = (0, 1, 0)
+    img = np.zeros((4, 4, 3), np.float32)
+    img[:] = (0.5, 0.7, 0.4)                   # green-tinted edge pixel
+    a = np.full((4, 4), 0.5, np.float32)
+    out = decontaminate_edges(img, a, key)
+    assert out[0, 0, 1] < img[0, 0, 1]         # green reduced in band
+
+
+def test_adaptive_despill_protects_skin():
+    img = np.zeros((4, 4, 3), np.float32)
+    img[0, 0] = (0.7, 0.5, 0.4)                # skin
+    img[0, 1] = (0.4, 0.9, 0.3)                # green-spilled cloth
+    a = np.ones((4, 4), np.float32)
+    out = adaptive_despill(img, a)
+    assert out[0, 1, 1] < img[0, 1, 1]         # spill removed on cloth
+    skin_drop = img[0, 0, 1] - out[0, 0, 1]
+    cloth_drop = img[0, 1, 1] - out[0, 1, 1]
+    assert skin_drop < cloth_drop              # skin protected
+
+
+def test_selective_color_match_skips_highlights_and_skin():
+    fg = np.full((30, 30, 3), 0.98, np.float32)   # blown-out fg
+    bg = np.full((30, 30, 3), 0.3, np.float32)
+    a = np.ones((30, 30), np.float32)
+    out = selective_color_match(fg, bg, a)
+    assert np.allclose(out, fg)                # clipped highlights untouched
+
+
+def test_clipped_highlight_fraction_measured():
+    fg = np.full((10, 10, 3), 1.0, np.float32)
+    a = np.ones((10, 10), np.float32)
+    assert clipped_highlight_fraction(fg, a) == 1.0
+
+
+def test_halo_removal_contracts_soft_edge():
+    a = np.zeros((30, 30), np.float32)
+    a[10:20, 10:20] = 1.0
+    a[9:21, 9:21] = np.maximum(a[9:21, 9:21], 0.5)   # soft ring
+    out = remove_edge_halo(a)
+    edge_before = ((a > 0.05) & (a < 0.95)).sum()
+    edge_after = ((out > 0.05) & (out < 0.95)).sum()
+    assert edge_after <= edge_before
+
+
+def test_temporal_edge_stability_keeps_moving_edge():
+    a1 = np.full((20, 20), 0.0, np.float32); a1[:, 5:15] = 1.0; a1[:, 5] = 0.5
+    a2 = np.full((20, 20), 0.0, np.float32); a2[:, 5:15] = 1.0; a2[:, 5] = 0.45
+    motion = np.zeros((20, 20), np.float32)
+    out_still = temporal_edge_stability(a2, a1, motion)
+    # static + soft band: pulled toward previous edge value
+    assert abs(out_still[10, 5] - 0.47) < 0.05
+    motion_hi = np.ones((20, 20), np.float32)  # fast motion
+    out_fast = temporal_edge_stability(a2, a1, motion_hi)
+    assert np.allclose(out_fast, a2)           # moving: untouched
+
+
+def test_environmental_tint_edge_only():
+    fg = np.zeros((30, 30, 3), np.float32); fg[10:20, 10:20] = 0.5
+    bg = np.ones((30, 30, 3), np.float32)
+    a = np.zeros((30, 30), np.float32); a[10:20, 10:20] = 1
+    out = environmental_tint(fg, bg, a)
+    assert abs(out[15, 15, 0] - 0.5) < 1e-6    # interior untouched
+
+
+def test_skin_mask_finds_skin_not_green():
+    img = np.zeros((4, 4, 3), np.float32)
+    img[0, 0] = (0.7, 0.5, 0.4)
+    img[0, 1] = (0.0, 1.0, 0.0)
+    m = skin_mask(img)
+    assert m[0, 0] and not m[0, 1]
+
+
+def test_adaptive_light_wrap_bright_bg_wraps_more():
+    fg = np.zeros((40, 40, 3), np.float32); fg[10:30, 10:30] = 0.2
+    a = np.zeros((40, 40), np.float32); a[10:30, 10:30] = 1.0
+    dark = adaptive_light_wrap(fg, np.full((40, 40, 3), 0.1, np.float32), a, width=3)
+    bright = adaptive_light_wrap(fg, np.full((40, 40, 3), 0.9, np.float32), a, width=3)
+    assert bright[10, 15].mean() > dark[10, 15].mean()
