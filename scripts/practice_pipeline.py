@@ -12,6 +12,7 @@
 
 Usage: practice_pipeline.py TAG RAW_VIDEO
 """
+import dataclasses
 import json
 import os
 import subprocess
@@ -19,10 +20,11 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, "/home/sandbox/editmind-ai")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-NB = Path("/tmp/nb")
-REPO = Path("/home/sandbox/editmind-ai")
+NB = Path(os.environ.get("PRACTICE_DIR", "/tmp/nb"))
+NB.mkdir(parents=True, exist_ok=True)
+REPO = Path(__file__).resolve().parent.parent
 
 
 def wait_file(p: Path, timeout: int = 7200) -> bool:
@@ -44,17 +46,25 @@ def main() -> int:
                         "-c:a", "aac", "-b:a", "192k", str(norm)],
                        check=True)
 
+    draft = os.environ.get("PRACTICE_DRAFT") == "1"
     small = NB / f"{tag}_transcript_small.json"
     dref = NB / f"{tag}_drone_ref.json"
-    if not wait_file(dref):
-        print(f"FATAL: {dref} never arrived")
-        return 2
     corr = NB / f"{tag}_transcript_corrected.json"
     audit = NB / f"{tag}_transcript_audit.json"
-    if not corr.exists():
-        subprocess.run([sys.executable, str(REPO / "scripts/asr_hybrid.py"),
-                        str(small), str(dref), str(corr), str(audit)],
-                       check=True)
+    if draft and not dref.exists():
+        # fast draft: whisper-small words straight through, labeled draft
+        corr.write_text(small.read_text())
+        audit.write_text(json.dumps({"draft": True, "mode": "whisper-small",
+                                     "note": "no drone-v4 reference; captions are draft quality"},
+                                    ensure_ascii=False, indent=1))
+    else:
+        if not wait_file(dref):
+            print(f"FATAL: {dref} never arrived")
+            return 2
+        if not corr.exists():
+            subprocess.run([sys.executable, str(REPO / "scripts/asr_hybrid.py"),
+                            str(small), str(dref), str(corr), str(audit)],
+                           check=True)
 
     sc_path = NB / f"{tag}_sc.json"
     if not sc_path.exists():
@@ -62,7 +72,15 @@ def main() -> int:
         tr = json.loads(corr.read_text())
         words = [w for sg in tr["segments"] for w in sg.get("words", [])]
         plan = smartcutx.analyze_and_plan(str(norm), words, "professional")
-        sc_path.write_text(json.dumps(plan, ensure_ascii=False, indent=1))
+
+        def _ser(o):
+            if hasattr(o, "to_dict"):
+                return o.to_dict()
+            if dataclasses.is_dataclass(o):
+                return dataclasses.asdict(o)
+            raise TypeError(type(o).__name__)
+        sc_path.write_text(json.dumps(plan, ensure_ascii=False, indent=1,
+                                      default=_ser))
 
     from editmind import av_enhance
     from editmind.media import probe
@@ -86,7 +104,7 @@ def main() -> int:
         "CD_CARDS": str(NB / f"{tag}_cards"),
         "CD_ENHANCE_AUDIO": "1",
         "CD_REFRAME": "1",
-        "CD_TEXT_BEHIND_SEGMENTS": "auto",
+        "CD_TEXT_BEHIND_SEGMENTS": "" if draft else "auto",
         "CD_PREFILTER": prefilter,
     })
     r = subprocess.run([sys.executable, str(REPO / "scripts/creative_render.py")],

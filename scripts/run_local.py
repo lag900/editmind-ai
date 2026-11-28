@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Run EditMind AI on one clip. Heavy steps (ASR, matting) use the GPU when
+one is available, CPU otherwise. Prints the results folder at the end.
+
+Usage:
+    python3 scripts/run_local.py path/to/clip.mp4 [out_dir] [--draft]
+
+    --draft   skip the drone-v4 reference pass (faster, captions are
+              whisper-small draft quality)
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+
+
+def pick_device() -> str:
+    try:
+        import ctranslate2
+        if ctranslate2.get_cuda_device_count() > 0:
+            return "cuda"
+    except Exception:
+        pass
+    return "cpu"
+
+
+def main() -> int:
+    args = [a for a in sys.argv[1:] if a != "--draft"]
+    draft = "--draft" in sys.argv
+    if not args:
+        print(__doc__)
+        return 2
+    clip = Path(args[0]).expanduser().resolve()
+    if not clip.exists():
+        print(f"no such file: {clip}")
+        return 2
+    out = Path(args[1]).expanduser() if len(args) > 1 else Path("output") / clip.stem
+    if not out.is_absolute():
+        out = (Path.cwd() / out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+
+    device = pick_device()
+    print(f"[run_local] device: {device}")
+    print(f"[run_local] output: {out}")
+
+    wav = out / "audio.wav"
+    if not wav.exists():
+        print("[run_local] extracting audio")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip),
+                        "-ac", "1", "-ar", "16000", str(wav)], check=True)
+
+    small = out / "clip_transcript_small.json"
+    if not small.exists():
+        print("[run_local] whisper-small transcript (word timings)")
+        from editmind.transcribe import transcribe
+        tr = transcribe(str(wav), language="ar", device=device,
+                        compute_type="float16" if device == "cuda" else "int8")
+        small.write_text(json.dumps(tr.to_dict(), ensure_ascii=False, indent=1))
+
+    dref = out / "clip_drone_ref.json"
+    if not draft and not dref.exists():
+        print("[run_local] drone-v4 reference transcript "
+              "(AbdelrhmanX2/drone-transcripter-4)")
+        from transformers import pipeline
+        asr = pipeline("automatic-speech-recognition",
+                       model="AbdelrhmanX2/drone-transcripter-4",
+                       device=0 if device == "cuda" else -1)
+        text = asr(str(wav),
+                   generate_kwargs={"language": "ar", "task": "transcribe"})["text"]
+        dref.write_text(json.dumps(
+            {"text": text, "model": "AbdelrhmanX2/drone-transcripter-4 (transformers)"},
+            ensure_ascii=False))
+
+    env = dict(os.environ)
+    env["PRACTICE_DIR"] = str(out)
+    if draft:
+        env["PRACTICE_DRAFT"] = "1"
+    print("[run_local] editing pipeline (cuts, audio, lighting, reframe, "
+          "captions, render)")
+    r = subprocess.run([sys.executable,
+                        str(REPO / "scripts" / "practice_pipeline.py"),
+                        "clip", str(clip)], env=env)
+    if r.returncode != 0:
+        print(f"[run_local] FAILED — see {out}/clip_render.log")
+        return r.returncode
+
+    final = out / "clip_final.mp4"
+    print()
+    print("=" * 60)
+    print(f"DONE.  Result video:  {final}")
+    print(f"Manifest (proof):   {out}/clip_manifest.json")
+    print(f"Check frames:       {out}/clip_check_*.png")
+    print("All files:")
+    for p in sorted(out.glob("clip_*")):
+        print(f"  {p.stat().st_size / 1e6:8.1f} MB  {p.name}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

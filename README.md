@@ -10,6 +10,9 @@ here runs locally on Ubuntu; GPU-specific paths are explicitly labeled
 **GPU-unvalidated** until they are benchmarked on the target machine
 (HP Victus 16, RTX 4050 6 GB, 16 GB RAM).
 
+**Run it on your own machine:** [docs/RUN_ON_YOUR_MACHINE.md](docs/RUN_ON_YOUR_MACHINE.md)
+(Arabic + English, 4 copy-paste commands).
+
 ## Layout
 
 - `docs/` - architecture, hardware plan, roadmap
