@@ -18,6 +18,7 @@ Output: /tmp/cd_final.mp4 + /tmp/cd_manifest.json
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -101,7 +102,7 @@ AR_TO_LATIN = {
 
 
 def art_director_visuals(dec, seg, out_prefix, side, size,
-                        anchors=None):
+                        anchors=None, full_scene=False):
     """Phase 5B art direction: kinetic chips + flow diagrams instead of
     transcript cards. Returns ordered overlay states (pop/reveal states
     first, final hold state last), or [] when nothing confident can be
@@ -150,25 +151,41 @@ def art_director_visuals(dec, seg, out_prefix, side, size,
             ats = [ats[i] for i in order]
             states = []
             for k in range(len(toks)):
-                g = gfx.make_code_tokens(toks[:k + 1],
-                                         f"{out_prefix}_code{k}.png",
-                                         size=size, side=side, fresh=k)
+                if full_scene:
+                    g = gfx.make_code_editor_scene(
+                        toks[:k + 1], f"{out_prefix}_scene{k}.png",
+                        size=size, fresh=k)
+                else:
+                    g = gfx.make_code_tokens(toks[:k + 1],
+                                             f"{out_prefix}_code{k}.png",
+                                             size=size, side=side, fresh=k)
                 g["at"] = round(ats[k] + 0.15, 3)  # slight perceptual lag
                 states.append(g)
             for st in states:
-                st["key"] = ("code", tuple(toks))
+                # scene and card variants must never extend into each other
+                st["key"] = (("codescene" if full_scene else "code"),
+                             tuple(toks))
             return states
     term = effective[0]
     gloss = TERM_GLOSS_AR.get(term.lower(), "")
-    states = [gfx.make_term_chip(term, gloss,
-                                 f"{out_prefix}_pop{s}.png",
-                                 size=size, side=side, scale=s)
-              for s in (0.82, 0.94)]
-    states.append(gfx.make_term_chip(term, gloss,
-                                     f"{out_prefix}_final.png",
-                                     size=size, side=side))
+    if full_scene:
+        states = [gfx.make_term_scene(term, gloss,
+                                      f"{out_prefix}_scene{s}.png",
+                                      size=size, scale=s)
+                  for s in (0.90, 0.96)]
+        states.append(gfx.make_term_scene(term, gloss,
+                                          f"{out_prefix}_scenefinal.png",
+                                          size=size))
+    else:
+        states = [gfx.make_term_chip(term, gloss,
+                                     f"{out_prefix}_pop{s}.png",
+                                     size=size, side=side, scale=s)
+                  for s in (0.82, 0.94)]
+        states.append(gfx.make_term_chip(term, gloss,
+                                         f"{out_prefix}_final.png",
+                                         size=size, side=side))
     for st in states:
-        st["key"] = ("chip", term)
+        st["key"] = ("scene" if full_scene else "chip", term)
     return states
 
 
@@ -210,7 +227,19 @@ def main():
     def _abs(sp):
         return sp if Path(sp).is_absolute() else str(LIB / sp)
     recent = soundx.recent_ids()
+    # A2 music bed (Phase 7): one calm CC0 bed per render, sidechain-ducked
+    # under speech. Beds are 17-168s; prefer one that covers the full cut.
+    bed = soundx.select_sound(index, sound_type="musical", feeling="calm",
+                              min_duration=dur, recent_ids=recent)
+    if bed is None:
+        bed = soundx.select_sound(index, sound_type="musical",
+                                  feeling="calm", recent_ids=recent)
+    if bed:
+        bed = dict(bed)
+        bed["path"] = _abs(bed["path"])
+        recent.add(bed["asset_id"])
     cards, sfx = [], []
+    prev_scene_end = -1e9
     last_visual_key = None
     for si, (seg, dec) in enumerate(zip(segments, decisions)):
         pieces = _map_interval(seg.start, seg.end, mapping)
@@ -243,14 +272,27 @@ def main():
                             ot = cd.map_time(w["start"], mapping)
                             if ot is not None:
                                 anchors[t] = ot
+                # Phase 7 composition switch: explanation segments become
+                # FULL-SCREEN scenes (person -> animation scene -> person);
+                # short spans keep the overlaid chip/card. A scene holds
+                # at most 6s (long static holds die), and the speaker must
+                # get >= 2.5s back on screen between two scenes.
+                full_scene = (dec.kind in ("term_card", "code_card")
+                              and end - start >= 3.0
+                              and start - prev_scene_end >= 2.5)
+                if full_scene:
+                    end = min(end, start + 6.0)
                 states = art_director_visuals(
                     dec, seg, CARDS / f"card_{si}", side,
-                    (info.width, info.height), anchors=anchors)
+                    (info.width, info.height), anchors=anchors,
+                    full_scene=full_scene)
                 if states and states[-1].get("key") == last_visual_key:
                     # same graphic as the one already on screen: keep it up
                     # through this segment instead of dropping to a gap
                     if cards:
                         cards[-1]["end"] = round(end, 3)
+                    if full_scene:
+                        prev_scene_end = end
                     entry["art"] = "extended: same graphic as previous"
                     seg_out = entry.pop("output_span")
                     entry["output_span"] = seg_out
@@ -339,6 +381,8 @@ def main():
                                 "licence": snd.get("licence")})
                 entry["card"] = cards[-1]["path"]
                 entry["art"] = [s["kind"] for s in states]
+                if full_scene:
+                    prev_scene_end = end
         seg_out = entry.pop("output_span")
         entry["output_span"] = seg_out
 
@@ -473,12 +517,22 @@ def main():
         for se in sfx:
             inputs.append(se["path"])
             sfx_inputs.append((len(inputs) - 1, se["at"]))
-        if sfx_inputs:
+        if bed is not None:
+            inputs.append(bed["path"])
+            bidx = len(inputs) - 1
+            fc.append(f"[{bidx}:a]atrim=0:{end - start:.3f},"
+                      "asetpts=PTS-STARTPTS,volume=0.14[bed]")
+            fc.append("[0:a]asplit=2[voice][vkey]")
+            fc.append("[bed][vkey]sidechaincompress=threshold=0.03:"
+                      "ratio=6:attack=15:release=350[bedd]")
+            mix_in = ["[voice]", "[bedd]"]
+        else:
             mix_in = ["[0:a]"]
-            for si_, (idx, at) in enumerate(sfx_inputs):
-                ms = int(round(max(0.0, at - off) * 1000))
-                fc.append(f"[{idx}:a]volume=0.30,adelay={ms}|{ms}[s{si_}]")
-                mix_in.append(f"[s{si_}]")
+        for si_, (idx, at) in enumerate(sfx_inputs):
+            ms = int(round(max(0.0, at - off) * 1000))
+            fc.append(f"[{idx}:a]volume=0.30,adelay={ms}|{ms}[s{si_}]")
+            mix_in.append(f"[s{si_}]")
+        if len(mix_in) > 1:
             fc.append("".join(mix_in) +
                       f"amix=inputs={len(mix_in)}:duration=first:normalize=0"
                       f"[aout]")
@@ -487,8 +541,12 @@ def main():
             amap = "[0:a]"
         in_args = ["-ss", f"{start:.3f}", "-i", BASE]
         for ii, ip in enumerate(inputs[1:], start=1):
-            in_args += (["-stream_loop", "-1"]
-                        if ii in loop_inputs else []) + ["-i", ip]
+            if bed is not None and ip == bed["path"]:
+                # continuous across chunks: loop + seek to the chunk offset
+                in_args += ["-stream_loop", "-1", "-ss", f"{start:.3f}"]
+            elif ii in loop_inputs:
+                in_args += ["-stream_loop", "-1"]
+            in_args += ["-i", ip]
         return (["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
                 + in_args
                 + ["-filter_complex", ";".join(fc), "-map", "[vout]",
@@ -509,6 +567,28 @@ def main():
     if not report.ok:
         print("render failed integrity validation")
         sys.exit(1)
+
+    # --- 4.5: loudness master gate (-14 LUFS / <=-1 dBTP, adopted rule) --
+    def _loudnorm_measure(p):
+        r = subprocess.run(
+            ["ffmpeg", "-i", p, "-af",
+             "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+             "-f", "null", "-"], capture_output=True, text=True)
+        return json.loads(r.stderr[r.stderr.rfind("{"):])
+    m_pre = _loudnorm_measure(FINAL)
+    mstr = FINAL + ".mastered.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", FINAL,
+         "-af", (f"loudnorm=I=-14:TP=-1.5:LRA=11:"
+                 f"measured_I={m_pre['input_i']}:"
+                 f"measured_TP={m_pre['input_tp']}:"
+                 f"measured_LRA={m_pre['input_lra']}:"
+                 f"measured_thresh={m_pre['input_thresh']}:"
+                 f"offset={m_pre['target_offset']}:linear=true"),
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", mstr],
+        check=True)
+    os.replace(mstr, FINAL)
+    m_post = _loudnorm_measure(FINAL)
     fin = probe(FINAL)
 
     # --- 5: manifest ------------------------------------------------------
@@ -527,10 +607,16 @@ def main():
                    "rendered": True},
             "A3": {"content": "SoundX events tied to visual events",
                    "events": sfx, "rendered": bool(sfx)},
-            "A2": {"content": "music bed", "rendered": False,
-                   "reason": "strict categories: no licensed music bed "
-                             ">=20s in the library (3 'musical' assets are "
-                             "stingers); silence is the honest choice"},
+            "A2": {"content": "music bed, sidechain-ducked under speech",
+                   "rendered": bed is not None,
+                   "asset_id": bed and bed["asset_id"],
+                   "licence": bed and bed.get("licence"),
+                   "ducking": "sidechaincompress ratio 6, keyed by voice"},
+            "A4": {"content": "loudness master gate",
+                   "target": "-14 LUFS integrated, <=-1 dBTP",
+                   "before": {"i": m_pre["input_i"], "tp": m_pre["input_tp"]},
+                   "after": {"i": m_post["input_i"], "tp": m_post["input_tp"]},
+                   "rendered": True},
         },
         "semantic_segments": [
             {"segment": si, "source_span": [round(s.start, 2), round(s.end, 2)],

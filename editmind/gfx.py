@@ -237,3 +237,96 @@ def make_code_tokens(tokens: list[str], out: str | Path,
     return {"path": str(out), "kind": "code_assembly",
             "center": [cx, cy], "fonts": {"mono": mono}}
 
+
+
+def _scene_bg(size: tuple[int, int]) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    """Opaque full-frame scene background: deep slate + a faint grid so
+    holds are never a flat void (micro-texture, adopted motion doctrine)."""
+    W, H = size
+    im = Image.new("RGBA", (W, H), (10, 12, 18, 255))
+    dr = ImageDraw.Draw(im)
+    # solid low-contrast lines: alpha-blended ones would let the footage
+    # bleed through, the scene must stay fully opaque
+    for gx in range(0, W, 64):
+        dr.line([(gx, 0), (gx, H)], fill=(21, 25, 34, 255))
+    for gy in range(0, H, 64):
+        dr.line([(0, gy), (W, gy)], fill=(21, 25, 34, 255))
+    return im, dr
+
+
+def make_code_editor_scene(tokens: list[str], out: str | Path,
+                           size: tuple[int, int] = (1920, 1080),
+                           fresh: int = -1) -> dict:
+    """FULL-SCREEN animated code editor scene (Phase 7): replaces the
+    footage for a segment. Same anchoring contract as make_code_tokens -
+    only spoken terms appear, each when the voice names it; the scene
+    adds a cursor block on the just-named token and window chrome."""
+    W, H = size
+    im, dr = _scene_bg(size)
+    mono = _font_file("JetBrains Mono", 700)
+    lat = _font_file("Inter", 700)
+    pw, ph = int(W * 0.74), int(H * 0.64)
+    x0, y0 = (W - pw) // 2, int(H * 0.15)
+    dr.rounded_rectangle([x0, y0, x0 + pw, y0 + ph], radius=26,
+                         fill=(13, 17, 23, 255), outline=(63, 63, 70, 255),
+                         width=3)
+    for i, c in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
+        dr.ellipse([x0 + 30 + i * 36, y0 + 26, x0 + 48 + i * 36, y0 + 44],
+                   fill=c + (255,))
+    f_cap = ImageFont.truetype(lat, 34)
+    dr.text((x0 + pw / 2, y0 + 36), "editor", font=f_cap, anchor="mm",
+            fill=(120, 126, 138))
+    dr.line([(x0, y0 + 66), (x0 + pw, y0 + 66)], fill=(63, 63, 70, 255),
+            width=2)
+    f_t = ImageFont.truetype(mono, 96)
+    gap, pad, line_h = 36, 72, 140
+    tx, ty = x0 + pad, y0 + 66 + 70
+    max_x = x0 + pw - pad
+    for i, t in enumerate(tokens):
+        w = dr.textlength(t, font=f_t)
+        if tx + w > max_x:
+            tx = x0 + pad
+            ty += line_h
+        if i == fresh:
+            fill = (94, 234, 212)
+        elif t.lower() in CODE_KEYWORDS:
+            fill = (198, 120, 221)
+        else:
+            fill = (235, 235, 235)
+        dr.text((tx, ty), t, font=f_t, fill=fill)
+        if i == fresh:
+            dr.rectangle([tx + w + 16, ty + 10, tx + w + 16 + 48, ty + 104],
+                         outline=(94, 234, 212, 255), width=4)
+        tx += w + gap
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    im.save(out)
+    return {"path": str(out), "kind": "code_editor_scene",
+            "fonts": {"mono": mono, "latin": lat}}
+
+
+def make_term_scene(term: str, gloss: str, out: str | Path,
+                    size: tuple[int, int] = (1920, 1080),
+                    scale: float = 1.0) -> dict:
+    """FULL-SCREEN kinetic term scene (Phase 7): the spoken term huge in
+    the center with its Arabic gloss and an accent underline; `scale`
+    renders the entrance states (0.90 -> 0.96 -> 1.0)."""
+    W, H = size
+    im, dr = _scene_bg(size)
+    lat = _font_file("Inter", 800)
+    ar_b = _font_file("Cairo", 700)
+    f_t = ImageFont.truetype(lat, int(200 * scale))
+    tw = dr.textlength(term, font=f_t)
+    cx, cy = W // 2, int(H * 0.44)
+    dr.text((cx, cy), term, font=f_t, anchor="mm", fill=(94, 234, 212))
+    uw = int(tw * 1.08)
+    dr.rounded_rectangle([cx - uw // 2, cy + int(120 * scale),
+                          cx + uw // 2, cy + int(120 * scale) + 14],
+                         radius=7, fill=(94, 234, 212, 255))
+    if gloss:
+        f_a = ImageFont.truetype(ar_b, int(96 * scale))
+        dr.text((cx, cy + int(220 * scale)), gloss, font=f_a, anchor="mm",
+                direction="rtl", fill=(235, 235, 235))
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    im.save(out)
+    return {"path": str(out), "kind": "term_scene", "scale": scale,
+            "fonts": {"latin": lat, "arabic": ar_b}}
