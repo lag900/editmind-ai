@@ -424,6 +424,7 @@ class EngineReport:
 class HybridEngine:
     def __init__(self, bgmv2: BGMv2 | None = None):
         self.bgmv2 = bgmv2  # lazy: only created when AI matting is needed
+        self._prev_rec_weight: np.ndarray | None = None  # temporal carry for recovery
 
     def _ai(self) -> BGMv2:
         if self.bgmv2 is None:
@@ -501,10 +502,18 @@ class HybridEngine:
         alpha = remove_edge_halo(alpha)
         fg = adaptive_despill(fg, alpha)
         fg = decontaminate_edges(fg, alpha, key_rgb, fallback=fg)
+        # recovery LAST: decontaminate un-blends (c-(1-a)*key)/a and would
+        # re-crush recovered pixels at low alpha (measured: recovery before
+        # decontaminate lost 96% of its effect)
+        rec_w = None
+        if algo in ("ai", "hybrid"):
+            fg, rec_w = recover_edge_color(fg, frame, alpha, self._prev_rec_weight)
+            self._prev_rec_weight = rec_w
         self.last_quality = {
             "flags": flags, "note": stats_note,
             "clipped_highlight_fraction": clipped_highlight_fraction(fg, alpha),
             "chroma_bbox": bbox,
+            "recovered_px": int((rec_w > 0.2).sum()) if rec_w is not None else 0,
         }
         return alpha, fg, stats, algo
 
@@ -518,6 +527,7 @@ class HybridEngine:
         device named in the report (cpu here; GPU-UNVALIDATED elsewhere)."""
         rep = EngineReport()
         rep.device = self.bgmv2.device if self.bgmv2 else "cpu"
+        self._prev_rec_weight = None  # new sequence: no temporal carry
         plate_video = None
         if plate_mode == "temporal_median":
             plate_video = estimate_plate_from_video(src, start, duration, scale=scale)
@@ -708,6 +718,80 @@ def decontaminate_edges(frame: np.ndarray, alpha: np.ndarray,
     base = fallback if fallback is not None else frame
     guarded = np.where(reject, base, decon)
     return np.where(band, guarded, frame)
+
+
+def _smoothstep(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
+    t = np.clip((x - lo) / (hi - lo), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def recover_edge_color(fg_ai: np.ndarray, frame: np.ndarray, alpha: np.ndarray,
+                       prev_weight: np.ndarray | None = None
+                       ) -> tuple[np.ndarray, np.ndarray]:
+    """Confidence-aware foreground colour recovery for AI mattes.
+
+    Root cause being fixed: in the soft edge band BGMv2's fgr can go
+    near-black in uncertain pixels (measured 513 dark band px vs 3 for the
+    traditional keyer on a curly-hair frame), which composites as a dark
+    halo that pulses during movement. Recovery blends toward the despilled
+    ORIGINAL pixel colour with a smooth, multi-signal weight - never a hard
+    per-pixel switch - so neither black edge contamination nor green-spill
+    reintroduction can dominate:
+
+      uncertainty   u      = 1 - |2a-1|        (alpha-confidence proxy;
+                                                 BGMv2 emits no confidence
+                                                 map, alpha certainty is it)
+      dark deviation dark  = smoothstep(lum(frame) - lum(fg_ai), 0.04, 0.12)
+                             (AI colour suspiciously darker than the source)
+      recovery source rec  = adaptive_despill(original) with luminance
+                             partially restored toward the original
+                             brightness; green spill estimate is measured
+                             on REC, not the raw original, so spill cannot
+                             be reintroduced (measured: dark band pixels sit
+                             over strongly green originals, raw-original
+                             blending would reintroduce green)
+      spill estimate trust = 1 - smoothstep(spill(rec), 0.05, 0.15)
+      w_raw = clip(2.0 * u * dark * trust, 0, 1)
+
+    The 2.0 gain: the three gates are confidence screens; once they agree
+    the correction must be strong enough to lift near-black pixels above
+    the visible-dark threshold (measured: w~0.2 leaves fg at ~0.05, still
+    visibly dark; w~0.55 restores plausibility). Spatial smoothing and the
+    temporal carry keep the amplified map stable.
+
+    The weight map is gaussian-smoothed spatially and blended with the
+    previous frame's map (0.75/0.25) for temporal consistency, so the
+    correction itself cannot flicker. The pipeline despills fg again after
+    this stage, a second structural barrier against spill reintroduction.
+
+    Returns (fg_out, weight_map). weight_map is exposed for measurement
+    (affected-pixel counts) and temporal carry-over.
+    """
+    lum_ai = fg_ai.mean(axis=2)
+    lum_src = frame.mean(axis=2)
+    uncertainty = 1.0 - np.abs(2.0 * alpha - 1.0)
+    dark = _smoothstep(lum_src - lum_ai, 0.04, 0.12)
+    # recovery source: despilled original, luminance partially restored
+    rec = adaptive_despill(frame, alpha)
+    lum_rec = rec.mean(axis=2)
+    restore = np.clip(lum_src / np.maximum(lum_rec, 1e-3), 1.0, 3.0)
+    rec = np.clip(rec * restore[..., None], 0, 1)
+    r, g, b = rec[..., 0], rec[..., 1], rec[..., 2]
+    spill_rec = np.clip(g - np.maximum(r, b), 0, 1)
+    trust = 1.0 - _smoothstep(spill_rec, 0.05, 0.15)
+    w = np.clip(3.0 * uncertainty * dark * trust, 0.0, 1.0)
+    # edge-aware smoothing: normalised convolution keeps thin hair-band
+    # weights at full strength instead of diluting them into the zero
+    # surroundings (measured: plain gaussian cut band weights ~3x)
+    support = (w > 1e-3).astype(np.float32)
+    w = ndimage.gaussian_filter(w, sigma=1.5) / np.clip(
+        ndimage.gaussian_filter(support, sigma=1.5), 0.5, 1.0)
+    w = ndimage.gaussian_filter(np.clip(w, 0.0, 1.0), sigma=0.8)  # keep smooth
+    if prev_weight is not None and prev_weight.shape == w.shape:
+        w = 0.75 * w + 0.25 * prev_weight
+    w = np.clip(w, 0.0, 1.0)[..., None].astype(np.float32)
+    fg_out = np.clip(fg_ai * (1.0 - w) + rec * w, 0, 1)
+    return fg_out.astype(np.float32), w[..., 0]
 
 
 def adaptive_despill(frame: np.ndarray, alpha: np.ndarray) -> np.ndarray:

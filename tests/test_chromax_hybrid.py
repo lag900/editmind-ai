@@ -377,3 +377,74 @@ def test_composite_temporal_flicker_metric():
         # fg pixels are legitimately dark-ish (0.6 > 0.35 so no), bg darkening
         # must never appear in only one frame
         assert int((dark & ~nb).sum()) == 0
+
+
+# ---- confidence-aware edge colour recovery (black-edge fix part 2) ----
+
+def _soft_alpha(shape=(40, 40)):
+    a = np.zeros(shape, np.float32)
+    a[:, 10:30] = 1.0
+    a[:, 28:34] = 0.5   # uncertain soft band on the right edge
+    return a
+
+
+def test_recovery_fixes_dark_ai_colour_on_clean_original():
+    from editmind.chromax_hybrid import recover_edge_color
+    frame = np.full((40, 40, 3), 0.6, np.float32)      # clean, non-green source
+    fg_ai = np.full((40, 40, 3), 0.6, np.float32)
+    fg_ai[:, 28:34] = 0.02                              # AI went near-black in band
+    a = _soft_alpha()
+    out, w = recover_edge_color(fg_ai, frame, a)
+    band_lum = out[:, 28:34].mean()
+    assert band_lum > 0.3          # dark contamination removed
+    assert (w[:, 28:34] > 0.3).all()
+
+
+def test_recovery_over_green_original_lifts_darkness_without_spill():
+    """Dark band pixels sit over strongly GREEN originals (measured: spill
+    ~0.26). Recovery must lift the near-black AI colour while the despilled
+    recovery source guarantees no green spill is reintroduced."""
+    from editmind.chromax_hybrid import recover_edge_color
+    frame = np.zeros((40, 40, 3), np.float32)
+    frame[..., 0] = 0.11; frame[..., 1] = 0.67; frame[..., 2] = 0.06  # green mix
+    fg_ai = np.full((40, 40, 3), 0.02, np.float32)                     # near-black AI
+    a = _soft_alpha()
+    out, w = recover_edge_color(fg_ai, frame, a)
+    band = out[:, 28:34]
+    spill = band[..., 1] - np.maximum(band[..., 0], band[..., 2])
+    assert spill.max() < 0.10                       # no green reintroduced
+    assert band.mean() > 0.04                        # darkness lifted
+    assert (w[:, 28:34] > 0.3).all()
+
+
+def test_recovery_noop_on_correct_ai_colour():
+    from editmind.chromax_hybrid import recover_edge_color
+    frame = np.full((40, 40, 3), 0.5, np.float32)
+    out, w = recover_edge_color(frame, frame, _soft_alpha())
+    assert w.max() < 0.05
+    assert np.allclose(out, frame, atol=1e-6)
+
+
+def test_recovery_weight_is_spatially_smooth():
+    """No hard per-pixel switching: weight map must not contain 0->1 jumps."""
+    from editmind.chromax_hybrid import recover_edge_color
+    frame = np.full((40, 40, 3), 0.6, np.float32)
+    fg_ai = np.full((40, 40, 3), 0.6, np.float32)
+    fg_ai[10:30, 28:34] = 0.02
+    a = _soft_alpha()
+    _, w = recover_edge_color(fg_ai, frame, a)
+    grad = np.abs(np.diff(w, axis=1)).max()
+    assert grad < 0.5    # smooth transition, no binary flip
+
+
+def test_recovery_temporal_carry_bounds_change():
+    from editmind.chromax_hybrid import recover_edge_color
+    frame = np.full((40, 40, 3), 0.6, np.float32)
+    fg_ai = np.full((40, 40, 3), 0.02, np.float32)
+    a = _soft_alpha()
+    _, w1 = recover_edge_color(fg_ai, frame, a)
+    # next frame AI colour suddenly correct: weight must ease out, not snap
+    fg_ai2 = np.full((40, 40, 3), 0.6, np.float32)
+    _, w2 = recover_edge_color(fg_ai2, frame, a, prev_weight=w1)
+    assert w2.max() > 0.05          # temporal carry still active
+    assert w2.max() <= 0.25 * w1.max() + 1e-6 + 0.75 * 0.05
