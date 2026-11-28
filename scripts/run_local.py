@@ -12,6 +12,7 @@ Usage:
               whisper-small draft quality)
 """
 import json
+import hashlib
 import os
 import subprocess
 import sys
@@ -53,6 +54,21 @@ def main() -> int:
     device = pick_device()
     print(f"[run_local] device: {device}")
     print(f"[run_local] output: {out}")
+
+    digest = hashlib.sha256()
+    with clip.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    source_key = digest.hexdigest()
+    marker = out / "source_sha256.txt"
+    if not marker.exists() or marker.read_text() != source_key:
+        import time
+        # Preserve old evidence, but do not reuse another source's audio/text.
+        stamp = time.time_ns()
+        for old in [out / "audio.wav", *out.glob("clip_*.json")]:
+            if old.exists():
+                old.rename(old.with_name(old.name + f".source-change-{stamp}.bak"))
+        marker.write_text(source_key)
 
     wav = out / "audio.wav"
     if not wav.exists():
