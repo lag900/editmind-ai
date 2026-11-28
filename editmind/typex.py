@@ -146,6 +146,10 @@ class FontLibrary:
                      or fam.startswith(family)]
         if not cands:
             return None
+        # never resolve a plain request to an Italic face when a roman exists
+        roman = [e for e in cands if "italic" not in e["subfamily"].lower()]
+        if roman:
+            cands = roman
         for e in cands:
             axes = {a["tag"]: a for a in e["variable_axes"]}
             if "wght" in axes and axes["wght"]["min"] <= weight <= axes["wght"]["max"]:

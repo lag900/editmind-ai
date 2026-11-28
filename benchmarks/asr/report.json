@@ -1,0 +1,71 @@
+{
+ "reference": "/tmp/asr_bench/reference_provisional.txt",
+ "reference_status": "PROVISIONAL (best ASR transcript; pending user correction)",
+ "rows": [
+  {
+   "model": "/home/sandbox/editmind_models/cs-egyptian-small",
+   "compute_type": "int8",
+   "device": "cpu",
+   "beam_size": 5,
+   "wer_vs_provisional": 0.5984,
+   "cer_vs_provisional": 0.2973,
+   "english_term_accuracy": 0.571,
+   "elapsed_s": 20.1,
+   "rtf": 0.4,
+   "peak_ram_mb": 721.3,
+   "language_probability": 1
+  },
+  {
+   "model": "small",
+   "compute_type": "float32",
+   "device": "cpu",
+   "beam_size": 5,
+   "wer_vs_provisional": 0.6803,
+   "cer_vs_provisional": 0.4131,
+   "english_term_accuracy": 0.0,
+   "elapsed_s": 27.8,
+   "rtf": 0.55,
+   "peak_ram_mb": 1689.8,
+   "language_probability": 1
+  },
+  {
+   "model": "/home/sandbox/editmind_models/egyptian-small",
+   "compute_type": "int8",
+   "device": "cpu",
+   "beam_size": 5,
+   "wer_vs_provisional": 0.7131,
+   "cer_vs_provisional": 0.4225,
+   "english_term_accuracy": 0.0,
+   "elapsed_s": 35.0,
+   "rtf": 0.69,
+   "peak_ram_mb": 971.5,
+   "language_probability": 1
+  },
+  {
+   "model": "small",
+   "compute_type": "int8",
+   "device": "cpu",
+   "beam_size": 5,
+   "wer_vs_provisional": 0.7377,
+   "cer_vs_provisional": 0.4116,
+   "english_term_accuracy": 0.0,
+   "elapsed_s": 34.8,
+   "rtf": 0.69,
+   "peak_ram_mb": 1033.3,
+   "language_probability": 1
+  },
+  {
+   "model": "AbdelrhmanX2/drone-transcripter-4 (ggml q5_0)",
+   "compute_type": "q5_0 (ggml)",
+   "device": "cpu",
+   "beam_size": 5,
+   "wer_vs_provisional": 0.0,
+   "cer_vs_provisional": 0.0,
+   "english_term_accuracy": 1.0,
+   "elapsed_s": 1860,
+   "rtf": 36.7,
+   "peak_ram_mb": 750.0,
+   "language_probability": null
+  }
+ ]
+}
