@@ -2,7 +2,7 @@
  {
   "family": "Alexandria",
   "subfamily": "Regular",
-  "file": "arabic/alexandria/Alexandria[wght].ttf",
+  "file": "patched/arabic/alexandria/Alexandria[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -16,52 +16,76 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1935,
-  "sha256": "db8ae03b62d55a65aa4e04307878df8c00d6e5388e4800635cbe0e22b6411b64",
-  "size_bytes": 332488
+  "sha256": "c362f342788a0945ae5d0889100d25f00fa28dc9b0b365bacc7ac8e33d7d2ada",
+  "size_bytes": 332488,
+  "original_file": "originals/arabic/alexandria/Alexandria[wght].ttf",
+  "original_sha256": "db8ae03b62d55a65aa4e04307878df8c00d6e5388e4800635cbe0e22b6411b64",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Almarai",
   "subfamily": "Bold",
-  "file": "arabic/almarai/Almarai-Bold.ttf",
+  "file": "patched/arabic/almarai/Almarai-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 579,
-  "sha256": "06401391b5b39fbcf2bc0c6a6e03faf992435e7b011183a1861737e913af8613",
-  "size_bytes": 156672
+  "sha256": "784a612fa3c1ebfa8ee8ee5506517b196e89152573dc5ddcce4a0b60b00da11d",
+  "size_bytes": 156672,
+  "original_file": "originals/arabic/almarai/Almarai-Bold.ttf",
+  "original_sha256": "06401391b5b39fbcf2bc0c6a6e03faf992435e7b011183a1861737e913af8613",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 41
+  }
  },
  {
   "family": "Almarai",
   "subfamily": "ExtraBold",
-  "file": "arabic/almarai/Almarai-ExtraBold.ttf",
+  "file": "patched/arabic/almarai/Almarai-ExtraBold.ttf",
   "bucket": "arabic",
   "weight_class": 800,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 579,
-  "sha256": "9f8f72f1cb06db787a5b32e314a109267e53c505c9f9ab0dad5aa8ff8b219a07",
-  "size_bytes": 168292
+  "sha256": "5ac29811dea09feb046689f125dbb07422a5e7c4a4ed519c51ad34e37576bf4c",
+  "size_bytes": 168292,
+  "original_file": "originals/arabic/almarai/Almarai-ExtraBold.ttf",
+  "original_sha256": "9f8f72f1cb06db787a5b32e314a109267e53c505c9f9ab0dad5aa8ff8b219a07",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 41
+  }
  },
  {
   "family": "Almarai",
   "subfamily": "Regular",
-  "file": "arabic/almarai/Almarai-Regular.ttf",
+  "file": "patched/arabic/almarai/Almarai-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 579,
-  "sha256": "5b5cad33c8e5922083728d271cdcda91f96ba291f1307eccc4f4ef732dc19622",
-  "size_bytes": 152824
+  "sha256": "2adf1f978f5be911ca83c007476f60e64bb2b508b147939fae47aa9397ae24d9",
+  "size_bytes": 152824,
+  "original_file": "originals/arabic/almarai/Almarai-Regular.ttf",
+  "original_sha256": "5b5cad33c8e5922083728d271cdcda91f96ba291f1307eccc4f4ef732dc19622",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 41
+  }
  },
  {
   "family": "Amiri",
   "subfamily": "Bold",
-  "file": "arabic/amiri/Amiri-Bold.ttf",
+  "file": "originals/arabic/amiri/Amiri-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
@@ -69,12 +93,14 @@
   "latin": true,
   "glyphs": 6551,
   "sha256": "cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827",
-  "size_bytes": 413480
+  "size_bytes": 413480,
+  "original_file": "originals/arabic/amiri/Amiri-Bold.ttf",
+  "original_sha256": "cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827"
  },
  {
   "family": "Amiri",
   "subfamily": "Regular",
-  "file": "arabic/amiri/Amiri-Regular.ttf",
+  "file": "originals/arabic/amiri/Amiri-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
@@ -82,12 +108,14 @@
   "latin": true,
   "glyphs": 6710,
   "sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7",
-  "size_bytes": 431116
+  "size_bytes": 431116,
+  "original_file": "originals/arabic/amiri/Amiri-Regular.ttf",
+  "original_sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7"
  },
  {
   "family": "Aref Ruqaa",
   "subfamily": "Bold",
-  "file": "arabic/arefruqaa/ArefRuqaa-Bold.ttf",
+  "file": "originals/arabic/arefruqaa/ArefRuqaa-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
@@ -95,12 +123,28 @@
   "latin": true,
   "glyphs": 739,
   "sha256": "247071015b7eefd63f94d6e47949c5d10294ed31bd432f809ba9a219d93f91bb",
-  "size_bytes": 123852
+  "size_bytes": 123852,
+  "original_file": "originals/arabic/arefruqaa/ArefRuqaa-Bold.ttf",
+  "original_sha256": "247071015b7eefd63f94d6e47949c5d10294ed31bd432f809ba9a219d93f91bb",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Aref Ruqaa",
   "subfamily": "Regular",
-  "file": "arabic/arefruqaa/ArefRuqaa-Regular.ttf",
+  "file": "originals/arabic/arefruqaa/ArefRuqaa-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
@@ -108,12 +152,28 @@
   "latin": true,
   "glyphs": 739,
   "sha256": "ceb786d83ba92f35e96efcd8623c2858d288e0c543c8761ba35b1020989464f9",
-  "size_bytes": 110696
+  "size_bytes": 110696,
+  "original_file": "originals/arabic/arefruqaa/ArefRuqaa-Regular.ttf",
+  "original_sha256": "ceb786d83ba92f35e96efcd8623c2858d288e0c543c8761ba35b1020989464f9",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Baloo Bhaijaan 2",
   "subfamily": "Regular",
-  "file": "arabic/baloobhaijaan2/BalooBhaijaan2[wght].ttf",
+  "file": "originals/arabic/baloobhaijaan2/BalooBhaijaan2[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -128,12 +188,22 @@
   "latin": true,
   "glyphs": 1278,
   "sha256": "3e9f07fbc796c0ddcb3e6e0aa26f9c86741d9f5b7f5cb72f4ed3c06e55a19336",
-  "size_bytes": 285508
+  "size_bytes": 285508,
+  "original_file": "originals/arabic/baloobhaijaan2/BalooBhaijaan2[wght].ttf",
+  "original_sha256": "3e9f07fbc796c0ddcb3e6e0aa26f9c86741d9f5b7f5cb72f4ed3c06e55a19336",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Cairo",
   "subfamily": "Regular",
-  "file": "arabic/cairo/Cairo[slnt,wght].ttf",
+  "file": "patched/arabic/cairo/Cairo[slnt,wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -153,13 +223,19 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1956,
-  "sha256": "667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964",
-  "size_bytes": 599548
+  "sha256": "cb6337ce4266c3920412ed6fdf05071e5b6f46f9782fdeda00501bf55045507d",
+  "size_bytes": 599548,
+  "original_file": "originals/arabic/cairo/Cairo[slnt,wght].ttf",
+  "original_sha256": "667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "El Messiri",
   "subfamily": "Regular",
-  "file": "arabic/elmessiri/ElMessiri[wght].ttf",
+  "file": "patched/arabic/elmessiri/ElMessiri[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -173,13 +249,19 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 648,
-  "sha256": "5d58d5259d2accccba39cffe12e1226e88b6afc5150e3605eb2a9c2fe06ccab0",
-  "size_bytes": 138664
+  "sha256": "a8c73a11307eec821bb0c72bb2f11d2b07a67e97bfb100207e191f67a420d9f0",
+  "size_bytes": 138664,
+  "original_file": "originals/arabic/elmessiri/ElMessiri[wght].ttf",
+  "original_sha256": "5d58d5259d2accccba39cffe12e1226e88b6afc5150e3605eb2a9c2fe06ccab0",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "IBM Plex Sans Arabic",
   "subfamily": "Bold",
-  "file": "arabic/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf",
+  "file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
@@ -187,12 +269,14 @@
   "latin": true,
   "glyphs": 1706,
   "sha256": "691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f",
-  "size_bytes": 246992
+  "size_bytes": 246992,
+  "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf",
+  "original_sha256": "691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f"
  },
  {
   "family": "IBM Plex Sans Arabic Medium",
   "subfamily": "Regular",
-  "file": "arabic/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf",
+  "file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf",
   "bucket": "arabic",
   "weight_class": 500,
   "variable_axes": [],
@@ -200,12 +284,14 @@
   "latin": true,
   "glyphs": 1706,
   "sha256": "b8363ab9f733dfa4f8e96b8b2102c24b5cf4110fb96d1d3d9a9412f6fb49cf74",
-  "size_bytes": 242100
+  "size_bytes": 242100,
+  "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf",
+  "original_sha256": "b8363ab9f733dfa4f8e96b8b2102c24b5cf4110fb96d1d3d9a9412f6fb49cf74"
  },
  {
   "family": "IBM Plex Sans Arabic",
   "subfamily": "Regular",
-  "file": "arabic/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf",
+  "file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
@@ -213,12 +299,14 @@
   "latin": true,
   "glyphs": 1706,
   "sha256": "6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9",
-  "size_bytes": 235924
+  "size_bytes": 235924,
+  "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf",
+  "original_sha256": "6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9"
  },
  {
   "family": "IBM Plex Sans Arabic SemiBold",
   "subfamily": "Regular",
-  "file": "arabic/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf",
+  "file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf",
   "bucket": "arabic",
   "weight_class": 600,
   "variable_axes": [],
@@ -226,25 +314,33 @@
   "latin": true,
   "glyphs": 1706,
   "sha256": "597bd5502e5997be4414e4c9c88834b30ff3784250c84f20bce2b20e53ebd467",
-  "size_bytes": 244616
+  "size_bytes": 244616,
+  "original_file": "originals/arabic/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf",
+  "original_sha256": "597bd5502e5997be4414e4c9c88834b30ff3784250c84f20bce2b20e53ebd467"
  },
  {
   "family": "Lalezar",
   "subfamily": "Regular",
-  "file": "arabic/lalezar/Lalezar-Regular.ttf",
+  "file": "patched/arabic/lalezar/Lalezar-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1221,
-  "sha256": "7b80807bc831f141de0f7dcf6816412bf0c548968d548c5156ca388733390ea9",
-  "size_bytes": 290016
+  "sha256": "883ab3d895ece9f61d48f47e0752648ae726246cd1dccb20bc3275c30a855ba8",
+  "size_bytes": 290016,
+  "original_file": "originals/arabic/lalezar/Lalezar-Regular.ttf",
+  "original_sha256": "7b80807bc831f141de0f7dcf6816412bf0c548968d548c5156ca388733390ea9",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Lateef",
   "subfamily": "Bold",
-  "file": "arabic/lateef/Lateef-Bold.ttf",
+  "file": "originals/arabic/lateef/Lateef-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
@@ -252,12 +348,28 @@
   "latin": true,
   "glyphs": 1830,
   "sha256": "eee405eeb4e81491b0b659fb40dc016765292022d74406c616f72501e160afe2",
-  "size_bytes": 243260
+  "size_bytes": 243260,
+  "original_file": "originals/arabic/lateef/Lateef-Bold.ttf",
+  "original_sha256": "eee405eeb4e81491b0b659fb40dc016765292022d74406c616f72501e160afe2",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Lateef ExtraBold",
   "subfamily": "Regular",
-  "file": "arabic/lateef/Lateef-ExtraBold.ttf",
+  "file": "originals/arabic/lateef/Lateef-ExtraBold.ttf",
   "bucket": "arabic",
   "weight_class": 800,
   "variable_axes": [],
@@ -265,12 +377,28 @@
   "latin": true,
   "glyphs": 1830,
   "sha256": "ee6406b63af32993054b1f7e2d6ff0fd7c91c409b0d4818bb1d686f709f0cdff",
-  "size_bytes": 244116
+  "size_bytes": 244116,
+  "original_file": "originals/arabic/lateef/Lateef-ExtraBold.ttf",
+  "original_sha256": "ee6406b63af32993054b1f7e2d6ff0fd7c91c409b0d4818bb1d686f709f0cdff",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Lateef Medium",
   "subfamily": "Regular",
-  "file": "arabic/lateef/Lateef-Medium.ttf",
+  "file": "originals/arabic/lateef/Lateef-Medium.ttf",
   "bucket": "arabic",
   "weight_class": 500,
   "variable_axes": [],
@@ -278,12 +406,28 @@
   "latin": true,
   "glyphs": 1830,
   "sha256": "b08e71723c6bdcc7855a1384ced2cc459f0fbbc65dfa0dfa0a94b9983d484ef1",
-  "size_bytes": 242052
+  "size_bytes": 242052,
+  "original_file": "originals/arabic/lateef/Lateef-Medium.ttf",
+  "original_sha256": "b08e71723c6bdcc7855a1384ced2cc459f0fbbc65dfa0dfa0a94b9983d484ef1",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Lateef",
   "subfamily": "Regular",
-  "file": "arabic/lateef/Lateef-Regular.ttf",
+  "file": "originals/arabic/lateef/Lateef-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
@@ -291,12 +435,28 @@
   "latin": true,
   "glyphs": 1830,
   "sha256": "fcbd9e0227a4d7238880defa5fd74c012d69351150709e559a8577446145c2fc",
-  "size_bytes": 241092
+  "size_bytes": 241092,
+  "original_file": "originals/arabic/lateef/Lateef-Regular.ttf",
+  "original_sha256": "fcbd9e0227a4d7238880defa5fd74c012d69351150709e559a8577446145c2fc",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Lateef SemiBold",
   "subfamily": "Regular",
-  "file": "arabic/lateef/Lateef-SemiBold.ttf",
+  "file": "originals/arabic/lateef/Lateef-SemiBold.ttf",
   "bucket": "arabic",
   "weight_class": 600,
   "variable_axes": [],
@@ -304,12 +464,28 @@
   "latin": true,
   "glyphs": 1830,
   "sha256": "ac0ba34269c19062340d942c5ad4ecc41ab8b9d21df92973372a7e1d7a421ff2",
-  "size_bytes": 242260
+  "size_bytes": 242260,
+  "original_file": "originals/arabic/lateef/Lateef-SemiBold.ttf",
+  "original_sha256": "ac0ba34269c19062340d942c5ad4ecc41ab8b9d21df92973372a7e1d7a421ff2",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Lemonada",
   "subfamily": "Regular",
-  "file": "arabic/lemonada/Lemonada[wght].ttf",
+  "file": "patched/arabic/lemonada/Lemonada[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -323,13 +499,19 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 827,
-  "sha256": "84134e9e1da7d593839073157980a4d38296d2be10b61469a8f3169204959ad9",
-  "size_bytes": 189204
+  "sha256": "be10557815b2ae888ab0741915560885ce572e53f3a64f910be03af9efb4444c",
+  "size_bytes": 189204,
+  "original_file": "originals/arabic/lemonada/Lemonada[wght].ttf",
+  "original_sha256": "84134e9e1da7d593839073157980a4d38296d2be10b61469a8f3169204959ad9",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Mada",
   "subfamily": "Regular",
-  "file": "arabic/mada/Mada[wght].ttf",
+  "file": "originals/arabic/mada/Mada[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -344,12 +526,28 @@
   "latin": true,
   "glyphs": 986,
   "sha256": "bf4d193ee78cea2fd8bdc9e64e5cb7e8a19ff76ab74f97a9a4a0e80f8f4cefde",
-  "size_bytes": 181408
+  "size_bytes": 181408,
+  "original_file": "originals/arabic/mada/Mada[wght].ttf",
+  "original_sha256": "bf4d193ee78cea2fd8bdc9e64e5cb7e8a19ff76ab74f97a9a4a0e80f8f4cefde",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Marhey Light",
   "subfamily": "Regular",
-  "file": "arabic/marhey/Marhey[wght].ttf",
+  "file": "originals/arabic/marhey/Marhey[wght].ttf",
   "bucket": "arabic",
   "weight_class": 300,
   "variable_axes": [
@@ -364,12 +562,28 @@
   "latin": true,
   "glyphs": 1223,
   "sha256": "19c30686157ec965797fae8c8feb7bb142b082217227562d1a809c067df447e9",
-  "size_bytes": 198704
+  "size_bytes": 198704,
+  "original_file": "originals/arabic/marhey/Marhey[wght].ttf",
+  "original_sha256": "19c30686157ec965797fae8c8feb7bb142b082217227562d1a809c067df447e9",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Markazi Text",
   "subfamily": "Regular",
-  "file": "arabic/markazitext/MarkaziText[wght].ttf",
+  "file": "patched/arabic/markazitext/MarkaziText[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -383,13 +597,19 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1239,
-  "sha256": "424b7331681160ff2a4b209bfc356ea9564d429a7daea43ee4dc28de8ff4f9fe",
-  "size_bytes": 296896
+  "sha256": "01243e18c10b8011c30c66eb926fea0040f66a0decfd49f1a6be42dff2ff28d9",
+  "size_bytes": 296896,
+  "original_file": "originals/arabic/markazitext/MarkaziText[wght].ttf",
+  "original_sha256": "424b7331681160ff2a4b209bfc356ea9564d429a7daea43ee4dc28de8ff4f9fe",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Noto Kufi Arabic",
   "subfamily": "Regular",
-  "file": "arabic/notokufiarabic/NotoKufiArabic[wght].ttf",
+  "file": "originals/arabic/notokufiarabic/NotoKufiArabic[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -404,12 +624,14 @@
   "latin": true,
   "glyphs": 1706,
   "sha256": "494f6b61469d7a02a2d63f0fc4930bb007388d8cfe551de5eb98354e100889f3",
-  "size_bytes": 434204
+  "size_bytes": 434204,
+  "original_file": "originals/arabic/notokufiarabic/NotoKufiArabic[wght].ttf",
+  "original_sha256": "494f6b61469d7a02a2d63f0fc4930bb007388d8cfe551de5eb98354e100889f3"
  },
  {
   "family": "Noto Naskh Arabic",
   "subfamily": "Regular",
-  "file": "arabic/notonaskharabic/NotoNaskhArabic[wght].ttf",
+  "file": "originals/arabic/notonaskharabic/NotoNaskhArabic[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -424,12 +646,14 @@
   "latin": true,
   "glyphs": 1719,
   "sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f",
-  "size_bytes": 307592
+  "size_bytes": 307592,
+  "original_file": "originals/arabic/notonaskharabic/NotoNaskhArabic[wght].ttf",
+  "original_sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f"
  },
  {
   "family": "Noto Nastaliq Urdu",
   "subfamily": "Regular",
-  "file": "arabic/notonastaliqurdu/NotoNastaliqUrdu[wght].ttf",
+  "file": "originals/arabic/notonastaliqurdu/NotoNastaliqUrdu[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -444,12 +668,28 @@
   "latin": true,
   "glyphs": 1723,
   "sha256": "98a4787f34eb6fde57fb9a1121a8f216301196ab0da98ea110cad581be8abbcd",
-  "size_bytes": 690304
+  "size_bytes": 690304,
+  "original_file": "originals/arabic/notonastaliqurdu/NotoNastaliqUrdu[wght].ttf",
+  "original_sha256": "98a4787f34eb6fde57fb9a1121a8f216301196ab0da98ea110cad581be8abbcd",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Noto Sans Arabic",
   "subfamily": "Regular",
-  "file": "arabic/notosansarabic/NotoSansArabic[wdth,wght].ttf",
+  "file": "originals/arabic/notosansarabic/NotoSansArabic[wdth,wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -470,12 +710,14 @@
   "latin": true,
   "glyphs": 1711,
   "sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e",
-  "size_bytes": 844676
+  "size_bytes": 844676,
+  "original_file": "originals/arabic/notosansarabic/NotoSansArabic[wdth,wght].ttf",
+  "original_sha256": "63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e"
  },
  {
   "family": "Playpen Sans Arabic",
   "subfamily": "Regular",
-  "file": "arabic/playpensansarabic/PlaypenSansArabic[wght].ttf",
+  "file": "patched/arabic/playpensansarabic/PlaypenSansArabic[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -489,26 +731,38 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1620,
-  "sha256": "31122f11b6aa8a36a283f95797663a575afffbe2d52b69e496f3a2440942a226",
-  "size_bytes": 758132
+  "sha256": "7e007d95e26e90b13d465061d6e7f0b692bd9dd6e30a06c4d74f0b2a351e8487",
+  "size_bytes": 758132,
+  "original_file": "originals/arabic/playpensansarabic/PlaypenSansArabic[wght].ttf",
+  "original_sha256": "31122f11b6aa8a36a283f95797663a575afffbe2d52b69e496f3a2440942a226",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Rakkas",
   "subfamily": "Regular",
-  "file": "arabic/rakkas/Rakkas-Regular.ttf",
+  "file": "patched/arabic/rakkas/Rakkas-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 926,
-  "sha256": "54278882e4774c14d50c3b555f127d0fe586366d5b787316ebbcbd8108829e60",
-  "size_bytes": 146824
+  "sha256": "97886d5212cdca589f0077bd6badcbde7e6224c3e940968ab87d80f9998b64e2",
+  "size_bytes": 146824,
+  "original_file": "originals/arabic/rakkas/Rakkas-Regular.ttf",
+  "original_sha256": "54278882e4774c14d50c3b555f127d0fe586366d5b787316ebbcbd8108829e60",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Readex Pro",
   "subfamily": "Regular",
-  "file": "arabic/readexpro/ReadexPro[HEXP,wght].ttf",
+  "file": "originals/arabic/readexpro/ReadexPro[HEXP,wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -529,12 +783,28 @@
   "latin": true,
   "glyphs": 1061,
   "sha256": "268bba7e1e8f3b14d798b3fb0e40ebaa3fc39308c9ac0020e2faf6df181cc30e",
-  "size_bytes": 278544
+  "size_bytes": 278544,
+  "original_file": "originals/arabic/readexpro/ReadexPro[HEXP,wght].ttf",
+  "original_sha256": "268bba7e1e8f3b14d798b3fb0e40ebaa3fc39308c9ac0020e2faf6df181cc30e",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Reem Kufi",
   "subfamily": "Regular",
-  "file": "arabic/reemkufi/ReemKufi[wght].ttf",
+  "file": "originals/arabic/reemkufi/ReemKufi[wght].ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [
@@ -549,12 +819,28 @@
   "latin": true,
   "glyphs": 815,
   "sha256": "33ead1986cd48c138c4d906c9e5a6341877268461f97623409a2014de1cd4aa4",
-  "size_bytes": 127152
+  "size_bytes": 127152,
+  "original_file": "originals/arabic/reemkufi/ReemKufi[wght].ttf",
+  "original_sha256": "33ead1986cd48c138c4d906c9e5a6341877268461f97623409a2014de1cd4aa4",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "status": "unrepairable",
+   "missing": [
+    "U+FEF5",
+    "U+FEF6",
+    "U+FEF7",
+    "U+FEF8",
+    "U+FEF9",
+    "U+FEFA",
+    "U+FEFB",
+    "U+FEFC"
+   ]
+  }
  },
  {
   "family": "Rubik Light",
   "subfamily": "Italic",
-  "file": "arabic/rubik/Rubik-Italic[wght].ttf",
+  "file": "patched/arabic/rubik/Rubik-Italic[wght].ttf",
   "bucket": "arabic",
   "weight_class": 300,
   "variable_axes": [
@@ -568,13 +854,19 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1174,
-  "sha256": "08c6c4018a5ada8b517407b46897e46cf6ebb106853fbd3e89addb51d3b59c62",
-  "size_bytes": 354984
+  "sha256": "c4b3f3b206f886a57cd0e5ec2b2bcc7e8b67ee785d53928b1166a28642cd5d11",
+  "size_bytes": 354984,
+  "original_file": "originals/arabic/rubik/Rubik-Italic[wght].ttf",
+  "original_sha256": "08c6c4018a5ada8b517407b46897e46cf6ebb106853fbd3e89addb51d3b59c62",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 51
+  }
  },
  {
   "family": "Rubik Light",
   "subfamily": "Regular",
-  "file": "arabic/rubik/Rubik[wght].ttf",
+  "file": "patched/arabic/rubik/Rubik[wght].ttf",
   "bucket": "arabic",
   "weight_class": 300,
   "variable_axes": [
@@ -588,78 +880,114 @@
   "arabic_basic": true,
   "latin": true,
   "glyphs": 1174,
-  "sha256": "1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88",
-  "size_bytes": 359804
+  "sha256": "62c5e098150ff8144a09e77ebb83bbc4c99793d48681e7e4a9f33352f5007f73",
+  "size_bytes": 359804,
+  "original_file": "originals/arabic/rubik/Rubik[wght].ttf",
+  "original_sha256": "1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 51
+  }
  },
  {
   "family": "Tajawal",
   "subfamily": "Black",
-  "file": "arabic/tajawal/Tajawal-Black.ttf",
+  "file": "patched/arabic/tajawal/Tajawal-Black.ttf",
   "bucket": "arabic",
   "weight_class": 900,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 465,
-  "sha256": "da582a579d3200869535dc994d2349608a8582042f8776b3679b157015db287c",
-  "size_bytes": 59028
+  "sha256": "99ba188dd04d6eee86e1ce56c158aa739eb94eb12408586230116da081bf7c52",
+  "size_bytes": 59028,
+  "original_file": "originals/arabic/tajawal/Tajawal-Black.ttf",
+  "original_sha256": "da582a579d3200869535dc994d2349608a8582042f8776b3679b157015db287c",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Tajawal",
   "subfamily": "Bold",
-  "file": "arabic/tajawal/Tajawal-Bold.ttf",
+  "file": "patched/arabic/tajawal/Tajawal-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 474,
-  "sha256": "0342ab6b74b6bd1b4b5bf7beda45a9734a2b3147a31e8a3a45b6a3417a52d9d7",
-  "size_bytes": 59988
+  "sha256": "09998cdfedb884beaf62db83ca80a218c78d246e4bb6aff37c64f54d4909ab3f",
+  "size_bytes": 59988,
+  "original_file": "originals/arabic/tajawal/Tajawal-Bold.ttf",
+  "original_sha256": "0342ab6b74b6bd1b4b5bf7beda45a9734a2b3147a31e8a3a45b6a3417a52d9d7",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Tajawal",
   "subfamily": "ExtraBold",
-  "file": "arabic/tajawal/Tajawal-ExtraBold.ttf",
+  "file": "patched/arabic/tajawal/Tajawal-ExtraBold.ttf",
   "bucket": "arabic",
   "weight_class": 800,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 465,
-  "sha256": "3d1298b747c22579f9e1bdeb0d4165064cb17f7e66145e2f43f9deb12ad7a2cf",
-  "size_bytes": 59648
+  "sha256": "b8100f6e137fde89bce15cc180b3e7b2e1645e244f0d334dde17e408b4b80276",
+  "size_bytes": 59648,
+  "original_file": "originals/arabic/tajawal/Tajawal-ExtraBold.ttf",
+  "original_sha256": "3d1298b747c22579f9e1bdeb0d4165064cb17f7e66145e2f43f9deb12ad7a2cf",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Tajawal",
   "subfamily": "Medium",
-  "file": "arabic/tajawal/Tajawal-Medium.ttf",
+  "file": "patched/arabic/tajawal/Tajawal-Medium.ttf",
   "bucket": "arabic",
   "weight_class": 500,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 474,
-  "sha256": "1ff8bd943a261c9dd7906bdb1993cab87b6d925a7fb5f848cdb51ed301531090",
-  "size_bytes": 62280
+  "sha256": "1a3b05370625d0ba59215c0095cfca1c65b5e646e8bd7901c52de42e2d48a782",
+  "size_bytes": 62280,
+  "original_file": "originals/arabic/tajawal/Tajawal-Medium.ttf",
+  "original_sha256": "1ff8bd943a261c9dd7906bdb1993cab87b6d925a7fb5f848cdb51ed301531090",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Tajawal",
   "subfamily": "Regular",
-  "file": "arabic/tajawal/Tajawal-Regular.ttf",
+  "file": "patched/arabic/tajawal/Tajawal-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 465,
-  "sha256": "6882892da3e03527d5db2bbab3b48bde6ef2e878a43f522d1a4eebda90010a19",
-  "size_bytes": 60364
+  "sha256": "6dc90b223d37231723bf424ae7ff2137ca1d466659baa8ede171aca827e61de2",
+  "size_bytes": 60364,
+  "original_file": "originals/arabic/tajawal/Tajawal-Regular.ttf",
+  "original_sha256": "6882892da3e03527d5db2bbab3b48bde6ef2e878a43f522d1a4eebda90010a19",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Anton",
   "subfamily": "Regular",
-  "file": "display/anton/Anton-Regular.ttf",
+  "file": "originals/display/anton/Anton-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -667,12 +995,14 @@
   "latin": true,
   "glyphs": 1373,
   "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab",
-  "size_bytes": 170812
+  "size_bytes": 170812,
+  "original_file": "originals/display/anton/Anton-Regular.ttf",
+  "original_sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab"
  },
  {
   "family": "Archivo Black",
   "subfamily": "Regular",
-  "file": "display/archivoblack/ArchivoBlack-Regular.ttf",
+  "file": "originals/display/archivoblack/ArchivoBlack-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -680,12 +1010,14 @@
   "latin": true,
   "glyphs": 426,
   "sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180",
-  "size_bytes": 90988
+  "size_bytes": 90988,
+  "original_file": "originals/display/archivoblack/ArchivoBlack-Regular.ttf",
+  "original_sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180"
  },
  {
   "family": "Barlow Condensed",
   "subfamily": "Black",
-  "file": "display/barlowcondensed/BarlowCondensed-Black.ttf",
+  "file": "originals/display/barlowcondensed/BarlowCondensed-Black.ttf",
   "bucket": "display",
   "weight_class": 900,
   "variable_axes": [],
@@ -693,12 +1025,14 @@
   "latin": true,
   "glyphs": 694,
   "sha256": "e74b750df582c608f35db467b711b2b60d2217618e85e60b72b42dfd00446cab",
-  "size_bytes": 110828
+  "size_bytes": 110828,
+  "original_file": "originals/display/barlowcondensed/BarlowCondensed-Black.ttf",
+  "original_sha256": "e74b750df582c608f35db467b711b2b60d2217618e85e60b72b42dfd00446cab"
  },
  {
   "family": "Barlow Condensed",
   "subfamily": "Bold",
-  "file": "display/barlowcondensed/BarlowCondensed-Bold.ttf",
+  "file": "originals/display/barlowcondensed/BarlowCondensed-Bold.ttf",
   "bucket": "display",
   "weight_class": 700,
   "variable_axes": [],
@@ -706,12 +1040,14 @@
   "latin": true,
   "glyphs": 694,
   "sha256": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65",
-  "size_bytes": 109912
+  "size_bytes": 109912,
+  "original_file": "originals/display/barlowcondensed/BarlowCondensed-Bold.ttf",
+  "original_sha256": "e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65"
  },
  {
   "family": "Barlow Condensed",
   "subfamily": "ExtraBold",
-  "file": "display/barlowcondensed/BarlowCondensed-ExtraBold.ttf",
+  "file": "originals/display/barlowcondensed/BarlowCondensed-ExtraBold.ttf",
   "bucket": "display",
   "weight_class": 800,
   "variable_axes": [],
@@ -719,12 +1055,14 @@
   "latin": true,
   "glyphs": 694,
   "sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260",
-  "size_bytes": 110296
+  "size_bytes": 110296,
+  "original_file": "originals/display/barlowcondensed/BarlowCondensed-ExtraBold.ttf",
+  "original_sha256": "724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260"
  },
  {
   "family": "Barlow Condensed",
   "subfamily": "Medium",
-  "file": "display/barlowcondensed/BarlowCondensed-Medium.ttf",
+  "file": "originals/display/barlowcondensed/BarlowCondensed-Medium.ttf",
   "bucket": "display",
   "weight_class": 500,
   "variable_axes": [],
@@ -732,12 +1070,14 @@
   "latin": true,
   "glyphs": 694,
   "sha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17",
-  "size_bytes": 103360
+  "size_bytes": 103360,
+  "original_file": "originals/display/barlowcondensed/BarlowCondensed-Medium.ttf",
+  "original_sha256": "262bd143292ce479ee0cd09a42b47ab173fca8e9c6eb5ed0b5c8a845bc371d17"
  },
  {
   "family": "Barlow Condensed",
   "subfamily": "Regular",
-  "file": "display/barlowcondensed/BarlowCondensed-Regular.ttf",
+  "file": "originals/display/barlowcondensed/BarlowCondensed-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -745,12 +1085,14 @@
   "latin": true,
   "glyphs": 694,
   "sha256": "583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996",
-  "size_bytes": 102480
+  "size_bytes": 102480,
+  "original_file": "originals/display/barlowcondensed/BarlowCondensed-Regular.ttf",
+  "original_sha256": "583cec5da3b84bc4dc7c9c72e2a565c94d34e431518b19d7e250b7830ad5f996"
  },
  {
   "family": "Barlow Condensed",
   "subfamily": "SemiBold",
-  "file": "display/barlowcondensed/BarlowCondensed-SemiBold.ttf",
+  "file": "originals/display/barlowcondensed/BarlowCondensed-SemiBold.ttf",
   "bucket": "display",
   "weight_class": 600,
   "variable_axes": [],
@@ -758,12 +1100,14 @@
   "latin": true,
   "glyphs": 694,
   "sha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9",
-  "size_bytes": 109428
+  "size_bytes": 109428,
+  "original_file": "originals/display/barlowcondensed/BarlowCondensed-SemiBold.ttf",
+  "original_sha256": "7b619d14bc2327509a9ef32b0890f709626f7ecc9ff61191c2a4314c5499d2d9"
  },
  {
   "family": "Bebas Neue",
   "subfamily": "Regular",
-  "file": "display/bebasneue/BebasNeue-Regular.ttf",
+  "file": "originals/display/bebasneue/BebasNeue-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -771,12 +1115,14 @@
   "latin": true,
   "glyphs": 508,
   "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
-  "size_bytes": 61400
+  "size_bytes": 61400,
+  "original_file": "originals/display/bebasneue/BebasNeue-Regular.ttf",
+  "original_sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73"
  },
  {
   "family": "Bungee",
   "subfamily": "Regular",
-  "file": "display/bungee/Bungee-Regular.ttf",
+  "file": "originals/display/bungee/Bungee-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -784,12 +1130,14 @@
   "latin": true,
   "glyphs": 1063,
   "sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f",
-  "size_bytes": 118996
+  "size_bytes": 118996,
+  "original_file": "originals/display/bungee/Bungee-Regular.ttf",
+  "original_sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f"
  },
  {
   "family": "Michroma",
   "subfamily": "Regular",
-  "file": "display/michroma/Michroma-Regular.ttf",
+  "file": "originals/display/michroma/Michroma-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -797,12 +1145,14 @@
   "latin": true,
   "glyphs": 498,
   "sha256": "b62301163788bc5b7f8fcac0b74b184e34e1827e577b499ecb724da065098f87",
-  "size_bytes": 64344
+  "size_bytes": 64344,
+  "original_file": "originals/display/michroma/Michroma-Regular.ttf",
+  "original_sha256": "b62301163788bc5b7f8fcac0b74b184e34e1827e577b499ecb724da065098f87"
  },
  {
   "family": "Righteous",
   "subfamily": "Regular",
-  "file": "display/righteous/Righteous-Regular.ttf",
+  "file": "originals/display/righteous/Righteous-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -810,12 +1160,14 @@
   "latin": true,
   "glyphs": 372,
   "sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a",
-  "size_bytes": 43104
+  "size_bytes": 43104,
+  "original_file": "originals/display/righteous/Righteous-Regular.ttf",
+  "original_sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a"
  },
  {
   "family": "Russo One",
   "subfamily": "Regular",
-  "file": "display/russoone/RussoOne-Regular.ttf",
+  "file": "originals/display/russoone/RussoOne-Regular.ttf",
   "bucket": "display",
   "weight_class": 400,
   "variable_axes": [],
@@ -823,12 +1175,14 @@
   "latin": true,
   "glyphs": 413,
   "sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df",
-  "size_bytes": 39124
+  "size_bytes": 39124,
+  "original_file": "originals/display/russoone/RussoOne-Regular.ttf",
+  "original_sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df"
  },
  {
   "family": "DM Sans 9pt",
   "subfamily": "Italic",
-  "file": "english/dmsans/DMSans-Italic[opsz,wght].ttf",
+  "file": "originals/english/dmsans/DMSans-Italic[opsz,wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -849,12 +1203,14 @@
   "latin": true,
   "glyphs": 486,
   "sha256": "22259c0cc8237221b80f44c76ba8d36e6bce3cda72779f5b2773643d499720ae",
-  "size_bytes": 285040
+  "size_bytes": 285040,
+  "original_file": "originals/english/dmsans/DMSans-Italic[opsz,wght].ttf",
+  "original_sha256": "22259c0cc8237221b80f44c76ba8d36e6bce3cda72779f5b2773643d499720ae"
  },
  {
   "family": "DM Sans 9pt",
   "subfamily": "Regular",
-  "file": "english/dmsans/DMSans[opsz,wght].ttf",
+  "file": "originals/english/dmsans/DMSans[opsz,wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -875,12 +1231,14 @@
   "latin": true,
   "glyphs": 486,
   "sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
-  "size_bytes": 240164
+  "size_bytes": 240164,
+  "original_file": "originals/english/dmsans/DMSans[opsz,wght].ttf",
+  "original_sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d"
  },
  {
   "family": "Exo 2",
   "subfamily": "Italic",
-  "file": "english/exo2/Exo2-Italic[wght].ttf",
+  "file": "originals/english/exo2/Exo2-Italic[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -895,12 +1253,14 @@
   "latin": true,
   "glyphs": 1032,
   "sha256": "bad568cea9ed23d6ae4aea41ad3f7747752952aabdd85d7f01474af392a21b32",
-  "size_bytes": 302556
+  "size_bytes": 302556,
+  "original_file": "originals/english/exo2/Exo2-Italic[wght].ttf",
+  "original_sha256": "bad568cea9ed23d6ae4aea41ad3f7747752952aabdd85d7f01474af392a21b32"
  },
  {
   "family": "Exo 2",
   "subfamily": "Regular",
-  "file": "english/exo2/Exo2[wght].ttf",
+  "file": "originals/english/exo2/Exo2[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -915,12 +1275,14 @@
   "latin": true,
   "glyphs": 1033,
   "sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5",
-  "size_bytes": 303940
+  "size_bytes": 303940,
+  "original_file": "originals/english/exo2/Exo2[wght].ttf",
+  "original_sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5"
  },
  {
   "family": "Fredoka Light",
   "subfamily": "Regular",
-  "file": "english/fredoka/Fredoka[wdth,wght].ttf",
+  "file": "originals/english/fredoka/Fredoka[wdth,wght].ttf",
   "bucket": "english",
   "weight_class": 300,
   "variable_axes": [
@@ -941,12 +1303,14 @@
   "latin": true,
   "glyphs": 335,
   "sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8",
-  "size_bytes": 159184
+  "size_bytes": 159184,
+  "original_file": "originals/english/fredoka/Fredoka[wdth,wght].ttf",
+  "original_sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8"
  },
  {
   "family": "Inter",
   "subfamily": "Italic",
-  "file": "english/inter/Inter-Italic[opsz,wght].ttf",
+  "file": "originals/english/inter/Inter-Italic[opsz,wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -967,12 +1331,14 @@
   "latin": true,
   "glyphs": 2897,
   "sha256": "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6",
-  "size_bytes": 906596
+  "size_bytes": 906596,
+  "original_file": "originals/english/inter/Inter-Italic[opsz,wght].ttf",
+  "original_sha256": "acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6"
  },
  {
   "family": "Inter",
   "subfamily": "Regular",
-  "file": "english/inter/Inter[opsz,wght].ttf",
+  "file": "originals/english/inter/Inter[opsz,wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -993,12 +1359,14 @@
   "latin": true,
   "glyphs": 2933,
   "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
-  "size_bytes": 876576
+  "size_bytes": 876576,
+  "original_file": "originals/english/inter/Inter[opsz,wght].ttf",
+  "original_sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
  },
  {
   "family": "Manrope ExtraLight",
   "subfamily": "Regular",
-  "file": "english/manrope/Manrope[wght].ttf",
+  "file": "originals/english/manrope/Manrope[wght].ttf",
   "bucket": "english",
   "weight_class": 200,
   "variable_axes": [
@@ -1013,12 +1381,14 @@
   "latin": true,
   "glyphs": 742,
   "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
-  "size_bytes": 164700
+  "size_bytes": 164700,
+  "original_file": "originals/english/manrope/Manrope[wght].ttf",
+  "original_sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6"
  },
  {
   "family": "Montserrat Thin",
   "subfamily": "Italic",
-  "file": "english/montserrat/Montserrat-Italic[wght].ttf",
+  "file": "originals/english/montserrat/Montserrat-Italic[wght].ttf",
   "bucket": "english",
   "weight_class": 100,
   "variable_axes": [
@@ -1033,12 +1403,14 @@
   "latin": true,
   "glyphs": 2791,
   "sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c",
-  "size_bytes": 762376
+  "size_bytes": 762376,
+  "original_file": "originals/english/montserrat/Montserrat-Italic[wght].ttf",
+  "original_sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c"
  },
  {
   "family": "Montserrat Thin",
   "subfamily": "Regular",
-  "file": "english/montserrat/Montserrat[wght].ttf",
+  "file": "originals/english/montserrat/Montserrat[wght].ttf",
   "bucket": "english",
   "weight_class": 100,
   "variable_axes": [
@@ -1053,12 +1425,14 @@
   "latin": true,
   "glyphs": 2747,
   "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
-  "size_bytes": 744936
+  "size_bytes": 744936,
+  "original_file": "originals/english/montserrat/Montserrat[wght].ttf",
+  "original_sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7"
  },
  {
   "family": "Oswald",
   "subfamily": "Regular",
-  "file": "english/oswald/Oswald[wght].ttf",
+  "file": "originals/english/oswald/Oswald[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1073,12 +1447,14 @@
   "latin": true,
   "glyphs": 883,
   "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
-  "size_bytes": 172088
+  "size_bytes": 172088,
+  "original_file": "originals/english/oswald/Oswald[wght].ttf",
+  "original_sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817"
  },
  {
   "family": "Outfit Thin",
   "subfamily": "Regular",
-  "file": "english/outfit/Outfit[wght].ttf",
+  "file": "originals/english/outfit/Outfit[wght].ttf",
   "bucket": "english",
   "weight_class": 100,
   "variable_axes": [
@@ -1093,12 +1469,14 @@
   "latin": true,
   "glyphs": 416,
   "sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade",
-  "size_bytes": 110884
+  "size_bytes": 110884,
+  "original_file": "originals/english/outfit/Outfit[wght].ttf",
+  "original_sha256": "fc7287273e66929776e2ba54f144fe699080bec29f61bf649d70d871468aeade"
  },
  {
   "family": "Playfair Display",
   "subfamily": "Italic",
-  "file": "english/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+  "file": "originals/english/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1113,12 +1491,14 @@
   "latin": true,
   "glyphs": 1101,
   "sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b",
-  "size_bytes": 278688
+  "size_bytes": 278688,
+  "original_file": "originals/english/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+  "original_sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b"
  },
  {
   "family": "Playfair Display",
   "subfamily": "Regular",
-  "file": "english/playfairdisplay/PlayfairDisplay[wght].ttf",
+  "file": "originals/english/playfairdisplay/PlayfairDisplay[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1133,12 +1513,14 @@
   "latin": true,
   "glyphs": 1103,
   "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
-  "size_bytes": 300724
+  "size_bytes": 300724,
+  "original_file": "originals/english/playfairdisplay/PlayfairDisplay[wght].ttf",
+  "original_sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6"
  },
  {
   "family": "Plus Jakarta Sans",
   "subfamily": "Italic",
-  "file": "english/plusjakartasans/PlusJakartaSans-Italic[wght].ttf",
+  "file": "originals/english/plusjakartasans/PlusJakartaSans-Italic[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1153,12 +1535,14 @@
   "latin": true,
   "glyphs": 1188,
   "sha256": "9529eb888668b6a3c6dd75b6341a2fc5263fb6c9e788822e6117c29dd9e8b115",
-  "size_bytes": 183188
+  "size_bytes": 183188,
+  "original_file": "originals/english/plusjakartasans/PlusJakartaSans-Italic[wght].ttf",
+  "original_sha256": "9529eb888668b6a3c6dd75b6341a2fc5263fb6c9e788822e6117c29dd9e8b115"
  },
  {
   "family": "Plus Jakarta Sans",
   "subfamily": "Regular",
-  "file": "english/plusjakartasans/PlusJakartaSans[wght].ttf",
+  "file": "originals/english/plusjakartasans/PlusJakartaSans[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1173,12 +1557,14 @@
   "latin": true,
   "glyphs": 1188,
   "sha256": "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8",
-  "size_bytes": 176288
+  "size_bytes": 176288,
+  "original_file": "originals/english/plusjakartasans/PlusJakartaSans[wght].ttf",
+  "original_sha256": "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8"
  },
  {
   "family": "Poppins Black",
   "subfamily": "Regular",
-  "file": "english/poppins/Poppins-Black.ttf",
+  "file": "originals/english/poppins/Poppins-Black.ttf",
   "bucket": "english",
   "weight_class": 900,
   "variable_axes": [],
@@ -1186,12 +1572,14 @@
   "latin": true,
   "glyphs": 1060,
   "sha256": "d82aaaf98a9283f9a8edd24e51173337d8eaf09e25cd3d98831f8ec8461748a1",
-  "size_bytes": 153440
+  "size_bytes": 153440,
+  "original_file": "originals/english/poppins/Poppins-Black.ttf",
+  "original_sha256": "d82aaaf98a9283f9a8edd24e51173337d8eaf09e25cd3d98831f8ec8461748a1"
  },
  {
   "family": "Poppins",
   "subfamily": "Bold",
-  "file": "english/poppins/Poppins-Bold.ttf",
+  "file": "originals/english/poppins/Poppins-Bold.ttf",
   "bucket": "english",
   "weight_class": 700,
   "variable_axes": [],
@@ -1199,12 +1587,14 @@
   "latin": true,
   "glyphs": 1060,
   "sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
-  "size_bytes": 155996
+  "size_bytes": 155996,
+  "original_file": "originals/english/poppins/Poppins-Bold.ttf",
+  "original_sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c"
  },
  {
   "family": "Poppins ExtraBold",
   "subfamily": "Regular",
-  "file": "english/poppins/Poppins-ExtraBold.ttf",
+  "file": "originals/english/poppins/Poppins-ExtraBold.ttf",
   "bucket": "english",
   "weight_class": 800,
   "variable_axes": [],
@@ -1212,12 +1602,14 @@
   "latin": true,
   "glyphs": 1060,
   "sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1",
-  "size_bytes": 154836
+  "size_bytes": 154836,
+  "original_file": "originals/english/poppins/Poppins-ExtraBold.ttf",
+  "original_sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1"
  },
  {
   "family": "Poppins Medium",
   "subfamily": "Regular",
-  "file": "english/poppins/Poppins-Medium.ttf",
+  "file": "originals/english/poppins/Poppins-Medium.ttf",
   "bucket": "english",
   "weight_class": 500,
   "variable_axes": [],
@@ -1225,12 +1617,14 @@
   "latin": true,
   "glyphs": 1060,
   "sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
-  "size_bytes": 158576
+  "size_bytes": 158576,
+  "original_file": "originals/english/poppins/Poppins-Medium.ttf",
+  "original_sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05"
  },
  {
   "family": "Poppins",
   "subfamily": "Regular",
-  "file": "english/poppins/Poppins-Regular.ttf",
+  "file": "originals/english/poppins/Poppins-Regular.ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [],
@@ -1238,12 +1632,14 @@
   "latin": true,
   "glyphs": 1060,
   "sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
-  "size_bytes": 160316
+  "size_bytes": 160316,
+  "original_file": "originals/english/poppins/Poppins-Regular.ttf",
+  "original_sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba"
  },
  {
   "family": "Poppins SemiBold",
   "subfamily": "Regular",
-  "file": "english/poppins/Poppins-SemiBold.ttf",
+  "file": "originals/english/poppins/Poppins-SemiBold.ttf",
   "bucket": "english",
   "weight_class": 600,
   "variable_axes": [],
@@ -1251,12 +1647,14 @@
   "latin": true,
   "glyphs": 1060,
   "sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286",
-  "size_bytes": 157312
+  "size_bytes": 157312,
+  "original_file": "originals/english/poppins/Poppins-SemiBold.ttf",
+  "original_sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
  },
  {
   "family": "Rajdhani",
   "subfamily": "Bold",
-  "file": "english/rajdhani/Rajdhani-Bold.ttf",
+  "file": "originals/english/rajdhani/Rajdhani-Bold.ttf",
   "bucket": "english",
   "weight_class": 700,
   "variable_axes": [],
@@ -1264,12 +1662,14 @@
   "latin": true,
   "glyphs": 1100,
   "sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
-  "size_bytes": 400680
+  "size_bytes": 400680,
+  "original_file": "originals/english/rajdhani/Rajdhani-Bold.ttf",
+  "original_sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd"
  },
  {
   "family": "Rajdhani",
   "subfamily": "Medium",
-  "file": "english/rajdhani/Rajdhani-Medium.ttf",
+  "file": "originals/english/rajdhani/Rajdhani-Medium.ttf",
   "bucket": "english",
   "weight_class": 500,
   "variable_axes": [],
@@ -1277,12 +1677,14 @@
   "latin": true,
   "glyphs": 1100,
   "sha256": "12ff7dcfe4c206e3875ac53b1762eab57de6a2fa7f5a86c26b97b88d6591eac2",
-  "size_bytes": 384348
+  "size_bytes": 384348,
+  "original_file": "originals/english/rajdhani/Rajdhani-Medium.ttf",
+  "original_sha256": "12ff7dcfe4c206e3875ac53b1762eab57de6a2fa7f5a86c26b97b88d6591eac2"
  },
  {
   "family": "Rajdhani",
   "subfamily": "Regular",
-  "file": "english/rajdhani/Rajdhani-Regular.ttf",
+  "file": "originals/english/rajdhani/Rajdhani-Regular.ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [],
@@ -1290,12 +1692,14 @@
   "latin": true,
   "glyphs": 1100,
   "sha256": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98",
-  "size_bytes": 377860
+  "size_bytes": 377860,
+  "original_file": "originals/english/rajdhani/Rajdhani-Regular.ttf",
+  "original_sha256": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98"
  },
  {
   "family": "Rajdhani",
   "subfamily": "SemiBold",
-  "file": "english/rajdhani/Rajdhani-SemiBold.ttf",
+  "file": "originals/english/rajdhani/Rajdhani-SemiBold.ttf",
   "bucket": "english",
   "weight_class": 600,
   "variable_axes": [],
@@ -1303,12 +1707,14 @@
   "latin": true,
   "glyphs": 1100,
   "sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da",
-  "size_bytes": 390340
+  "size_bytes": 390340,
+  "original_file": "originals/english/rajdhani/Rajdhani-SemiBold.ttf",
+  "original_sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da"
  },
  {
   "family": "Roboto",
   "subfamily": "Italic",
-  "file": "english/roboto/Roboto-Italic[wdth,wght].ttf",
+  "file": "originals/english/roboto/Roboto-Italic[wdth,wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1329,12 +1735,14 @@
   "latin": true,
   "glyphs": 1326,
   "sha256": "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182",
-  "size_bytes": 530944
+  "size_bytes": 530944,
+  "original_file": "originals/english/roboto/Roboto-Italic[wdth,wght].ttf",
+  "original_sha256": "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182"
  },
  {
   "family": "Roboto",
   "subfamily": "Regular",
-  "file": "english/roboto/Roboto[wdth,wght].ttf",
+  "file": "originals/english/roboto/Roboto[wdth,wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1355,12 +1763,14 @@
   "latin": true,
   "glyphs": 1326,
   "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134",
-  "size_bytes": 488584
+  "size_bytes": 488584,
+  "original_file": "originals/english/roboto/Roboto[wdth,wght].ttf",
+  "original_sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134"
  },
  {
   "family": "Sora",
   "subfamily": "Regular",
-  "file": "english/sora/Sora[wght].ttf",
+  "file": "originals/english/sora/Sora[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1375,12 +1785,14 @@
   "latin": true,
   "glyphs": 513,
   "sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c",
-  "size_bytes": 111400
+  "size_bytes": 111400,
+  "original_file": "originals/english/sora/Sora[wght].ttf",
+  "original_sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c"
  },
  {
   "family": "Space Grotesk Light",
   "subfamily": "Regular",
-  "file": "english/spacegrotesk/SpaceGrotesk[wght].ttf",
+  "file": "originals/english/spacegrotesk/SpaceGrotesk[wght].ttf",
   "bucket": "english",
   "weight_class": 300,
   "variable_axes": [
@@ -1395,12 +1807,14 @@
   "latin": true,
   "glyphs": 1001,
   "sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72",
-  "size_bytes": 136676
+  "size_bytes": 136676,
+  "original_file": "originals/english/spacegrotesk/SpaceGrotesk[wght].ttf",
+  "original_sha256": "acad6de1fc93436f5c0f1f4137751ef04f1aea3063e7036535970ffcfbd79f72"
  },
  {
   "family": "Syne",
   "subfamily": "Regular",
-  "file": "english/syne/Syne[wght].ttf",
+  "file": "originals/english/syne/Syne[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1415,12 +1829,14 @@
   "latin": true,
   "glyphs": 711,
   "sha256": "ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a",
-  "size_bytes": 146980
+  "size_bytes": 146980,
+  "original_file": "originals/english/syne/Syne[wght].ttf",
+  "original_sha256": "ce5ac77142a65cab2248a1a2ebb740b1d4d9c20b52488877d3ff664d1356104a"
  },
  {
   "family": "Urbanist",
   "subfamily": "Italic",
-  "file": "english/urbanist/Urbanist-Italic[wght].ttf",
+  "file": "originals/english/urbanist/Urbanist-Italic[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1435,12 +1851,14 @@
   "latin": true,
   "glyphs": 496,
   "sha256": "05ac7a65decda23806d1678d44b8ef23dd656d6793555499dd79ee24c3e777ed",
-  "size_bytes": 87508
+  "size_bytes": 87508,
+  "original_file": "originals/english/urbanist/Urbanist-Italic[wght].ttf",
+  "original_sha256": "05ac7a65decda23806d1678d44b8ef23dd656d6793555499dd79ee24c3e777ed"
  },
  {
   "family": "Urbanist",
   "subfamily": "Regular",
-  "file": "english/urbanist/Urbanist[wght].ttf",
+  "file": "originals/english/urbanist/Urbanist[wght].ttf",
   "bucket": "english",
   "weight_class": 400,
   "variable_axes": [
@@ -1455,12 +1873,14 @@
   "latin": true,
   "glyphs": 496,
   "sha256": "748362d51eb276840e9f0023cd2d98299bf709a95fb3a5ae4ffcb624c638ebb9",
-  "size_bytes": 84840
+  "size_bytes": 84840,
+  "original_file": "originals/english/urbanist/Urbanist[wght].ttf",
+  "original_sha256": "748362d51eb276840e9f0023cd2d98299bf709a95fb3a5ae4ffcb624c638ebb9"
  },
  {
   "family": "Fira Code Light",
   "subfamily": "Regular",
-  "file": "monospace/firacode/FiraCode[wght].ttf",
+  "file": "originals/monospace/firacode/FiraCode[wght].ttf",
   "bucket": "monospace",
   "weight_class": 300,
   "variable_axes": [
@@ -1475,12 +1895,14 @@
   "latin": true,
   "glyphs": 1857,
   "sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb",
-  "size_bytes": 260364
+  "size_bytes": 260364,
+  "original_file": "originals/monospace/firacode/FiraCode[wght].ttf",
+  "original_sha256": "9335b082b3c7850d98a64b584f3417f65355f3471278bb5eeb8c6c0e8657aeeb"
  },
  {
   "family": "IBM Plex Mono",
   "subfamily": "Bold",
-  "file": "monospace/ibmplexmono/IBMPlexMono-Bold.ttf",
+  "file": "originals/monospace/ibmplexmono/IBMPlexMono-Bold.ttf",
   "bucket": "monospace",
   "weight_class": 700,
   "variable_axes": [],
@@ -1488,12 +1910,14 @@
   "latin": true,
   "glyphs": 1033,
   "sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be",
-  "size_bytes": 137784
+  "size_bytes": 137784,
+  "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-Bold.ttf",
+  "original_sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be"
  },
  {
   "family": "IBM Plex Mono Medium",
   "subfamily": "Regular",
-  "file": "monospace/ibmplexmono/IBMPlexMono-Medium.ttf",
+  "file": "originals/monospace/ibmplexmono/IBMPlexMono-Medium.ttf",
   "bucket": "monospace",
   "weight_class": 500,
   "variable_axes": [],
@@ -1501,12 +1925,14 @@
   "latin": true,
   "glyphs": 1033,
   "sha256": "a9b4c49bb299e05b5f6c481e7fb5e78943d2793249a0c8874ab574a2d1ea6755",
-  "size_bytes": 136704
+  "size_bytes": 136704,
+  "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-Medium.ttf",
+  "original_sha256": "a9b4c49bb299e05b5f6c481e7fb5e78943d2793249a0c8874ab574a2d1ea6755"
  },
  {
   "family": "IBM Plex Mono",
   "subfamily": "Regular",
-  "file": "monospace/ibmplexmono/IBMPlexMono-Regular.ttf",
+  "file": "originals/monospace/ibmplexmono/IBMPlexMono-Regular.ttf",
   "bucket": "monospace",
   "weight_class": 400,
   "variable_axes": [],
@@ -1514,12 +1940,14 @@
   "latin": true,
   "glyphs": 1033,
   "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
-  "size_bytes": 135580
+  "size_bytes": 135580,
+  "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-Regular.ttf",
+  "original_sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46"
  },
  {
   "family": "IBM Plex Mono SemiBold",
   "subfamily": "Regular",
-  "file": "monospace/ibmplexmono/IBMPlexMono-SemiBold.ttf",
+  "file": "originals/monospace/ibmplexmono/IBMPlexMono-SemiBold.ttf",
   "bucket": "monospace",
   "weight_class": 600,
   "variable_axes": [],
@@ -1527,12 +1955,14 @@
   "latin": true,
   "glyphs": 1033,
   "sha256": "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46",
-  "size_bytes": 140216
+  "size_bytes": 140216,
+  "original_file": "originals/monospace/ibmplexmono/IBMPlexMono-SemiBold.ttf",
+  "original_sha256": "d3c38e55c78f5b0f28009fddba4834ec503278936a5986032424c9bd2d23aa46"
  },
  {
   "family": "JetBrains Mono",
   "subfamily": "Italic",
-  "file": "monospace/jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
+  "file": "originals/monospace/jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
   "bucket": "monospace",
   "weight_class": 400,
   "variable_axes": [
@@ -1547,12 +1977,14 @@
   "latin": true,
   "glyphs": 1179,
   "sha256": "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558",
-  "size_bytes": 191556
+  "size_bytes": 191556,
+  "original_file": "originals/monospace/jetbrainsmono/JetBrainsMono-Italic[wght].ttf",
+  "original_sha256": "85ae2a5cd3f56baf1ce1c21a851322c58e3d8fbe8e8ad4a4d090a820dd7fe558"
  },
  {
   "family": "JetBrains Mono",
   "subfamily": "Regular",
-  "file": "monospace/jetbrainsmono/JetBrainsMono[wght].ttf",
+  "file": "originals/monospace/jetbrainsmono/JetBrainsMono[wght].ttf",
   "bucket": "monospace",
   "weight_class": 400,
   "variable_axes": [
@@ -1567,12 +1999,14 @@
   "latin": true,
   "glyphs": 1179,
   "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
-  "size_bytes": 187208
+  "size_bytes": 187208,
+  "original_file": "originals/monospace/jetbrainsmono/JetBrainsMono[wght].ttf",
+  "original_sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda"
  },
  {
   "family": "Space Mono",
   "subfamily": "Bold",
-  "file": "monospace/spacemono/SpaceMono-Bold.ttf",
+  "file": "originals/monospace/spacemono/SpaceMono-Bold.ttf",
   "bucket": "monospace",
   "weight_class": 700,
   "variable_axes": [],
@@ -1580,12 +2014,14 @@
   "latin": true,
   "glyphs": 765,
   "sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59",
-  "size_bytes": 98232
+  "size_bytes": 98232,
+  "original_file": "originals/monospace/spacemono/SpaceMono-Bold.ttf",
+  "original_sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59"
  },
  {
   "family": "Space Mono",
   "subfamily": "Regular",
-  "file": "monospace/spacemono/SpaceMono-Regular.ttf",
+  "file": "originals/monospace/spacemono/SpaceMono-Regular.ttf",
   "bucket": "monospace",
   "weight_class": 400,
   "variable_axes": [],
@@ -1593,12 +2029,14 @@
   "latin": true,
   "glyphs": 765,
   "sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18",
-  "size_bytes": 99356
+  "size_bytes": 99356,
+  "original_file": "originals/monospace/spacemono/SpaceMono-Regular.ttf",
+  "original_sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18"
  },
  {
   "family": "Ubuntu Mono",
   "subfamily": "Bold",
-  "file": "monospace/ubuntumono/UbuntuMono-Bold.ttf",
+  "file": "originals/monospace/ubuntumono/UbuntuMono-Bold.ttf",
   "bucket": "monospace",
   "weight_class": 700,
   "variable_axes": [],
@@ -1606,12 +2044,14 @@
   "latin": true,
   "glyphs": 1296,
   "sha256": "11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b",
-  "size_bytes": 191400
+  "size_bytes": 191400,
+  "original_file": "originals/monospace/ubuntumono/UbuntuMono-Bold.ttf",
+  "original_sha256": "11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b"
  },
  {
   "family": "Ubuntu Mono",
   "subfamily": "Regular",
-  "file": "monospace/ubuntumono/UbuntuMono-Regular.ttf",
+  "file": "originals/monospace/ubuntumono/UbuntuMono-Regular.ttf",
   "bucket": "monospace",
   "weight_class": 400,
   "variable_axes": [],
@@ -1619,48 +2059,68 @@
   "latin": true,
   "glyphs": 1296,
   "sha256": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63",
-  "size_bytes": 205748
+  "size_bytes": 205748,
+  "original_file": "originals/monospace/ubuntumono/UbuntuMono-Regular.ttf",
+  "original_sha256": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63"
  },
  {
   "family": "Changa",
   "subfamily": "Bold",
-  "file": "arabic/changa/Changa-Bold.ttf",
+  "file": "patched/arabic/changa/Changa-Bold.ttf",
   "bucket": "arabic",
   "weight_class": 700,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 793,
-  "sha256": "dc11d5f3c524edf622e66f80230a0cf63949a350e048a103dad543b46cebf8c3",
+  "sha256": "e0a4d13d816faf3fa270e62a11fa6844d689b4426aa2b145b49681bb516d3b50",
   "size_bytes": 107948,
-  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)"
+  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)",
+  "original_file": "originals/arabic/changa/Changa-Bold.ttf",
+  "original_sha256": "dc11d5f3c524edf622e66f80230a0cf63949a350e048a103dad543b46cebf8c3",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Changa",
   "subfamily": "Regular",
-  "file": "arabic/changa/Changa-Regular.ttf",
+  "file": "patched/arabic/changa/Changa-Regular.ttf",
   "bucket": "arabic",
   "weight_class": 400,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 793,
-  "sha256": "bee3e06311c05f5c12dc6bed03b0e6c7db2bd29db51a2dc1d53beacc876bcef2",
+  "sha256": "28b5018f9bb0386b4464d27ef97c9f922190694f6895646fc7146ffd8f13ca3a",
   "size_bytes": 108420,
-  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)"
+  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)",
+  "original_file": "originals/arabic/changa/Changa-Regular.ttf",
+  "original_sha256": "bee3e06311c05f5c12dc6bed03b0e6c7db2bd29db51a2dc1d53beacc876bcef2",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  },
  {
   "family": "Changa",
   "subfamily": "SemiBold",
-  "file": "arabic/changa/Changa-SemiBold.ttf",
+  "file": "patched/arabic/changa/Changa-SemiBold.ttf",
   "bucket": "arabic",
   "weight_class": 600,
   "variable_axes": [],
   "arabic_basic": true,
   "latin": true,
   "glyphs": 793,
-  "sha256": "99866452445ed95a240173377112aa0ed2d340ad40d1b46190f00b82e11ca031",
+  "sha256": "dfea33d8b5af7ac3eb52508b1b546d843ae324de610d827e1e98e349216b7944",
   "size_bytes": 107212,
-  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)"
+  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)",
+  "original_file": "originals/arabic/changa/Changa-SemiBold.ttf",
+  "original_sha256": "99866452445ed95a240173377112aa0ed2d340ad40d1b46190f00b82e11ca031",
+  "patch": {
+   "id": "arabic-pfb-isolated-cmap-alias-v2",
+   "aliases": 42
+  }
  }
 ]

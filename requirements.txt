@@ -12,3 +12,7 @@ pytest==9.2.0
 # FFmpeg is a system dependency (apt install ffmpeg), not a pip package.
 # GPU (CUDA) wheels for ctranslate2 are only needed on the target machine;
 # the tested path here is CPU int8. See docs/HARDWARE_PLAN.md.
+Pillow==10.4.0
+fontTools==4.55.0
+uharfbuzz==0.56.4
+python-bidi==0.6.12

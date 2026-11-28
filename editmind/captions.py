@@ -348,6 +348,7 @@ def write_captions(
 # fail-loud font resolution (never silent DejaVu fallback).
 
 from . import typex as _tx
+from . import textgate as _tgate
 
 # Legacy profile name -> TypeX category, so old style configs still render,
 # just through the professional path.
@@ -532,6 +533,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 {style}
+{style.replace('TypeX,', 'TypeXDim,', 1)}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -558,14 +560,57 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                              + "{\\1c" + prim + "&}")
                 out.append(piece)
             body_lines.append("".join(out))
-        body = "\\N".join(body_lines)
-        body = wrap_for_burn(body.replace("\\N", "\n")).replace("\n", "\\N")
-        kf = _kf_words(c) if animate_words else None
-        if kf:  # karaoke uses the unwrapped single line to keep timing honest
-            kf = wrap_for_burn(kf)
-            events.append(f"Dialogue: 0,{_fmt_ass(c['start'])},"
-                          f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{kf}")
-        else:
-            events.append(f"Dialogue: 0,{_fmt_ass(c['start'])},"
-                          f"{_fmt_ass(c['end'])},TypeX,,0,0,0,,{shrink}{anim}{body}")
+        # --- positioned emission (user 30374046 items 3+4): visual order
+        # is computed ONCE here (textgate.visual_word_order, UBA-verified)
+        # and every fragment is placed with an absolute \pos, so libass
+        # never reorders anything. RTL cue: first spoken word at the RIGHT
+        # edge, line flows leftward, Latin terms LTR inside. Karaoke = dim
+        # base layer (full cue interval) + bright word layer at each word's
+        # REAL timing: the sweep follows speech, in the corrected order.
+        line_h = int(fit_size * 1.35)
+        bottom = h - margin_v
+        n_lines = len(lines)
+        for li, line in enumerate(lines):
+            cy = bottom - (n_lines - 1 - li) * line_h - int(fit_size * 0.55)
+            frags = []  # (text, is_latin, word_index_in_line)
+            for wi, word in enumerate(line.split()):
+                for chunk, is_lat in _latin_runs(word):
+                    if chunk.strip():
+                        frags.append((chunk.strip(), is_lat, wi))
+            if not frags:
+                continue
+            order = _tgate.visual_word_order([f[0] for f in frags])
+            space_w = max(4, _pil_measure(" ", ar_file, fit_size) // 2)
+            widths = [_pil_measure(t, lat_file if isl else ar_file, fit_size)
+                      for t, isl, _ in frags]
+            total = sum(widths) + space_w * (len(frags) - 1)
+            x = w / 2 + total / 2  # right edge of the line
+            for oi in reversed(order):  # rightmost fragment first
+                text, is_lat, wi = frags[oi]
+                fw = widths[oi]
+                cx = x - fw / 2
+                x -= fw + space_w
+                fn = f"{{\\fn{lat}}}" if is_lat else ""
+                bare = text.strip(".,!?:;()[]{}\"'")
+                hi_tag = ("{\\1c" + hi + "&}") if (is_lat and bare in kw) else ""
+                base_tags = f"{{\\an5\\pos({cx:.0f},{cy}){shrink}}}{fn}"
+                events.append(
+                    f"Dialogue: 0,{_fmt_ass(c['start'])},{_fmt_ass(c['end'])},"
+                    f"TypeXDim,,0,0,0,,{base_tags}{{\\1c&H00808080&}}{text}")
+                span = None
+                if animate_words and c.get("words"):
+                    matches = [t for t in c["words"]
+                               if _norm_word(t["word"]) == _norm_word(text)]
+                    if matches:
+                        t0 = min(m["start"] for m in matches)
+                        t1 = max(m["end"] for m in matches)
+                        span = (t0, max(t1, t0 + 0.08))
+                if span:
+                    events.append(
+                        f"Dialogue: 1,{_fmt_ass(span[0])},{_fmt_ass(span[1])},"
+                        f"TypeX,,0,0,0,,{base_tags}{anim}{hi_tag}{text}")
     return header + "\n".join(events) + "\n"
+
+
+def _norm_word(w: str) -> str:
+    return w.strip().strip(".,!?:;()[]{}\"'").lower()

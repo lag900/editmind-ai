@@ -1,11 +1,27 @@
-"""Add Arabic Presentation Forms-B ISOLATED cmap aliases.
+"""fontfix: documented repair of gftools-stripped Arabic PF-B cmap entries.
 
-libass's FriBidi joining path resolves isolated Arabic letters to PF-B
-codepoints (FE8D etc). gftools-built fonts strip those cmap entries, so the
-glyphs render as .notdef (dropped). The isolated form of these letters is
-glyph-identical to the base letter, so alias PF-B -> base glyph id.
+User directive (Telegram 30374046, item 7): originals are NEVER modified.
+patch_font() reads an original and writes a SEPARATE patched file; every
+patch is recorded in a manifest (original sha256, patched sha256, patch id,
+reason). Why the patch exists: libass's FriBidi joining path resolves
+isolated-context Arabic letters to Presentation Forms-B codepoints; fonts
+built with gftools strip those cmap entries, so the glyphs render as
+.notdef (dropped letters / tofu). The isolated form of these letters is
+glyph-identical to the base letter, so aliasing is exact. Lam-alef PF-B
+ligatures are aliased to the font's own ligature glyph when one exists
+(named uniFEFx or discoverable via GSUB rlig); fonts without one cannot be
+repaired this way and must fail the textgate font check instead.
 """
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
 from fontTools.ttLib import TTFont
+
+PATCH_ID = "arabic-pfb-isolated-cmap-alias-v2"
 
 ISOLATED = {  # PF-B isolated codepoint -> base Arabic codepoint
     0xFE80: 0x0621, 0xFE83: 0x0622, 0xFE85: 0x0623, 0xFE87: 0x0625,
@@ -21,22 +37,99 @@ ISOLATED = {  # PF-B isolated codepoint -> base Arabic codepoint
     0xFE78: 0x064F, 0xFE7A: 0x0650, 0xFE7C: 0x0651, 0xFE7E: 0x0652,
 }
 
-def patch(path, out=None):
-    f = TTFont(path, fontNumber=0)
+# lam-alef PF-B ligatures -> (lam, alef-variant) base codepoints
+LAM_ALEF = {
+    0xFEF5: (0x0644, 0x0622), 0xFEF6: (0x0644, 0x0622),
+    0xFEF7: (0x0644, 0x0623), 0xFEF8: (0x0644, 0x0623),
+    0xFEF9: (0x0644, 0x0625), 0xFEFA: (0x0644, 0x0625),
+    0xFEFB: (0x0644, 0x0627), 0xFEFC: (0x0644, 0x0627),
+}
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _ligature_glyph(font: TTFont, first: str, second: str) -> str | None:
+    """Find the rlig/liga ligature glyph for (first, second) via GSUB."""
+    if "GSUB" not in font:
+        return None
+    glyph_order = font.getGlyphOrder()
+    try:
+        for rec in font["GSUB"].table.FeatureList.FeatureRecord:
+            if rec.FeatureTag not in ("rlig", "liga", "ccmp"):
+                continue
+            for idx in rec.Feature.LookupListIndex:
+                lookup = font["GSUB"].table.LookupList.Lookup[idx]
+                for st in lookup.SubTable:
+                    if st.LookupType != 4:  # LigatureSubst
+                        continue
+                    for gname, ligs in st.ligatures.items():
+                        if gname != first:
+                            continue
+                        for lig in ligs:
+                            if lig.Component == [second]:
+                                return lig.LigGlyph
+    except Exception:
+        return None
+    return None
+
+
+def arabic_cmap_gaps(path: str | Path) -> dict:
+    """What the libass/FriBidi path needs but the cmap lacks. Pure read."""
+    f = TTFont(str(path), fontNumber=0)
     cmap = f.getBestCmap()
-    added = []
+    if 0x0627 not in cmap:
+        return {"arabic": False, "missing_isolated": [], "missing_lam_alef": []}
+    miss_iso = {cp: b for cp, b in ISOLATED.items()
+                if cp not in cmap and b in cmap}
+    miss_la = [cp for cp in LAM_ALEF if cp not in cmap]
+    return {"arabic": True, "missing_isolated": miss_iso,
+            "missing_lam_alef": miss_la}
+
+
+def patch_font(original: str | Path, patched: str | Path) -> dict:
+    """Write a documented patched copy; the original is never touched."""
+    original, patched = Path(original), Path(patched)
+    f = TTFont(str(original), fontNumber=0)
+    cmap = f.getBestCmap()
+    order = set(f.getGlyphOrder())
+    aliases: dict[str, str] = {}
+    la_unrepairable: list[str] = []
+
+    def add(cp: int, glyph: str) -> None:
+        for table in f["cmap"].tables:
+            if table.isUnicode():
+                table.cmap.setdefault(cp, glyph)
+        aliases[f"U+{cp:04X}"] = glyph
+
     for pf, base in ISOLATED.items():
         if pf not in cmap and base in cmap:
-            glyph = cmap[base]
-            for table in f["cmap"].tables:
-                if table.isUnicode() and pf not in table.cmap:
-                    table.cmap[pf] = glyph
-            added.append(hex(pf))
-    if added:
-        f.save(out or path)
-    return added
-
-if __name__ == "__main__":
-    import sys
-    for p in sys.argv[1:]:
-        print(p, "added:", patch(p))
+            add(pf, cmap[base])
+    for pf, (lam, alef) in LAM_ALEF.items():
+        if pf in cmap:
+            continue
+        named = f"uni{pf:04X}"
+        if named in order:
+            add(pf, named)
+        elif lam in cmap and alef in cmap:
+            lig = _ligature_glyph(f, cmap[lam], cmap[alef])
+            if lig:
+                add(pf, lig)
+            else:
+                la_unrepairable.append(f"U+{pf:04X}")
+    if aliases:
+        patched.parent.mkdir(parents=True, exist_ok=True)
+        f.save(str(patched))
+    manifest = {
+        "patch_id": PATCH_ID,
+        "applied_at": datetime.now(timezone.utc).isoformat(),
+        "original": str(original), "original_sha256": _sha256(original),
+        "patched": str(patched) if aliases else None,
+        "patched_sha256": _sha256(patched) if aliases else None,
+        "aliases_added": aliases,
+        "lam_alef_unrepairable": la_unrepairable,
+        "reason": "gftools-stripped Arabic PF-B cmap entries break the "
+                  "libass/FriBidi render path (dropped isolated letters)",
+    }
+    return manifest

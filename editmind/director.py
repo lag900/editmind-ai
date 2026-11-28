@@ -227,6 +227,27 @@ class Director:
             self.decide("captions_quality", "clean" if not problems else problems,
                         "cue overlap/over-length check on the burn captions",
                         {"cues": len(cues)})
+            if burn and burn.endswith(".ass") and cues:
+                # render-level text gate (user 30374046): burn a solid-bg
+                # proof of the first cues and OCR + ink-verify it against
+                # the intended strings. A failure is a quality problem,
+                # never silently shipped.
+                from .textgate import proof_burn_check
+                verdicts = proof_burn_check(burn, cues, play_res=(
+                    probe(path).width, probe(path).height))
+                bad = [v for v in verdicts if not v.ok]
+                self.decide("caption_text_gate",
+                            "pass" if not bad else [
+                                {"missing": v.missing_words,
+                                 "order_ok": v.order_ok,
+                                 "clipped": v.clipped} for v in bad],
+                            "OCR + per-word ink check of the real burn vs "
+                            "intended text (first cues)",
+                            {"cues_checked": len(verdicts)})
+                if bad:
+                    problems.append(
+                        f"caption_text_gate: {len(bad)} cue(s) failed the "
+                        "render check")
 
             # Subtitle Awareness (user steering 29952477): coexist with
             # burned-in subtitles instead of stacking a second layer

@@ -10,10 +10,31 @@ lib = FontLibrary()
 
 
 def test_registry_matches_disk():
-    entries = {e["file"] for e in lib.entries}
+    # item 7 (30374046): originals kept pristine, patched copies separate;
+    # every ttf on disk is referenced by the registry or the patch manifest
+    referenced = set()
+    for e in lib.entries:
+        referenced.add(e["file"])
+        if "original_file" in e:
+            referenced.add(e["original_file"])
+    manifest = json.loads(
+        (typex.FONTS_DIR / "patched" / "manifest.json").read_text())
+    for m in manifest:
+        if m.get("patched"):
+            p = Path(m["patched"])
+            if not p.is_absolute():
+                p = Path.cwd() / p          # manifest may store repo-relative
+            referenced.add(str(p.resolve().relative_to(
+                typex.FONTS_DIR.resolve())))
     on_disk = {str(p.relative_to(typex.FONTS_DIR))
                for p in typex.FONTS_DIR.rglob("*.ttf")}
-    assert entries == on_disk
+    assert referenced == on_disk
+    # active files never equal their originals when a patch was applied
+    for e in lib.entries:
+        p = e.get("patch", {})
+        if p.get("aliases"):
+            assert e["file"] != e["original_file"]
+            assert e["sha256"] != e["original_sha256"]
 
 
 def test_all_55_requested_families_present():
