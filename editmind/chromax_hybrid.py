@@ -474,8 +474,8 @@ class HybridEngine:
                       if prev_frame is not None else None)
         alpha = temporal_edge_stability(alpha, prev_alpha, motion_map)
         alpha = remove_edge_halo(alpha)
-        fg = decontaminate_edges(fg, alpha, key_rgb)
         fg = adaptive_despill(fg, alpha)
+        fg = decontaminate_edges(fg, alpha, key_rgb, fallback=fg)
         self.last_quality = {
             "flags": flags, "note": stats_note,
             "clipped_highlight_fraction": clipped_highlight_fraction(fg, alpha),
@@ -656,14 +656,33 @@ def skin_mask(frame: np.ndarray) -> np.ndarray:
 
 
 def decontaminate_edges(frame: np.ndarray, alpha: np.ndarray,
-                        key_rgb) -> np.ndarray:
-    """Edge colour decontamination: remove the key-colour contribution from
-    semi-transparent edge pixels: c = (c - (1-a)*key) / a, in the band only."""
+                        key_rgb, fallback: np.ndarray | None = None) -> np.ndarray:
+    """Edge colour decontamination with a per-pixel hue/clip guard.
+
+    Root cause of the magenta fringe (verified numerically): the un-blend
+    c' = (c - (1-a)*key)/a is unstable at small alpha. On dark hair/face
+    edge pixels mixed with green it crushes G to 0 while amplifying R and B
+    several-fold, i.e. it manufactures magenta. The formula is only kept
+    where it is hue-consistent with the original pixel; everywhere else the
+    pixel falls back to adaptive despill, which never creates magenta.
+    """
     key = np.asarray(key_rgb, dtype=np.float32)
     band = ((alpha > 0.05) & (alpha < 0.95))[..., None]
-    a = np.clip(alpha, 0.08, 1.0)[..., None]
+    a = np.clip(alpha, 0.25, 1.0)[..., None]
     decon = np.clip((frame - (1 - a) * key) / a, 0, 1)
-    return np.where(band, decon, frame)
+
+    # measurable guards (steering 29673915): reject corrections that make
+    # foreground colours worse. Magenta guard only fires when the result is
+    # actually magenta-leaning, not when G was simply reduced.
+    magenta = lambda im: np.minimum(im[..., 0], im[..., 2]) - im[..., 1]
+    hue_worse = (magenta(decon) > 0.05) & ((magenta(decon) - magenta(frame)) > 0.2)
+    clipped_now = (decon > 0.98).any(axis=2) & ~((frame > 0.9).any(axis=2))
+    lum_jump = np.abs(decon.mean(axis=2) - frame.mean(axis=2)) > 0.45
+    reject = (hue_worse | clipped_now | lum_jump)[..., None]
+
+    base = fallback if fallback is not None else frame
+    guarded = np.where(reject, base, decon)
+    return np.where(band, guarded, frame)
 
 
 def adaptive_despill(frame: np.ndarray, alpha: np.ndarray) -> np.ndarray:

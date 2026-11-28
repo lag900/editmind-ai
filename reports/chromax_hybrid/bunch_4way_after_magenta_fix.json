@@ -1,0 +1,17 @@
+{
+  "src": "assets/library/footage/green_screen_bunch_480p.webm",
+  "frames": 60,
+  "fps": 29.97002997002997,
+  "scale": 1.0,
+  "temporal_stability_mean_abs_dalpha": {
+    "traditional": 0.02553,
+    "ai": 0.02611,
+    "hybrid": 0.0261
+  },
+  "crops": [
+    "/tmp/cmp4_after/bunch_crop_face.png",
+    "/tmp/cmp4_after/bunch_crop_hair.png"
+  ],
+  "layout": "top-left original, top-right traditional, bottom-left ai, bottom-right hybrid",
+  "timing_label": "CPU (sandbox); GPU-UNVALIDATED on RTX 4050"
+}

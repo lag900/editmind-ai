@@ -219,10 +219,17 @@ def test_garbage_flags_catch_empty_and_full():
 def test_decontaminate_removes_green_bleed():
     key = (0, 1, 0)
     img = np.zeros((4, 4, 3), np.float32)
-    img[:] = (0.5, 0.7, 0.4)                   # green-tinted edge pixel
-    a = np.full((4, 4), 0.5, np.float32)
+    img[:] = (0.3, 0.8, 0.25)                  # green-dominated edge pixel
+    a = np.full((4, 4), 0.6, np.float32)
     out = decontaminate_edges(img, a, key)
     assert out[0, 0, 1] < img[0, 0, 1]         # green reduced in band
+    # over-aggressive un-blend (would clip channels) is rejected to fallback
+    img2 = np.zeros((4, 4, 3), np.float32)
+    img2[:] = (0.5, 0.7, 0.4)
+    a2 = np.full((4, 4), 0.5, np.float32)
+    fb2 = np.full((4, 4, 3), (0.5, 0.5, 0.4), np.float32)
+    out2 = decontaminate_edges(img2, a2, key, fallback=fb2)
+    assert np.allclose(out2[0, 0], fb2[0, 0])  # guard fired, despill value kept
 
 
 def test_adaptive_despill_protects_skin():
@@ -295,3 +302,24 @@ def test_adaptive_light_wrap_bright_bg_wraps_more():
     dark = adaptive_light_wrap(fg, np.full((40, 40, 3), 0.1, np.float32), a, width=3)
     bright = adaptive_light_wrap(fg, np.full((40, 40, 3), 0.9, np.float32), a, width=3)
     assert bright[10, 15].mean() > dark[10, 15].mean()
+
+
+def test_decontaminate_never_makes_magenta():
+    """Regression for the verified magenta-fringe root cause: dark hair edge
+    pixel mixed with green must NOT come out magenta."""
+    img = np.zeros((4, 4, 3), np.float32)
+    img[:] = (0.12, 0.39, 0.08)          # measured real edge pixel (hair+green)
+    a = np.full((4, 4), 0.13, np.float32)  # measured real alpha
+    fb = np.full((4, 4, 3), (0.12, 0.12, 0.08), np.float32)  # despilled fallback
+    out = decontaminate_edges(img, a, (0, 1, 0), fallback=fb)
+    r, g, b = out[0, 0]
+    assert not (r > 0.3 and b > 0.3 and g < 0.15), f"magenta produced: {out[0,0]}"
+    assert g >= r - 0.05                   # stays green-balanced, not magenta
+
+
+def test_decontaminate_still_fixes_true_green_bleed():
+    img = np.zeros((4, 4, 3), np.float32)
+    img[:] = (0.2, 0.9, 0.15)            # strongly green-dominated edge
+    a = np.full((4, 4), 0.5, np.float32)
+    out = decontaminate_edges(img, a, (0, 1, 0))
+    assert out[0, 0, 1] < img[0, 0, 1]   # green reduced, not rejected
