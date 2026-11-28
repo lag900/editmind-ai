@@ -830,13 +830,27 @@ def to_png_overlays_typex(cues: list[dict], play_res: tuple[int, int],
                 cx = x - fw / 2
                 x -= fw + (gaps[gi] if gi < len(gaps) else 0)
                 base = out_dir / f"cue{ci:02d}_l{li}_f{gi:02d}"
-                overlays.append({
-                    "path": str(base) + "_dim.png",
-                    "x": round(cx - dwh[0] / 2), "y": round(cy - dwh[1] / 2),
-                    "start": round(c["start"], 3),
-                    "end": round(cue_end[id(c)], 3),
-                    "fade_in": 0.01, "fade_out": 0.01,
-                    "kind": "caption_dim", "cue": ci})
+                # dim is split around the word's highlight span: drawing
+                # dim under a lifted pop double-prints the word (stray
+                # strokes under the pop - measured on قلت, cue 7)
+                dim_windows = [(round(c["start"], 3),
+                                round(cue_end[id(c)], 3))]
+                if span:
+                    dim_windows = []
+                    if span[0] > c["start"] + 0.02:
+                        dim_windows.append((round(c["start"], 3),
+                                            round(span[0], 3)))
+                    if span[1] < cue_end[id(c)] - 0.02:
+                        dim_windows.append((round(span[1], 3),
+                                            round(cue_end[id(c)], 3)))
+                for dw0, dw1 in dim_windows:
+                    overlays.append({
+                        "path": str(base) + "_dim.png",
+                        "x": round(cx - dwh[0] / 2),
+                        "y": round(cy - dwh[1] / 2),
+                        "start": dw0, "end": dw1,
+                        "fade_in": 0.01, "fade_out": 0.01,
+                        "kind": "caption_dim", "cue": ci})
                 if span:
                     overlays.append({
                         "path": str(base) + "_pop.png",
