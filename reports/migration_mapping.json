@@ -60,16 +60,7 @@
   "SKILL_063": 423,
   "SKILL_064": 496
  },
- "flagged_for_user": [
-  "SKILL_015",
-  "SKILL_023",
-  "SKILL_026",
-  "SKILL_035",
-  "SKILL_038",
-  "SKILL_054",
-  "SKILL_057",
-  "SKILL_062"
- ],
+ "flagged_for_user": [],
  "auto_overrides": {
   "SKILL_022": {
    "to": "SKILL_144",
@@ -93,5 +84,15 @@
    "SPECIFIED": 5
   }
  },
- "notes": "500 canonical IDs SKILL_001..500 in 25 categories x 20 validated; 0 schema errors; seed IDs preserved as SEED_-namespaced aliases; no status upgraded by catalog inclusion."
+ "notes": "500 canonical IDs SKILL_001..500 in 25 categories x 20 validated; 0 schema errors; seed IDs preserved as SEED_-namespaced aliases; no status upgraded by catalog inclusion. All 8 previously flagged mappings re-verified 2026-11-28 against the catalog: exact name identities (flag was from seed-name decorations lowering string similarity). No wrong mappings forced.",
+ "flagged_resolved": {
+  "015->091": "exact name match: Face-Aware Zoom",
+  "023->113": "exact name match: Mask Reveal Transition",
+  "026->271": "exact name match: Depth-Based Composition",
+  "035->201": "exact name match: Animated Flowcharts",
+  "038->233": "exact name match: Before-and-After Comparison",
+  "054->007": "exact name match: Key Idea Extraction",
+  "057->280": "exact name match: Dynamic Layout Selection",
+  "062->020": "exact name match: Semantic Video Segmentation"
+ }
 }
