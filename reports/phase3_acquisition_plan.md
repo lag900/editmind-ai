@@ -75,3 +75,9 @@ sizes (HTTP HEAD / API fields) and per-asset licence metadata into
 assets/library/index.json (schema in assets/providers.json), and only then
 downloads on approval. Reported counts always come from the dry-run record,
 never from this document's proposals.
+
+## Addendum: ChromaX composite background (Nov 28)
+- footage/bg_city_timelapse_720p.webm, 7,978,675 bytes, 1280x720, 35.3s
+  Licence: CC BY 3.0 (attribution: "Free Videos"), via Wikimedia Commons.
+  Source: https://commons.wikimedia.org/wiki/File:City_Timelapse_-_Free_video.webm
+  Use: real background plate for ChromaX composite validation (never pushed to git).

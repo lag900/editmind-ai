@@ -1,0 +1,431 @@
+"""ChromaX Hybrid Engine (Phase 3B).
+
+Combines traditional chroma keying with AI matting (BGMv2, MIT licence,
+weights verified) and adds adaptive matte refinement, hair/fine-edge
+recovery, temporal consistency, spill suppression, motion-blur
+preservation, light wrap, foreground colour matching, and contact
+shadows.
+
+Algorithm selection is automatic, driven by measured scene statistics
+(chroma coverage and uniformity), never hardcoded per video.
+
+Everything here runs CPU-only in this repo's validation environment.
+onnxruntime uses CUDAExecutionProvider automatically when available;
+GPU performance is GPU-UNVALIDATED until benchmarked on the user's
+RTX 4050 (scripts/benchmark_chromax.py).
+
+RVM (Robust Video Matting) is GPL-3.0 and is therefore never vendored
+or imported here; it may only ever be used as an external process.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import time
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+from .media import MediaError, probe, require_tool
+
+WEIGHTS = Path(__file__).resolve().parent.parent / "assets" / "library" / "weights" / "bgmv2" / "onnx_mobilenetv2_hd.onnx"
+
+
+# ---------------------------------------------------------------------------
+# frame io (ffmpeg pipes, real video in/out)
+
+def decode_frames(path: str, start: float = 0.0, duration: float | None = None,
+                  max_frames: int | None = None):
+    """Yield RGB float32 frames (HxWx3, [0,1]) decoded by ffmpeg."""
+    require_tool("ffmpeg")
+    info = probe(path)
+    if not info.has_video:
+        raise MediaError(f"no video stream in {path}")
+    w, h = info.width, info.height
+    args = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
+    if start:
+        args += ["-ss", str(start)]
+    if duration:
+        args += ["-t", str(duration)]
+    args += ["-i", path, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    n = 0
+    size = w * h * 3
+    while True:
+        buf = proc.stdout.read(size)
+        if len(buf) < size:
+            break
+        frame = np.frombuffer(buf, np.uint8).reshape(h, w, 3).astype(np.float32) / 255.0
+        yield frame
+        n += 1
+        if max_frames and n >= max_frames:
+            break
+    proc.stdout.close()
+    proc.wait()
+
+
+class VideoWriter:
+    """Encode RGB float32 frames to mp4 via an ffmpeg pipe."""
+
+    def __init__(self, path: str, width: int, height: int, fps: float = 30.0,
+                 crf: int = 18):
+        require_tool("ffmpeg")
+        self.path, self.w, self.h = path, width, height
+        self.proc = subprocess.Popen(
+            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
+             "-r", str(fps), "-i", "-",
+             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), path],
+            stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def write(self, frame: np.ndarray) -> None:
+        self.proc.stdin.write(
+            (np.clip(frame, 0, 1) * 255).astype(np.uint8).tobytes())
+
+    def close(self) -> None:
+        self.proc.stdin.close()
+        self.proc.wait()
+        if self.proc.returncode != 0:
+            raise MediaError(f"ffmpeg encode failed for {self.path}")
+
+
+# ---------------------------------------------------------------------------
+# stage 1: traditional chroma key (numpy, deterministic)
+
+def key_traditional(frame: np.ndarray, key_rgb=(0.0, 1.0, 0.0),
+                    similarity: float = 0.32, smoothness: float = 0.08) -> np.ndarray:
+    """Chroma-distance keyer. Returns alpha HxW float32 in [0,1].
+
+    similarity: distance below which a pixel counts as background.
+    smoothness: soft edge band width.
+    """
+    key = np.asarray(key_rgb, dtype=np.float32)
+    dist = np.sqrt(((frame - key) ** 2).sum(axis=2))
+    alpha = np.clip((dist - similarity) / max(smoothness, 1e-6), 0.0, 1.0)
+    return alpha.astype(np.float32)
+
+
+def estimate_key_color(frame: np.ndarray) -> tuple[float, float, float]:
+    """Estimate the chroma key colour from the frame corners (median)."""
+    h, w = frame.shape[:2]
+    ph, pw = max(h // 8, 8), max(w // 8, 8)
+    corners = np.concatenate([
+        frame[0:ph, 0:pw].reshape(-1, 3), frame[0:ph, w - pw:w].reshape(-1, 3),
+        frame[h - ph:h, 0:pw].reshape(-1, 3), frame[h - ph:h, w - pw:w].reshape(-1, 3),
+    ])
+    return tuple(np.median(corners, axis=0).tolist())
+
+
+# ---------------------------------------------------------------------------
+# stage 2: BGMv2 AI matting (MIT weights, onnxruntime)
+
+class BGMv2:
+    """BGMv2 ONNX wrapper. Providers auto-detected; CPU here, CUDA on the
+    user's machine (GPU-UNVALIDATED until benchmarked)."""
+
+    def __init__(self, model_path: Path | str = WEIGHTS):
+        import onnxruntime as ort  # imported lazily: optional dependency
+        available = ort.get_available_providers()
+        providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider")
+                     if p in available]
+        self.device = "cuda" if "CUDAExecutionProvider" in providers else "cpu"
+        self.session = ort.InferenceSession(str(model_path), providers=providers)
+
+    def matte(self, frame: np.ndarray, plate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Return (alpha HxW float32, foreground RGB float32)."""
+        def prep(im):
+            return np.ascontiguousarray(im.astype(np.float32).transpose(2, 0, 1)[None])
+        outs = self.session.run(
+            ["pha", "fgr"], {"src": prep(frame), "bgr": prep(plate)})
+        pha = np.clip(outs[0][0, 0], 0.0, 1.0).astype(np.float32)
+        fgr = np.clip(outs[1][0].transpose(1, 2, 0), 0.0, 1.0).astype(np.float32)
+        return pha, fgr
+
+
+def estimate_plate(frame: np.ndarray, key_rgb=None) -> np.ndarray:
+    """Approximate background plate for BGMv2 when no clean plate exists.
+
+    Uniform tile of the estimated key colour. Honest approximation:
+    BGMv2 was trained with real plates, so results with an estimated plate
+    are labelled PLATE_ESTIMATED in reports.
+    """
+    key = np.asarray(key_rgb if key_rgb is not None else estimate_key_color(frame),
+                   dtype=np.float32)
+    return np.broadcast_to(key, frame.shape).astype(np.float32).copy()
+
+
+# ---------------------------------------------------------------------------
+# stage 3: hybrid combiner (trimap-driven)
+
+def build_trimap(alpha: np.ndarray, erode_px: int = 6, dilate_px: int = 10,
+                 fg_thresh: float = 0.92, bg_thresh: float = 0.08) -> np.ndarray:
+    """Trimap from a hard matte: 1.0 definite FG, 0.0 definite BG, 0.5 unknown."""
+    fg_core = ndimage.grey_erosion(alpha, size=(erode_px * 2 + 1,) * 2)
+    bg_core = ndimage.grey_dilation(alpha, size=(dilate_px * 2 + 1,) * 2)
+    trimap = np.full_like(alpha, 0.5)
+    trimap[bg_core < bg_thresh] = 0.0
+    trimap[fg_core > fg_thresh] = 1.0
+    return trimap
+
+
+def hybrid_matte(alpha_trad: np.ndarray, alpha_ai: np.ndarray,
+                 trimap: np.ndarray) -> np.ndarray:
+    """Combine: definite regions from the traditional key, edge band from AI.
+
+    The AI matte owns hair, motion blur and semi-transparent edges; the
+    traditional key owns solid interior/exterior where it is unambiguous.
+    """
+    out = np.where(trimap > 0.75, np.maximum(alpha_trad, 0.98 * alpha_ai + 0.02),
+                   np.where(trimap < 0.25, np.minimum(alpha_trad, alpha_ai * 0.5),
+                            alpha_ai))
+    return np.clip(out, 0.0, 1.0).astype(np.float32)
+
+
+# ---------------------------------------------------------------------------
+# stage 4: refinement, temporal consistency, spill, edges
+
+def refine_matte(alpha: np.ndarray, open_px: int = 1, close_px: int = 3) -> np.ndarray:
+    """Remove speckles and fill pinholes without touching the edge band."""
+    hard = alpha > 0.5
+    hard = ndimage.binary_opening(hard, iterations=open_px)
+    hard = ndimage.binary_closing(hard, iterations=close_px)
+    edge = (alpha > 0.05) & (alpha < 0.95)
+    out = np.where(edge, alpha, hard.astype(np.float32))
+    return np.clip(out, 0, 1).astype(np.float32)
+
+
+def temporal_smooth(alpha: np.ndarray, prev_alpha: np.ndarray | None,
+                    frame: np.ndarray, prev_frame: np.ndarray | None,
+                    static_strength: float = 0.35) -> np.ndarray:
+    """Blend with the previous matte where the scene is static.
+
+    Motion-blur preservation: pixels with large frame-to-frame change keep
+    their current soft alpha untouched (strength -> 0), so fast hands and
+    hair in motion never get hardened or flicker-smoothed.
+    """
+    if prev_alpha is None or prev_frame is None:
+        return alpha
+    motion = np.abs(frame - prev_frame).mean(axis=2)
+    local = static_strength * np.clip(1.0 - motion * 6.0, 0.0, 1.0)
+    return (alpha * (1 - local) + prev_alpha * local).astype(np.float32)
+
+
+def despill(frame: np.ndarray, alpha: np.ndarray, channel: int = 1) -> np.ndarray:
+    """Suppress colour spill: clamp the key channel to the average of the
+    other two, only where there is a foreground to protect."""
+    out = frame.copy()
+    other = (frame[..., (channel + 1) % 3] + frame[..., (channel + 2) % 3]) * 0.5
+    spill_mask = alpha > 0.02
+    clamped = np.minimum(frame[..., channel], other * 1.05)
+    out[..., channel] = np.where(spill_mask, clamped, frame[..., channel])
+    return out
+
+
+def hair_edge_recovery(alpha: np.ndarray, frame: np.ndarray,
+                       key_rgb) -> np.ndarray:
+    """Recover semi-transparency in fine edges (hair) that a hard key kills.
+
+    In the soft band, alpha is re-derived from chroma distance with a wide
+    soft knee, which preserves wispy semi-transparent strands.
+    """
+    key = np.asarray(key_rgb, dtype=np.float32)
+    dist = np.sqrt(((frame - key) ** 2).sum(axis=2))
+    soft = np.clip((dist - 0.10) / 0.45, 0.0, 1.0)
+    band = (alpha > 0.03) & (alpha < 0.97)
+    out = np.where(band, np.maximum(alpha, soft * 0.96), alpha)
+    return np.clip(out, 0, 1).astype(np.float32)
+
+
+# ---------------------------------------------------------------------------
+# stage 5: compositing niceties
+
+def light_wrap(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray,
+               width: int = 12, strength: float = 0.35) -> np.ndarray:
+    """Bleed a blurred copy of the background into the foreground edge."""
+    wrapped = fg.copy()
+    bg_blur = np.stack([ndimage.gaussian_filter(bg[..., c], width) for c in range(3)], axis=2)
+    band = ndimage.grey_dilation(alpha, size=(width * 2 + 1,) * 2) - alpha
+    band = np.clip(band, 0, 1)[..., None] * strength * alpha[..., None]
+    return np.clip(wrapped * (1 - band) + bg_blur * band, 0, 1)
+
+
+def color_match(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray,
+                band_px: int = 8, strength: float = 0.5) -> np.ndarray:
+    """Match foreground gain/bias to the background at the matte edge."""
+    edge = ndimage.grey_dilation(alpha, size=(band_px * 2 + 1,) * 2) - \
+           ndimage.grey_erosion(alpha, size=(band_px * 2 + 1,) * 2)
+    mask = (edge > 0.1) & (alpha > 0.2)
+    if mask.sum() < 50:
+        return fg
+    out = fg.copy()
+    for c in range(3):
+        fmv = fg[..., c][mask].mean()
+        bmv = bg[..., c][mask].mean()
+        if fmv > 1e-4:
+            gain = 1.0 + (bmv / fmv - 1.0) * strength
+            out[..., c] = np.clip(fg[..., c] * gain, 0, 1)
+    return out
+
+
+def contact_shadow(bg: np.ndarray, alpha: np.ndarray, offset: tuple[int, int] = (8, 14),
+                   blur: int = 10, opacity: float = 0.35) -> np.ndarray:
+    """Project a soft darkened copy of the matte onto the background."""
+    shadow = ndimage.shift(alpha, shift=offset, order=1, mode="nearest")
+    shadow = ndimage.gaussian_filter(shadow, blur) * opacity
+    return np.clip(bg * (1.0 - shadow[..., None]), 0, 1)
+
+
+def composite(fg: np.ndarray, bg: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    if bg.shape[:2] != fg.shape[:2]:
+        bg = np.asarray(Image.fromarray((np.clip(bg, 0, 1) * 255).astype(np.uint8))
+                        .resize((fg.shape[1], fg.shape[0])), dtype=np.float32) / 255.0
+    a = np.clip(alpha, 0, 1)[..., None]
+    return np.clip(fg * a + bg * (1 - a), 0, 1)
+
+
+# ---------------------------------------------------------------------------
+# stage 6: automatic algorithm selection (measured, not hardcoded)
+
+@dataclass
+class SceneStats:
+    chroma_coverage: float      # fraction of frame close to key colour
+    chroma_uniformity: float    # 1 - normalised std of key-colour pixels
+    motion_energy: float        # mean abs diff vs previous frame
+    has_clean_chroma: bool      # coverage high AND uniform
+
+def analyze_frame(frame: np.ndarray, prev_frame: np.ndarray | None,
+                  key_rgb) -> SceneStats:
+    key = np.asarray(key_rgb, dtype=np.float32)
+    dist = np.sqrt(((frame - key) ** 2).sum(axis=2))
+    near = dist < 0.25
+    coverage = float(near.mean())
+    uniformity = float(1.0 - min(dist[near].std() / 0.25, 1.0)) if near.any() else 0.0
+    motion = float(np.abs(frame - prev_frame).mean()) if prev_frame is not None else 0.0
+    return SceneStats(coverage, uniformity, motion,
+                      has_clean_chroma=(coverage > 0.35 and uniformity > 0.55))
+
+def select_algorithm(stats: SceneStats) -> str:
+    """traditional | ai | hybrid, from measured scene stats only."""
+    if stats.has_clean_chroma:
+        return "hybrid"          # clean chroma: traditional trimap + AI edges
+    if stats.chroma_coverage > 0.10:
+        return "hybrid"          # partial chroma: AI carries, key helps where it can
+    return "ai"                  # no chroma at all: AI matting only
+
+
+# ---------------------------------------------------------------------------
+# engine
+
+@dataclass
+class EngineReport:
+    algorithm_counts: dict = field(default_factory=dict)
+    frames: int = 0
+    seconds_cpu: float = 0.0
+    device: str = "cpu"
+    plate: str = "estimated"
+    notes: list = field(default_factory=list)
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), indent=2)
+
+
+class HybridEngine:
+    def __init__(self, bgmv2: BGMv2 | None = None):
+        self.bgmv2 = bgmv2  # lazy: only created when AI matting is needed
+
+    def _ai(self) -> BGMv2:
+        if self.bgmv2 is None:
+            self.bgmv2 = BGMv2()
+        return self.bgmv2
+
+    def process_frame(self, frame: np.ndarray, prev_frame=None, prev_alpha=None,
+                      force: str | None = None):
+        """Full pipeline for one frame. Returns (alpha, fg_rgb, stats, algorithm)."""
+        key_rgb = estimate_key_color(frame)
+        stats = analyze_frame(frame, prev_frame, key_rgb)
+        algo = force or select_algorithm(stats)
+
+        alpha_trad = key_traditional(frame, key_rgb)
+        alpha_trad = hair_edge_recovery(alpha_trad, frame, key_rgb)
+
+        if algo in ("ai", "hybrid"):
+            plate = estimate_plate(frame, key_rgb)
+            alpha_ai, fgr_ai = self._ai().matte(frame, plate)
+        else:
+            alpha_ai, fgr_ai = alpha_trad, frame
+
+        if algo == "hybrid":
+            trimap = build_trimap(alpha_trad)
+            alpha = hybrid_matte(alpha_trad, alpha_ai, trimap)
+            fg = fgr_ai
+        elif algo == "ai":
+            alpha, fg = alpha_ai, fgr_ai
+        else:
+            alpha, fg = alpha_trad, frame
+
+        alpha = refine_matte(alpha)
+        alpha = temporal_smooth(alpha, prev_alpha, frame, prev_frame)
+        fg = despill(fg, alpha)
+        return alpha, fg, stats, algo
+
+    def process_video(self, src: str, background: str | None, out_prefix: str,
+                      start: float = 0.0, duration: float = 5.0, fps: float = 30.0,
+                      force: str | None = None,
+                      light_wrap_on: bool = True, shadow_on: bool = True) -> EngineReport:
+        """Process real video end to end; writes alpha, composite and
+        side-by-side comparison videos. All timings are wall-clock on the
+        device named in the report (cpu here; GPU-UNVALIDATED elsewhere)."""
+        rep = EngineReport()
+        rep.device = self.bgmv2.device if self.bgmv2 else "cpu"
+
+        bg_frame = None
+        if background:
+            bg_frame = next(decode_frames(background, duration=0.1))
+
+        frames = decode_frames(src, start=start, duration=duration)
+        first = next(frames)
+        h, w = first.shape[:2]
+        if bg_frame is not None and bg_frame.shape[:2] != (h, w):
+            bg_frame = np.asarray(
+                Image.fromarray((np.clip(bg_frame, 0, 1) * 255).astype(np.uint8))
+                .resize((w, h)), dtype=np.float32) / 255.0
+        alpha_wr = VideoWriter(f"{out_prefix}_alpha.mp4", w, h, fps)
+        comp_wr = VideoWriter(f"{out_prefix}_composite.mp4", w, h, fps) if background else None
+        side_wr = VideoWriter(f"{out_prefix}_sidebyside.mp4", w * 2, h, fps)
+
+        prev_frame, prev_alpha = None, None
+        t0 = time.perf_counter()
+        for i, frame in enumerate([first, *frames]):
+            alpha, fg, stats, algo = self.process_frame(
+                frame, prev_frame, prev_alpha, force=force)
+            rep.algorithm_counts[algo] = rep.algorithm_counts.get(algo, 0) + 1
+
+            alpha_wr.write(np.repeat(alpha[..., None], 3, axis=2))
+            if comp_wr is not None:
+                bg = bg_frame
+                fg2 = color_match(fg, bg, alpha)
+                if light_wrap_on:
+                    fg2 = light_wrap(fg2, bg, alpha)
+                bg2 = contact_shadow(bg, alpha) if shadow_on else bg
+                comp_wr.write(composite(fg2, bg2, alpha))
+                side_wr.write(np.concatenate(
+                    [frame, composite(fg2, bg2, alpha)], axis=1))
+            else:
+                side_wr.write(np.concatenate(
+                    [frame, np.repeat(alpha[..., None], 3, axis=2)], axis=1))
+            prev_frame, prev_alpha = frame, alpha
+            rep.frames += 1
+
+        alpha_wr.close()
+        side_wr.close()
+        if comp_wr:
+            comp_wr.close()
+        rep.seconds_cpu = time.perf_counter() - t0
+        if not background:
+            rep.notes.append("no background supplied: composite skipped")
+        rep.notes.append("plate: estimated uniform key colour (PLATE_ESTIMATED)")
+        return rep

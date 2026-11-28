@@ -1,0 +1,17 @@
+{
+  "algorithm_counts": {
+    "traditional": 150
+  },
+  "frames": 150,
+  "seconds_cpu": 24.473542511000232,
+  "device": "cpu",
+  "plate": "estimated",
+  "notes": [
+    "plate: estimated uniform key colour (PLATE_ESTIMATED)"
+  ],
+  "wall_seconds_total": 24.77,
+  "ms_per_frame": 163.2,
+  "mode": "traditional",
+  "src": "assets/library/footage/green_screen_bunch_480p.webm",
+  "timing_label": "CPU (sandbox); GPU-UNVALIDATED on RTX 4050"
+}
