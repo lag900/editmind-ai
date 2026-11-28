@@ -1,0 +1,118 @@
+{
+ "note": "Canonical 500-skill catalog (editmind_500_skills.json) migrated per user integration note 2026-11-28. Seed statuses preserved; no status was upgraded by inclusion.",
+ "total_registered": 500,
+ "by_status": {
+  "SPECIFIED": 491,
+  "INTEGRATION_TESTED": 3,
+  "UNIT_TESTED": 6
+ },
+ "by_category": {
+  "raw_video_analysis": {
+   "total": 20,
+   "executable": 1
+  },
+  "smart_cutting": {
+   "total": 20,
+   "executable": 1
+  },
+  "story_pacing": {
+   "total": 20,
+   "executable": 0
+  },
+  "professional_cuts": {
+   "total": 20,
+   "executable": 0
+  },
+  "camera_motion": {
+   "total": 20,
+   "executable": 1
+  },
+  "transitions": {
+   "total": 20,
+   "executable": 0
+  },
+  "creative_transitions_time": {
+   "total": 20,
+   "executable": 2
+  },
+  "captions_typography": {
+   "total": 20,
+   "executable": 2
+  },
+  "titles_branding": {
+   "total": 20,
+   "executable": 0
+  },
+  "motion_graphics": {
+   "total": 20,
+   "executable": 0
+  },
+  "educational_animation": {
+   "total": 20,
+   "executable": 0
+  },
+  "data_visualization": {
+   "total": 20,
+   "executable": 0
+  },
+  "broll": {
+   "total": 20,
+   "executable": 0
+  },
+  "composition": {
+   "total": 20,
+   "executable": 0
+  },
+  "vfx": {
+   "total": 20,
+   "executable": 0
+  },
+  "color_correction": {
+   "total": 20,
+   "executable": 0
+  },
+  "color_grading": {
+   "total": 20,
+   "executable": 0
+  },
+  "audio_cleanup": {
+   "total": 20,
+   "executable": 1
+  },
+  "sound_design": {
+   "total": 20,
+   "executable": 0
+  },
+  "music_mixing": {
+   "total": 20,
+   "executable": 0
+  },
+  "attention_retention": {
+   "total": 20,
+   "executable": 0
+  },
+  "short_form": {
+   "total": 20,
+   "executable": 1
+  },
+  "reference_style": {
+   "total": 20,
+   "executable": 0
+  },
+  "timeline_management": {
+   "total": 20,
+   "executable": 0
+  },
+  "quality_export": {
+   "total": 20,
+   "executable": 0
+  }
+ },
+ "executable_total": 12,
+ "extensions_total": 8,
+ "extensions_by_status": {
+  "INTEGRATION_TESTED": 1,
+  "UNIT_TESTED": 2,
+  "SPECIFIED": 5
+ }
+}

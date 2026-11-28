@@ -62,7 +62,11 @@
       "description": "What proves the current status: test path, benchmark, or review note."},
     "implementation_ref": {"type": "string",
       "description": "Python entry point when implemented, e.g. editmind.skills.impl_basic:punch_in"},
-    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"}
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "aliases": {"type": "array", "items": {"type": "string"},
+      "description": "Former IDs this skill was known by (e.g. seed IDs before catalog migration). References must migrate to the canonical ID; aliases are lookup-only."},
+    "catalog_source": {"type": "string",
+      "description": "Where the canonical definition came from (e.g. editmind_500_skills.json)."}
   },
   "additionalProperties": false
 }

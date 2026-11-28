@@ -16,29 +16,33 @@ def registry():
 
 
 def test_registry_loads_and_validates(registry):
-    assert len(registry.skills) >= 60
-    assert registry.get("SKILL_001")["name"] == "Silence Removal (Rough Cut)"
+    assert len(registry.skills) == 500  # canonical catalog
+    assert registry.get("SKILL_001")["name"] == "Full Video Analysis"
+    assert registry.get("SKILL_021")["name"] == "Silence Removal (Rough Cut)"  # seed name preserved on migration
+    assert len(registry.extensions) == 8
+    # alias lookup resolves seed IDs to canonical entries
+    assert registry.get("SEED_SKILL_013")["skill_id"] == "SKILL_081"
     assert registry.provenance  # catalog-absence note is recorded
 
 
 def test_specified_skills_cannot_execute(registry):
     with pytest.raises(SkillError, match="SPECIFIED"):
-        execute_skill(registry, "SKILL_035")  # Animated Diagram: SPECIFIED
+        execute_skill(registry, "SKILL_201")  # Animated Flowcharts: SPECIFIED
     with pytest.raises(SkillError, match="SPECIFIED"):
-        execute_skill(registry, "SKILL_064")  # NVENC: GPU-unvalidated
+        execute_skill(registry, "SKILL_497")  # GPU-Accelerated Rendering: GPU-unvalidated
 
 
 def test_dependency_order(registry):
-    order = resolve_order(registry, ["SKILL_022"])  # needs 2 and 3
-    assert order.index("SKILL_002") < order.index("SKILL_022")
-    assert order.index("SKILL_003") < order.index("SKILL_022")
+    order = resolve_order(registry, ["SKILL_144"])  # needs 2 and 141
+    assert order.index("SKILL_002") < order.index("SKILL_144")
+    assert order.index("SKILL_141") < order.index("SKILL_144")
 
 
 def test_conflict_detection(registry):
-    conflicts = find_conflicts(registry, ["SKILL_013", "SKILL_014"])
-    assert conflicts == [("SKILL_013", "SKILL_014")]
+    conflicts = find_conflicts(registry, ["SKILL_081", "SKILL_082"])
+    assert conflicts == [("SKILL_081", "SKILL_082")]
     with pytest.raises(SkillError, match="conflicting"):
-        check_selection(registry, ["SKILL_013", "SKILL_014"])
+        check_selection(registry, ["SKILL_081", "SKILL_082"])
 
 
 def test_router_restraint_is_first_class(registry):
@@ -53,7 +57,7 @@ def test_router_selects_on_signals(registry):
         signals={"silence_detected", "long_pause"},
         available_inputs={"video", "audio", "transcript", "timeline"})
     result = route(registry, ctx)
-    assert "SKILL_001" in result.selected
+    assert "SKILL_021" in result.selected
 
 
 def test_director_noop_when_nothing_justified(registry):
@@ -72,7 +76,7 @@ def test_director_plan_carries_justification(registry):
 
 
 def test_param_validation(registry):
-    entry = registry.get("SKILL_001")
+    entry = registry.get("SKILL_021")
     assert validate_params(entry, {}) == {"min_silence": 0.8, "padding": 0.12}
     assert validate_params(entry, {"min_silence": 1.5})["min_silence"] == 1.5
     with pytest.raises(SkillError, match="unknown"):
@@ -84,7 +88,7 @@ def test_param_validation(registry):
 def test_execute_plan_runs_tested_skill(registry, tone_video_with_gaps, tmp_path):
     ctx = {"input": tone_video_with_gaps,
            "output": str(tmp_path / "x.mp4")}
-    report = execute_plan(registry, ["SKILL_052"], context=ctx)
+    report = execute_plan(registry, ["SKILL_905"], context=ctx)  # extension: clipping detection
     assert report.ok
     assert report.records[0].output["check"] == "audio_clipping"
 

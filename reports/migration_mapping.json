@@ -1,0 +1,97 @@
+{
+ "auto": {
+  "SKILL_002": 1,
+  "SKILL_007": 60,
+  "SKILL_008": 61,
+  "SKILL_009": 62,
+  "SKILL_010": 63,
+  "SKILL_011": 64,
+  "SKILL_013": 80,
+  "SKILL_014": 81,
+  "SKILL_017": 400,
+  "SKILL_019": 266,
+  "SKILL_020": 146,
+  "SKILL_021": 149,
+  "SKILL_022": 143,
+  "SKILL_024": 290,
+  "SKILL_027": 285,
+  "SKILL_028": 136,
+  "SKILL_029": 133,
+  "SKILL_031": 94,
+  "SKILL_032": 184,
+  "SKILL_033": 161,
+  "SKILL_040": 404,
+  "SKILL_043": 340,
+  "SKILL_047": 358,
+  "SKILL_048": 357,
+  "SKILL_049": 386,
+  "SKILL_050": 390,
+  "SKILL_051": 384,
+  "SKILL_056": 182,
+  "SKILL_061": 22
+ },
+ "resolved_review": {
+  "SKILL_001": 20,
+  "SKILL_003": 140,
+  "SKILL_004": 157,
+  "SKILL_015": 90,
+  "SKILL_016": 93,
+  "SKILL_018": 265,
+  "SKILL_023": 112,
+  "SKILL_025": 198,
+  "SKILL_026": 270,
+  "SKILL_030": 111,
+  "SKILL_034": 249,
+  "SKILL_035": 200,
+  "SKILL_036": 211,
+  "SKILL_037": 240,
+  "SKILL_038": 232,
+  "SKILL_039": 186,
+  "SKILL_041": 51,
+  "SKILL_044": 350,
+  "SKILL_045": 353,
+  "SKILL_046": 349,
+  "SKILL_054": 6,
+  "SKILL_057": 279,
+  "SKILL_058": 363,
+  "SKILL_059": 480,
+  "SKILL_060": 23,
+  "SKILL_062": 19,
+  "SKILL_063": 423,
+  "SKILL_064": 496
+ },
+ "flagged_for_user": [
+  "SKILL_015",
+  "SKILL_023",
+  "SKILL_026",
+  "SKILL_035",
+  "SKILL_038",
+  "SKILL_054",
+  "SKILL_057",
+  "SKILL_062"
+ ],
+ "auto_overrides": {
+  "SKILL_022": {
+   "to": "SKILL_144",
+   "reason": "seed Word-by-Word Karaoke Highlighting == catalog Animated Text Highlight (semantic identity, manual review)"
+  },
+  "SKILL_043": {
+   "to": "SKILL_341",
+   "reason": "manual review of auto candidate; similarity scratch in mapping session"
+  }
+ },
+ "counts": {
+  "SPECIFIED": 491,
+  "INTEGRATION_TESTED": 3,
+  "UNIT_TESTED": 6
+ },
+ "extensions": {
+  "total": 8,
+  "by_status": {
+   "INTEGRATION_TESTED": 1,
+   "UNIT_TESTED": 2,
+   "SPECIFIED": 5
+  }
+ },
+ "notes": "500 canonical IDs SKILL_001..500 in 25 categories x 20 validated; 0 schema errors; seed IDs preserved as SEED_-namespaced aliases; no status upgraded by catalog inclusion."
+}

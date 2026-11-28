@@ -40,20 +40,32 @@ class SkillRegistry:
             if sid in self.skills:
                 raise SkillError(f"duplicate skill_id {sid}")
             self.skills[sid] = entry
+        # extensions: capabilities kept outside the canonical catalog
+        # (user integration note, step 3). Same validation, SKILL_9xx IDs.
+        self.extensions: dict[str, dict] = {}
+        for entry in data.get("extensions", []):
+            jsonschema.validate(entry, schema)
+            self.extensions[entry["skill_id"]] = entry
         self._check_references()
 
     def _check_references(self) -> None:
-        for sid, entry in self.skills.items():
+        known = set(self.skills) | set(self.extensions)
+        for sid, entry in list(self.skills.items()) + list(self.extensions.items()):
             for field in ("dependencies", "conflicting_skills", "compatible_skills"):
                 for ref in entry[field]:
-                    if ref not in self.skills:
+                    if ref not in known:
                         raise SkillError(f"{sid}: {field} references unknown {ref}")
 
     def get(self, skill_id: str) -> dict:
-        try:
+        if skill_id in self.skills:
             return self.skills[skill_id]
-        except KeyError:
-            raise SkillError(f"unknown skill {skill_id}") from None
+        if skill_id in self.extensions:
+            return self.extensions[skill_id]
+        # alias lookup (SEED_SKILL_0xx), lookup-only per migration rules
+        for entry in list(self.skills.values()) + list(self.extensions.values()):
+            if skill_id in entry.get("aliases", []):
+                return entry
+        raise SkillError(f"unknown skill {skill_id}")
 
     def by_category(self, category: str) -> list[dict]:
         return [s for s in self.skills.values() if s["category"] == category]
@@ -64,7 +76,7 @@ class SkillRegistry:
 
     def executable(self) -> list[dict]:
         """Skills whose status permits real execution (never SPECIFIED)."""
-        return [s for s in self.skills.values()
+        return [s for s in list(self.skills.values()) + list(self.extensions.values())
                 if s["implementation_status"] in EXECUTABLE_STATUSES
                 and s.get("implementation_ref")]
 
@@ -90,10 +102,15 @@ class SkillRegistry:
             c["total"] += 1
             if s["implementation_status"] in EXECUTABLE_STATUSES:
                 c["executable"] += 1
+        ext_status: dict[str, int] = {}
+        for s in self.extensions.values():
+            ext_status[s["implementation_status"]] = ext_status.get(s["implementation_status"], 0) + 1
         return {
             "note": self.provenance,
             "total_registered": len(self.skills),
             "by_status": by_status,
             "by_category": by_cat,
             "executable_total": len(self.executable()),
+            "extensions_total": len(self.extensions),
+            "extensions_by_status": ext_status,
         }
