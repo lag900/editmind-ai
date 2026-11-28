@@ -42,9 +42,12 @@ def test_quarantined_fonts_never_selected():
             assert p["english_font"] not in QUARANTINED_FONTS
 
 
-def test_quarantined_preset_raises():
-    changa = next(p for p in PRESETS
-                  if p["arabic_font"] in QUARANTINED_FONTS)
+def test_quarantined_preset_raises(monkeypatch):
+    from editmind import typex as tx
+    monkeypatch.setattr(tx, "QUARANTINED_FONTS", {"Changa"})
+    from editmind.captions import _tx
+    monkeypatch.setattr(_tx, "QUARANTINED_FONTS", {"Changa"})
+    changa = next(p for p in PRESETS if p["arabic_font"] == "Changa")
     with pytest.raises(FontFallbackError):
         to_ass_typex(CUES, RES, preset=changa)
 

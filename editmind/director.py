@@ -156,6 +156,7 @@ class Director:
 
         cut_profile = self.style.get("smartcut_profile")
         smartcut_words: list[dict] | None = None
+        _pacing_problem = None
         if cut_profile:
             # SmartCut X (user spec 30209217 section 3): speech-aware cuts
             # need word timings, so transcribe before cutting.
@@ -176,6 +177,16 @@ class Director:
             Path(output + ".smartcut.json").write_text(json.dumps(
                 {**sc_plan, "clips": [c.to_dict() for c in sc_plan["clips"]]},
                 indent=2, ensure_ascii=False))
+            if sc_plan.get("pacing_gate") not in (None, "pass"):
+                # pacing gate (voice note 30318152): a cut that rushes the
+                # viewer is a reject-level quality problem
+                self.decide("pacing_gate", sc_plan["pacing_gate"],
+                            "cut rejected on pacing: faster than the "
+                            "allowed margin vs the original",
+                            sc_plan.get("pacing", {}))
+                _pacing_problem = dict(sc_plan["pacing_gate"])
+            else:
+                _pacing_problem = None
         else:
             timeline = build_rough_cut(
                 path, info.duration, _silences(stats),
@@ -290,6 +301,10 @@ class Director:
         final_video = music_out or output
         quality = inspect(final_video, source=path,
                           execution_report=execution_report)
+        if _pacing_problem:
+            quality["problems"].append(_pacing_problem)
+            quality["problem_count"] = len(quality["problems"])
+            quality["verdict"] = "problems found"
         # Caption Quality Gate (user P0 30168649): the burned ASS itself
         # must pass - size, safe area, real font, Arabic coverage, timing.
         if burn and Path(burn).exists():

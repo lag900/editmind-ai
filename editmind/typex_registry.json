@@ -157,26 +157,6 @@
   "size_bytes": 599548
  },
  {
-  "family": "Changa",
-  "subfamily": "Regular",
-  "file": "arabic/changa/Changa[wght].ttf",
-  "bucket": "arabic",
-  "weight_class": 400,
-  "variable_axes": [
-   {
-    "tag": "wght",
-    "min": 200.0,
-    "max": 800.0,
-    "default": 400.0
-   }
-  ],
-  "arabic_basic": true,
-  "latin": true,
-  "glyphs": 797,
-  "sha256": "7c4f7a14d4b70ac8816ea8df3a0b127aee4c5f5af7239aca2afecc84ddc7f4d3",
-  "size_bytes": 132140
- },
- {
   "family": "El Messiri",
   "subfamily": "Regular",
   "file": "arabic/elmessiri/ElMessiri[wght].ttf",
@@ -1640,5 +1620,47 @@
   "glyphs": 1296,
   "sha256": "b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63",
   "size_bytes": 205748
+ },
+ {
+  "family": "Changa",
+  "subfamily": "Bold",
+  "file": "arabic/changa/Changa-Bold.ttf",
+  "bucket": "arabic",
+  "weight_class": 700,
+  "variable_axes": [],
+  "arabic_basic": true,
+  "latin": true,
+  "glyphs": 793,
+  "sha256": "dc11d5f3c524edf622e66f80230a0cf63949a350e048a103dad543b46cebf8c3",
+  "size_bytes": 107948,
+  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)"
+ },
+ {
+  "family": "Changa",
+  "subfamily": "Regular",
+  "file": "arabic/changa/Changa-Regular.ttf",
+  "bucket": "arabic",
+  "weight_class": 400,
+  "variable_axes": [],
+  "arabic_basic": true,
+  "latin": true,
+  "glyphs": 793,
+  "sha256": "bee3e06311c05f5c12dc6bed03b0e6c7db2bd29db51a2dc1d53beacc876bcef2",
+  "size_bytes": 108420,
+  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)"
+ },
+ {
+  "family": "Changa",
+  "subfamily": "SemiBold",
+  "file": "arabic/changa/Changa-SemiBold.ttf",
+  "bucket": "arabic",
+  "weight_class": 600,
+  "variable_axes": [],
+  "arabic_basic": true,
+  "latin": true,
+  "glyphs": 793,
+  "sha256": "99866452445ed95a240173377112aa0ed2d340ad40d1b46190f00b82e11ca031",
+  "size_bytes": 107212,
+  "provenance": "upstream etunni/Changa static TTF (OFL) - replaces google/fonts variable build that rendered tofu via libass (verified 2026-11-28)"
  }
 ]

@@ -37,9 +37,11 @@ REF_HEIGHT = 1080  # preset "size" values are authored at this height
 FONTS_ROOT = FONTS_DIR  # registry "file" paths are relative to this
 
 # Fonts proven broken through the real libass burn path (user rule: keep
-# quarantined until actual rendering succeeds). Changa renders tofu via
-# libass (PIL renders the same file fine) - measured 2026-11-28.
-QUARANTINED_FONTS: set[str] = {"Changa"}
+# quarantined until actual rendering succeeds). Changa was quarantined
+# 2026-11-28 (google/fonts variable build = tofu via libass) and released
+# the same day after the upstream etunni/Changa static TTFs rendered clean
+# Arabic through the real burn path (frame-inspected).
+QUARANTINED_FONTS: set[str] = set()
 
 
 def optical_size(purpose: str, play_res: tuple[int, int],

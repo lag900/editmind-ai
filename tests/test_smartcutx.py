@@ -101,3 +101,37 @@ def test_profiles_monotonic_removal():
     assert removed["natural"] <= removed["professional"] \
         <= max(removed["aggressive"], removed["speech_only"])
     assert removed["natural"] > 0  # long silences still cut
+
+
+def test_professional_trims_breaths_not_eliminates():
+    from editmind.smartcutx import BREATH_KEEP
+    gaps = [Gap(1.0, 1.5, -44.0, "breath", 0.5)]
+    plan = plan_cuts(10.0, gaps, [], "professional")
+    breath = [r for r in plan["removals"] if r["kind"] == "breath"]
+    assert breath, "professional should trim breaths"
+    assert breath[0]["end"] <= 1.5 - BREATH_KEEP + 1e-9  # remnant survives
+
+
+def test_professional_keeps_comfort_pause():
+    from editmind.smartcutx import COMFORT_PAUSE
+    gaps = [Gap(1.0, 3.0, -60.0)]  # 2s silence
+    plan = plan_cuts(10.0, gaps, [], "professional")
+    sil = [r for r in plan["removals"] if r["kind"] == "silence"]
+    assert sil
+    kept = 2.0 - (sil[0]["end"] - sil[0]["start"])
+    assert kept >= COMFORT_PAUSE - 1e-9
+
+
+def test_pacing_gate_rejects_rushing_cut():
+    from editmind.smartcutx import pacing_gate
+    metrics = {"wps_before": 2.0, "wps_after": 2.4, "wps_delta_pct": 20.0,
+               "boundary_pauses": {"after": {"n": 3, "median": 0.4}}}
+    problem = pacing_gate(metrics, margin_pct=10.0)
+    assert problem and problem["check"] == "pacing_too_fast"
+
+
+def test_pacing_gate_accepts_balanced_cut():
+    from editmind.smartcutx import pacing_gate
+    metrics = {"wps_before": 2.0, "wps_after": 2.1, "wps_delta_pct": 5.0,
+               "boundary_pauses": {"after": {"n": 3, "median": 0.4}}}
+    assert pacing_gate(metrics) is None

@@ -151,16 +151,24 @@ def detect_repetitions(words: list[dict]) -> list[dict]:
     return out
 
 
+# User pacing rule (voice note 30318152): the default must keep natural
+# rhythm - breaths and pauses are TRIMMED, never eliminated; a comfortable
+# minimum pause survives at sentence/idea boundaries. Aggressive and
+# Speech Only stay opt-in.
+BREATH_KEEP = 0.12        # a trimmed breath leaves this remnant
+COMFORT_PAUSE = 0.35      # minimum pause kept at boundaries (default paths)
+
 PROFILES = {
     # min_silence: gaps at least this long are cuttable.
-    # breaths: none | long | all. fillers/repetitions: on/off.
-    # pause_target: shorten kept gaps to this length (None = keep as-is).
+    # breaths: none | long | trim | all (trim/all leave BREATH_KEEP remnant;
+    # "all" additionally removes short breaths entirely in opt-in profiles).
+    # pause_target: trim kept gaps to this length (None = keep as-is).
     "natural": {"min_silence": 0.8, "breaths": "none", "fillers": False,
                 "repetitions": False, "micropauses": False,
-                "pause_target": None},
-    "professional": {"min_silence": 0.6, "breaths": "long",
+                "pause_target": 0.5},
+    "professional": {"min_silence": 0.6, "breaths": "trim",
                      "fillers": True, "repetitions": True,
-                     "micropauses": False, "pause_target": None},
+                     "micropauses": False, "pause_target": COMFORT_PAUSE},
     "aggressive": {"min_silence": 0.4, "breaths": "all", "fillers": True,
                    "repetitions": True, "micropauses": True,
                    "pause_target": 0.25},
@@ -192,14 +200,25 @@ def plan_cuts(pcm_duration: float, gaps: list[Gap], words: list[dict],
                     e = min(e, we - BOUNDARY_GUARD)
                 else:
                     s = max(s, we + BOUNDARY_GUARD)
+            # guard zone outside the removal too: never leave a cut
+            # boundary inside 80ms of a word edge
+            if e < we < e + BOUNDARY_GUARD:
+                e = min(e, we - BOUNDARY_GUARD)
+            elif s - BOUNDARY_GUARD < we < s:
+                s = max(s, we + BOUNDARY_GUARD)
         return s, e
 
     for g in gaps:
         if g.kind == "breath":
             take = (p["breaths"] == "all"
+                    or (p["breaths"] == "trim")
                     or (p["breaths"] == "long" and g.duration >= 0.25))
             if take:
-                s, e = guarded(g.start, g.end)
+                if p["breaths"] in ("trim", "long"):
+                    # trimmed, not eliminated: keep a breath remnant
+                    s, e = guarded(g.start, g.end - BREATH_KEEP)
+                else:
+                    s, e = guarded(g.start, g.end)
                 if e - s > 0.05:
                     removals.append({"start": s, "end": e, "kind": "breath",
                                      "evidence": {"mean_db": g.mean_db,
@@ -287,4 +306,68 @@ def analyze_and_plan(path: str, words: list[dict], profile: str) -> dict:
         "micropauses": sum(1 for g in gaps if g.kind == "micropause"),
         "silences": sum(1 for g in gaps if g.kind == "silence"),
     }
+    plan["pacing"] = pacing_metrics(words, gaps, plan["removals"],
+                                    len(pcm) / SR)
+    gate = pacing_gate(plan["pacing"])
+    plan["pacing_gate"] = gate or "pass"
     return plan
+
+
+# ---------------------------------------------------------------------------
+# Pacing metrics + pacing gate (voice note 30318152): the cut must not rush
+# the viewer. Measured from real word timings and gaps; no duration target.
+
+def pacing_metrics(words: list[dict], gaps_before: list[Gap],
+                   removals: list[dict], source_duration: float,
+                   boundary_min: float = 0.35) -> dict:
+    """Words/sec before vs after, and the pause-length distribution at
+    sentence/idea boundaries (gaps that started >= boundary_min) before
+    vs after the planned removals."""
+    if not words:
+        return {"wps_before": None, "wps_after": None, "boundary_pauses": {}}
+    wps_before = len(words) / max(source_duration, 1e-6)
+    removed_s = sum(r["end"] - r["start"] for r in removals)
+    wps_after = len(words) / max(source_duration - removed_s, 1e-6)
+
+    def removed_inside(s: float, e: float) -> float:
+        total = 0.0
+        for r in removals:
+            total += max(0.0, min(e, r["end"]) - max(s, r["start"]))
+        return total
+
+    bounds = [g for g in gaps_before if g.duration >= boundary_min]
+    before = sorted(round(g.duration, 2) for g in bounds)
+    after = sorted(round(max(0.0, g.duration - removed_inside(g.start, g.end)),
+                         2) for g in bounds)
+    def dist(vals):
+        if not vals:
+            return {"n": 0}
+        n = len(vals)
+        return {"n": n, "min": vals[0], "median": vals[n // 2],
+                "max": vals[-1]}
+    return {"wps_before": round(wps_before, 3),
+            "wps_after": round(wps_after, 3),
+            "wps_delta_pct": round(100 * (wps_after - wps_before)
+                                   / max(wps_before, 1e-9), 1),
+            "boundary_pauses": {"before": dist(before), "after": dist(after)}}
+
+
+def pacing_gate(metrics: dict, margin_pct: float = 10.0) -> dict | None:
+    """Reject a cut that rushes the viewer: words/sec up more than
+    `margin_pct` vs the original. No fixed duration target anywhere."""
+    wb, wa = metrics.get("wps_before"), metrics.get("wps_after")
+    if not wb or not wa:
+        return None
+    if wa > wb * (1 + margin_pct / 100):
+        return {"check": "pacing_too_fast",
+                "detail": f"words/sec {wb:.2f} -> {wa:.2f} "
+                          f"(+{metrics['wps_delta_pct']}%) exceeds the "
+                          f"+{margin_pct}% margin - the cut rushes the "
+                          "viewer; loosen the profile"}
+    after = metrics.get("boundary_pauses", {}).get("after", {})
+    if after.get("n") and after.get("median", 1.0) < 0.2:
+        return {"check": "pacing_no_breathing_room",
+                "detail": f"median boundary pause after cut is "
+                          f"{after['median']}s (< 0.2s) - idea boundaries "
+                          "lost their comfortable pause"}
+    return None
