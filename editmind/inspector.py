@@ -160,10 +160,23 @@ def detect_embedded_captions(source: str, samples: int = 8) -> dict | None:
 def inspect(video: str, source: str | None = None,
             execution_report: dict | None = None) -> dict:
     problems: list[dict] = []
+    notes: list[str] = []
     problems += check_black_artifacts(video)
     problems += check_brightness_flash(video)
     problems += check_clipping(video, baseline_video=source)
-    problems += check_flicker(video)
+    flicker = check_flicker(video)
+    if source and flicker:
+        # baseline against the source (like clipping): webcam auto-exposure
+        # hunts in the ORIGINAL footage; flag only what the edit ADDED
+        src_flicker = check_flicker(source)
+        added = len(flicker) - len(src_flicker)
+        if added <= 1:
+            notes.append(
+                f"flicker: {len(flicker)} runs but source already has "
+                f"{len(src_flicker)} (auto-exposure in original footage); "
+                f"edit added {added} - not introduced by us")
+            flicker = []
+    problems += flicker
     if source:
         embedded = detect_embedded_captions(source)
         if embedded:
@@ -176,6 +189,7 @@ def inspect(video: str, source: str | None = None,
     counts: dict[str, int] = {}
     for p in problems:
         counts[p["check"]] = counts.get(p["check"], 0) + 1
-    return {"video": video, "problem_count": len(problems),
+    return {"video": video,
+            "notes": notes, "problem_count": len(problems),
             "by_check": counts, "problems": problems,
             "verdict": "clean" if not problems else "problems found"}

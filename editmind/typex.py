@@ -21,6 +21,75 @@ ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "assets" / "fonts"
 REGISTRY_PATH = Path(__file__).resolve().parent / "typex_registry.json"
 
+# ---------------------------------------------------------------------------
+# Typography Design Intelligence (Telegram 30048207): optical sizing, soft
+# shadows instead of heavy outlines, fail-loud font resolution.
+# ---------------------------------------------------------------------------
+# Optical sizes as a fraction of frame height, per purpose (item 1).
+# Measured against broadcast/streaming practice: subtitles ~3% of height,
+# lower thirds ~2.6%, titles ~6-9%, counters ~9%.
+OPTICAL_SIZE = {
+    "subtitles": 0.032, "code": 0.026, "lower_third": 0.026,
+    "title": 0.070, "section_heading": 0.048, "counter": 0.090,
+    "keyword": 0.036, "callout": 0.030,
+}
+REF_HEIGHT = 1080  # preset "size" values are authored at this height
+
+
+def optical_size(purpose: str, play_res: tuple[int, int],
+                 scale: float = 1.0) -> int:
+    """Font size in pixels for a purpose at a resolution (item 1)."""
+    w, h = play_res
+    frac = OPTICAL_SIZE.get(purpose, OPTICAL_SIZE["subtitles"])
+    return max(24, int(round(h * frac * scale)))
+
+
+class FontFallbackError(RuntimeError):
+    """Raised when fontconfig cannot resolve a requested family - we never
+    burn with a silent fallback (user rule, 30048207)."""
+
+
+def _norm_family(name: str) -> str:
+    return " ".join(name.lower().split())
+
+
+def assert_font_resolves(family: str) -> str:
+    """Return the font file fontconfig matched, or raise FontFallbackError."""
+    import subprocess
+    out = subprocess.run(["fc-match", "--format", "%{family}\n%{file}", family],
+                         capture_output=True, text=True, timeout=15)
+    lines = out.stdout.splitlines()
+    # fc-match may answer "Family,Family Style": accept any listed alias
+    matched_aliases = [_norm_family(a) for a in
+                       (lines[0].split(",") if lines else [])]
+    matched = lines[0].strip() if lines else ""
+    if _norm_family(family) not in matched_aliases:
+        raise FontFallbackError(
+            f"requested {family!r} but fontconfig matched {matched!r} "
+            f"({lines[1] if len(lines) > 1 else 'no file'})")
+    return lines[1].strip()
+
+
+def verify_fontselect(ffmpeg_stderr: str, expected: list[str]) -> None:
+    """Parse libass fontselect lines from an ffmpeg burn log and require a
+    real match for every expected family (item: font-resolution evidence)."""
+    matched = set()
+    for line in ffmpeg_stderr.splitlines():
+        if "fontselect:" in line and "->" in line:
+            rest = line.split("fontselect:", 1)[1]
+            req = rest.split(",")[0].strip(" ()")
+            target = rest.split("->", 1)[1]
+            matched.add(_norm_family(req))
+            # any silent DejaVu substitution is a hard failure (30048207)
+            if "dejavu" in target.lower() and "dejavu" not in _norm_family(req):
+                raise FontFallbackError(
+                    f"libass fell back for {req!r}: {target.strip()[:100]}")
+    missing = [f for f in expected if _norm_family(f) not in matched]
+    if missing:
+        raise FontFallbackError(
+            f"libass never resolved {missing}; matched: {sorted(matched)}")
+
+
 # Item 4: his initial pairing presets (Arabic + Latin partner)
 PAIRINGS = [
     ("IBM Plex Sans Arabic", "Space Grotesk"),
@@ -93,7 +162,7 @@ class FontLibrary:
 # animation names are TypeX effect ids (editmind/typex_effects.py).
 # ---------------------------------------------------------------------------
 def _p(cat, name, ar, en, weight, size, color, hi, anim, pos="bottom",
-       outline=2.0, shadow=0.5, bg=None, line_height=1.25, easing="ease_out",
+       outline=1.0, shadow=1.5, bg=None, line_height=1.25, easing="ease_out",
        safe=0.06):
     return {"category": cat, "name": name, "arabic_font": ar,
             "english_font": en, "weight": weight, "size": size,
@@ -138,11 +207,11 @@ PRESETS = [
        "&H00F5EFDF", "&H00D4AF37", "mask_reveal", pos="center"),
     # viral shorts (3)
     _p("viral_shorts", "vrl_blast", "Baloo Bhaijaan 2", "Fredoka", 700, 56,
-       "&H00FFFFFF", "&H0000F0FF", "bounce", pos="center", outline=3.5),
+       "&H00FFFFFF", "&H0000F0FF", "bounce", pos="center", outline=2.0, shadow=2.0),
     _p("viral_shorts", "vrl_pop", "Changa", "Bungee", 700, 54,
-       "&H00FFFFFF", "&H00FF3DF2", "pop", pos="center", outline=3.0),
+       "&H00FFFFFF", "&H00FF3DF2", "pop", pos="center", outline=1.8, shadow=2.0),
     _p("viral_shorts", "vrl_fast", "Lalezar", "Russo One", 400, 52,
-       "&H00FFFFFF", "&H00FFE600", "kinetic", pos="center", outline=3.0),
+       "&H00FFFFFF", "&H00FFE600", "kinetic", pos="center", outline=1.8, shadow=2.0),
     # documentary (2)
     _p("documentary", "doc_calm", "Noto Naskh Arabic", "Playfair Display",
        400, 40, "&H00E8E8E8", "&H00B8B8B8", "fade", outline=1.4),
@@ -160,14 +229,14 @@ PRESETS = [
        "&H00DDE6EE", "&H005EEAD4", "typewriter"),
     # kids (2)
     _p("kids", "kid_play", "Baloo Bhaijaan 2", "Fredoka", 600, 50,
-       "&H00FFFFFF", "&H00FF9DE2", "bounce", outline=3.5),
+       "&H00FFFFFF", "&H00FF9DE2", "bounce", outline=2.0, shadow=2.0),
     _p("kids", "kid_soft", "Marhey", "Fredoka", 500, 48, "&H00FFFFFF",
-       "&H00A0E9FF", "pop", outline=3.0),
+       "&H00A0E9FF", "pop", outline=1.8, shadow=2.0),
     # gaming (2)
     _p("gaming", "game_hard", "Lalezar", "Russo One", 400, 52,
-       "&H00FFFFFF", "&H0000FF9C", "kinetic", outline=3.0),
+       "&H00FFFFFF", "&H0000FF9C", "kinetic", outline=1.8, shadow=2.0),
     _p("gaming", "game_neon", "Changa", "Michroma", 600, 46,
-       "&H00FFFFFF", "&H0000E5FF", "glow", outline=2.5),
+       "&H00FFFFFF", "&H0000E5FF", "glow", outline=1.5, shadow=2.0),
     # news (2)
     _p("news", "news_band", "Cairo", "Roboto", 700, 40, "&H00FFFFFF",
        "&H00FF3131", "word_reveal", pos="lower_third", bg="&HCC101010"),
@@ -201,7 +270,8 @@ def select_preset(category: str, *, orientation: str = "16:9",
     return cands[0]
 
 
-def preset_to_ass_style(p: dict, play_res: tuple[int, int]) -> str:
+def preset_to_ass_style(p: dict, play_res: tuple[int, int],
+                        min_size: int | None = None) -> str:
     """Render a TypeX preset as an ASS V4+ style line (libass does the
     shaping; Arabic font listed first, Latin fallback via fontconfig)."""
     w, h = play_res
@@ -211,7 +281,9 @@ def preset_to_ass_style(p: dict, play_res: tuple[int, int]) -> str:
                                           ("lower_third",) else 0)
     back = p["background"] or "&H64000000"
     bold = 1 if p["weight"] >= 700 else 0
-    return (f"Style: TypeX,{p['arabic_font']},{p['size']},{p['color']},"
+    floor = optical_size("subtitles", play_res) if min_size is None else min_size
+    size = max(floor, int(round(p["size"] * h / REF_HEIGHT)))
+    return (f"Style: TypeX,{p['arabic_font']},{size},{p['color']},"
             f"&H000000FF,&H00000000,{back},{bold},0,0,0,100,100,0,0,1,"
             f"{p['outline']},{p['shadow']},{align},28,28,{margin_v},1")
 
