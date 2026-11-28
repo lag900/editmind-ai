@@ -12,7 +12,20 @@ Everything runs locally on your machine. Your clips never leave it.
 ## التسطيب — Setup (مرة واحدة / once)
 
 ```bash
-sudo apt update && sudo apt install -y ffmpeg git curl python3 python3-venv python3-pip
+sudo apt update && sudo apt install -y ffmpeg git curl
+```
+
+لو Python عندك 3.13 أو 3.14 (شغّل `python3 --version` تعرف)، ثبّت 3.12:
+If your Python is 3.13/3.14 (check with `python3 --version`), install 3.12:
+
+```bash
+sudo apt install -y python3.12 python3.12-venv
+```
+
+(لو عندك conda أو uv السكريبت هيستخدمهم لوحده — مش محتاج تعمل حاجة.)
+(If you have conda or uv, the script will use them on its own.)
+
+```bash
 git clone https://github.com/lag900/editmind-ai.git
 cd editmind-ai
 bash scripts/setup_local.sh
@@ -27,8 +40,7 @@ then prints a GPU check.
 ## التشغيل — Run
 
 ```bash
-. .venv/bin/activate
-python3 scripts/run_local.py /path/to/clip.mp4
+.venv/bin/python scripts/run_local.py /path/to/clip.mp4
 ```
 
 - أول تشغيل بينزّل موديلات الترجمة من Hugging Face (~2 GB، مرة واحدة بس).
@@ -42,7 +54,7 @@ python3 scripts/run_local.py /path/to/clip.mp4
 Fast draft (whisper-small captions, skips the drone-v4 pass):
 
 ```bash
-python3 scripts/run_local.py /path/to/clip.mp4 --draft
+.venv/bin/python scripts/run_local.py /path/to/clip.mp4 --draft
 ```
 
 ## اللي بيحصل للفيديو — What the pipeline does
