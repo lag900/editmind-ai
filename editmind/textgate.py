@@ -178,6 +178,25 @@ def visual_word_order(words: list[str], base_dir: str | None = None) -> list[int
 _DIACRITICS = re.compile(r"[ً-ٰٟـ]")
 
 
+def _resolve_tessdata() -> str | None:
+    """Pick a tessdata dir that actually has ara_best + the tsv configs.
+    Never trust ambient TESSDATA_PREFIX: another module may point it at a
+    minimal dir (subtitle_awareness does), silently degrading the gate."""
+    import os
+    candidates = [os.environ.get("TEXTGATE_TESSDATA"),
+                  os.path.expanduser("~/tessdata"),
+                  os.environ.get("TESSDATA_PREFIX")]
+    best = None
+    for c in candidates:
+        if not c or not os.path.isdir(c):
+            continue
+        if os.path.exists(os.path.join(c, "ara_best.traineddata")):
+            return c
+        if best is None and os.path.exists(os.path.join(c, "ara.traineddata")):
+            best = c
+    return best
+
+
 def normalize_ar(text: str) -> str:
     text = _DIACRITICS.sub("", text)
     for a in "أإآٱ":
@@ -193,6 +212,7 @@ def _ocr_tsv(image_path: str | Path, langs: str = "ara_best+eng") -> list[dict]:
     import shutil
     if not shutil.which("tesseract"):
         raise RuntimeError("tesseract not installed: render gate unavailable")
+    tessdata = _resolve_tessdata()
     from PIL import Image, ImageOps
     im = Image.open(str(image_path)).convert("L")
     w, h = im.size
@@ -201,9 +221,11 @@ def _ocr_tsv(image_path: str | Path, langs: str = "ara_best+eng") -> list[dict]:
     band = ImageOps.invert(ImageOps.autocontrast(band))
     prep = Path(str(image_path)).with_suffix(".ocr.png")
     band.save(prep)
-    out = subprocess.run(
-        ["tesseract", str(prep), "stdout", "-l", langs, "--psm", "6",
-         "tsv"], capture_output=True, text=True, timeout=120)
+    cmd = ["tesseract"]
+    if tessdata:
+        cmd += ["--tessdata-dir", tessdata]
+    cmd += [str(prep), "stdout", "-l", langs, "--psm", "6", "tsv"]
+    out = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     words = []
     for line in out.stdout.splitlines()[1:]:
         p = line.split("\t")
@@ -244,6 +266,28 @@ def ink_check(image_path: str | Path, ass_path: str | Path,
     border = [px[x, 0] for x in range(0, W, 37)] + [px[x, H - 1]
                                                     for x in range(0, W, 37)]
     bg = int(statistics.median(border))
+    # style name -> (font file, size) for measured boxes
+    styles: dict[str, tuple[str, int]] = {}
+    for line in Path(ass_path).read_text().splitlines():
+        if line.startswith("Style:"):
+            p = line.split(",")
+            styles[p[0].split()[-1]] = (p[1], int(p[2]))
+    from PIL import ImageFont
+    _font_cache: dict[str, object] = {}
+
+    def measure(text: str, style: str, fn_override: str | None) -> int:
+        family = fn_override or styles.get(style, ("", 40))[0]
+        size = styles.get(style, ("", 40))[1]
+        key = f"{family}@{size}"
+        if key not in _font_cache:
+            out = subprocess.run(["fc-match", "--format", "%{file}", family],
+                                 capture_output=True, text=True, timeout=15)
+            _font_cache[key] = ImageFont.truetype(out.stdout.strip(), size)
+        f = _font_cache[key]
+        direction = "rtl" if is_arabic(text) else "ltr"
+        l, t, r, b = f.getbbox(text, direction=direction)
+        return max(20, r - l)
+
     dead, placed_live = [], []
     for line in Path(ass_path).read_text().splitlines():
         if not line.startswith("Dialogue") or "TypeXDim" not in line:
@@ -253,8 +297,11 @@ def ink_check(image_path: str | Path, ass_path: str | Path,
         if not m or not text:
             continue
         cx, cy = int(m.group(1)), int(m.group(2))
-        box_w = max(30, int(len(text) * 0.045 * play_res[1] * sx))
-        box_h = int(0.075 * play_res[1] * sy)
+        fn_m = _re.search(r"\\fn([^}\\]+)", line)
+        style_name = line.split(",")[3]
+        box_w = int(measure(text, style_name,
+                            fn_m.group(1) if fn_m else None) * 1.15) + 8
+        box_h = int(0.085 * play_res[1] * sy)
         x0 = max(0, int(cx * sx - box_w / 2)); x1 = min(W, int(cx * sx + box_w / 2))
         y0 = max(0, int(cy * sy - box_h / 2)); y1 = min(H, int(cy * sy + box_h / 2))
         a = np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.int16)
