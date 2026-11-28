@@ -100,7 +100,8 @@ AR_TO_LATIN = {
 }
 
 
-def art_director_visuals(dec, seg, out_prefix, side, size):
+def art_director_visuals(dec, seg, out_prefix, side, size,
+                        anchors=None):
     """Phase 5B art direction: kinetic chips + flow diagrams instead of
     transcript cards. Returns ordered overlay states (pop/reveal states
     first, final hold state last), or [] when nothing confident can be
@@ -132,6 +133,31 @@ def art_director_visuals(dec, seg, out_prefix, side, size):
         for st in states:
             st["key"] = ("flow", "io")
         return states
+    # Animated code assembly: when the segment carries 2+ spoken CS
+    # terms with word anchors, the terms accumulate as code tokens, each
+    # appearing when the voice names it (adopted rule: an element enters
+    # <= 0.6 s after its word). Generic: tokens are the spoken terms,
+    # whatever they are; only the colour is added.
+    if anchors and dec.kind == "code_card" and len(effective) >= 2:
+        toks, ats = [], []
+        for t in effective:
+            if t in anchors and (not toks or t != toks[-1]):
+                toks.append(t)
+                ats.append(anchors[t])
+        if len(toks) >= 2:
+            order = sorted(range(len(ats)), key=lambda i: ats[i])
+            toks = [toks[i] for i in order]
+            ats = [ats[i] for i in order]
+            states = []
+            for k in range(len(toks)):
+                g = gfx.make_code_tokens(toks[:k + 1],
+                                         f"{out_prefix}_code{k}.png",
+                                         size=size, side=side, fresh=k)
+                g["at"] = round(ats[k] + 0.15, 3)  # slight perceptual lag
+                states.append(g)
+            for st in states:
+                st["key"] = ("code", tuple(toks))
+            return states
     term = effective[0]
     gloss = TERM_GLOSS_AR.get(term.lower(), "")
     states = [gfx.make_term_chip(term, gloss,
@@ -171,6 +197,8 @@ def main():
 
     # --- 3: Creative Director plan ---------------------------------------
     tr = json.load(open(TRANSCRIPT))
+    all_words = sorted((w for sg in tr["segments"] for w in sg.get("words", [])),
+                       key=lambda w: w["start"])
     segments = cd.segment_semantically(tr["segments"])
     decisions = cd.plan_visuals(segments)
     transitioned = set(junctions)
@@ -200,9 +228,24 @@ def main():
             end = min(o1 - 0.15, start + 8.0)
             if end - start >= 1.8:
                 side = speaker_side(BASE, start, end)
+                anchors = {}
+                eff = list(seg.latin_terms)
+                for t in seg.terms:
+                    c = AR_TO_LATIN.get(t)
+                    if c and c not in eff:
+                        eff.append(c)
+                for w in all_words:
+                    if not (seg.start - 0.3 <= w["start"] <= seg.end + 0.3):
+                        continue
+                    bare = w["word"].strip(".,!?:;()[]{}\"'").lower()
+                    for t in eff:
+                        if t.lower() == bare and t not in anchors:
+                            ot = cd.map_time(w["start"], mapping)
+                            if ot is not None:
+                                anchors[t] = ot
                 states = art_director_visuals(
                     dec, seg, CARDS / f"card_{si}", side,
-                    (info.width, info.height))
+                    (info.width, info.height), anchors=anchors)
                 if states and states[-1].get("key") == last_visual_key:
                     states = []  # same graphic as the previous shown one
                 if states:
@@ -225,17 +268,24 @@ def main():
                                    check=True)
                     st_g["path"] = str(raw)
                     if st_i < n_pop:
-                        st0 = start + st_i * 0.14
+                        if "at" in st_g:
+                            st0 = max(start, min(st_g["at"], end - 0.3))
+                            nxt = states[st_i + 1].get("at", end)
+                            st1 = max(st0 + 0.12, min(nxt, end))
+                        else:
+                            st0 = start + st_i * 0.14
+                            st1 = st0 + 0.14
                         cards.append({"segment": si, **st_g,
                                       "start": round(st0, 3),
-                                      "end": round(st0 + 0.14, 3),
+                                      "end": round(st1, 3),
                                       "title": dec.title,
                                       "reason": dec.reason,
                                       "fade_in": 0.02, "fade_out": 0.02})
                     else:
+                        fin0 = (max(start, min(st_g["at"], end - 0.3))
+                                if "at" in st_g else start + n_pop * 0.14)
                         cards.append({"segment": si, **st_g,
-                                      "start": round(start + n_pop * 0.14,
-                                                     3),
+                                      "start": round(fin0, 3),
                                       "end": round(end, 3),
                                       "title": dec.title,
                                       "reason": dec.reason})

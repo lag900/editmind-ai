@@ -179,3 +179,61 @@ def make_flow_diagram(nodes: list[str], out: str | Path,
     return {"path": str(out), "kind": "flow_diagram", "nodes": nodes,
             "arrows_up_to": arrows_up_to,
             "fonts": {"latin": lat}}
+
+# Generic CS keyword set for syntax colouring of the code-assembly card.
+# Terms the SPEAKER said accumulate as tokens; colour is the only thing
+# the card adds, never unspoken words.
+CODE_KEYWORDS = {"def", "return", "if", "else", "elif", "for", "while",
+                 "in", "import", "from", "class", "lambda", "print",
+                 "function", "define", "const", "let", "var", "int",
+                 "float", "string", "true", "false", "none", "null"}
+
+
+def make_code_tokens(tokens: list[str], out: str | Path,
+                     size: tuple[int, int] = (1920, 1080),
+                     side: str = "right",
+                     fresh: int = -1) -> dict:
+    """Animated code-assembly card (Phase 5B creative scenes): an editor
+    panel where each spoken technical term appears as a code token when
+    the voice names it (anchored to word timings by the caller, each
+    element <= 0.6 s after its word per the adopted graphics-anchoring
+    rule). `fresh` is the index of the token that just arrived (accent).
+    Only the spoken terms are drawn; no unspoken code is invented."""
+    W, H = size
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    mono = _font_file("JetBrains Mono", 700)
+    f_t = ImageFont.truetype(mono, 64)
+    pad_x, pad_y = 56, 44
+    gap = 26
+    widths = [dr.textlength(t, font=f_t) for t in tokens]
+    bw = int(sum(widths) + gap * max(0, len(tokens) - 1) + pad_x * 2)
+    bw = max(bw, 320)
+    bh = 64 + pad_y * 2
+    cx = int(W * 0.27) if side == "left" else int(W * 0.73)
+    cy = int(H * 0.30)
+    x0, y0 = cx - bw // 2, cy - bh // 2
+    dr.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=22,
+                         fill=(13, 17, 23, 235))
+    dr.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=22,
+                         outline=(63, 63, 70), width=2)
+    # editor dots
+    for i, c in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
+        dr.ellipse([x0 + 22 + i * 26, y0 + 16, x0 + 34 + i * 26, y0 + 28],
+                   fill=c + (255,))
+    tx = x0 + pad_x
+    ty = y0 + pad_y + 32
+    for i, t in enumerate(tokens):
+        if i == fresh:
+            fill = (94, 234, 212)          # just-named token: accent
+        elif t.lower() in CODE_KEYWORDS:
+            fill = (198, 120, 221)         # settled keyword
+        else:
+            fill = (235, 235, 235)         # settled identifier/literal
+        dr.text((tx, ty), t, font=f_t, fill=fill)
+        tx += widths[i] + gap
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    im.save(out)
+    return {"path": str(out), "kind": "code_assembly",
+            "center": [cx, cy], "fonts": {"mono": mono}}
+
