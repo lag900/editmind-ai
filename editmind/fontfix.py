@@ -23,19 +23,22 @@ from fontTools.ttLib import TTFont
 
 PATCH_ID = "arabic-pfb-isolated-cmap-alias-v2"
 
-ISOLATED = {  # PF-B isolated codepoint -> base Arabic codepoint
-    0xFE80: 0x0621, 0xFE83: 0x0622, 0xFE85: 0x0623, 0xFE87: 0x0625,
-    0xFE89: 0x0626, 0xFE8B: 0x0649, 0xFE8D: 0x0627, 0xFE8F: 0x0628,
-    0xFE93: 0x0629, 0xFE95: 0x062A, 0xFE99: 0x062B, 0xFE9D: 0x062C,
-    0xFEA1: 0x062D, 0xFEA5: 0x062E, 0xFEA9: 0x062F, 0xFEAB: 0x0630,
-    0xFEAD: 0x0631, 0xFEAF: 0x0632, 0xFEB1: 0x0633, 0xFEB5: 0x0634,
-    0xFEB9: 0x0635, 0xFEBD: 0x0636, 0xFEC1: 0x0637, 0xFEC5: 0x0638,
-    0xFEC9: 0x0639, 0xFECD: 0x063A, 0xFED1: 0x0641, 0xFED5: 0x0642,
-    0xFED9: 0x0643, 0xFEDD: 0x0644, 0xFEE1: 0x0645, 0xFEE5: 0x0646,
-    0xFEE9: 0x0647, 0xFEED: 0x0648, 0xFEF1: 0x064A,
-    0xFE70: 0x064B, 0xFE72: 0x064C, 0xFE74: 0x064D, 0xFE76: 0x064E,
-    0xFE78: 0x064F, 0xFE7A: 0x0650, 0xFE7C: 0x0651, 0xFE7E: 0x0652,
-}
+def _pfb_forms() -> dict[int, tuple[str, int]]:
+    """All PF-B codepoints with a single-char decomposition:
+    cp -> (form, base_cp). unicodedata is authoritative; a hand-written
+    map previously shipped with shifted entries (FE83->0622 etc.)."""
+    import unicodedata
+    out = {}
+    for cp in range(0xFB50, 0xFF00):
+        d = unicodedata.decomposition(chr(cp)).split()
+        if len(d) == 2 and d[0] in ("<isolated>", "<final>",
+                                    "<initial>", "<medial>"):
+            out[cp] = (d[0][1:-1], int(d[1], 16))
+    return out
+
+
+ISOLATED = {cp: base for cp, (form, base) in _pfb_forms().items()
+            if form == "isolated"}
 
 # lam-alef PF-B ligatures -> (lam, alef-variant) base codepoints
 LAM_ALEF = {
@@ -135,36 +138,118 @@ def patch_font(original: str | Path, patched: str | Path) -> dict:
     return manifest
 
 
-PATCH_ID_V3 = "arabic-lam-alef-composite-v3"
+PATCH_ID_V3 = "arabic-lam-alef-composite-v3.2"
 
-# PF-B lam-alef codepoint -> (lam glyph candidates, alef glyph candidates),
-# first existing glyph wins. Several gftools-era builds map these
-# codepoints to hollow-rectangle placeholder glyphs (measured: Cairo's
-# uniFEFB is an 11-point empty box); libass's FriBidi path resolves
-# lam+alef to these codepoints, so لا prints as a box. A composite of the
-# font's own lam-final + alef letterforms is the exact unligated rendering
-# (these fonts have no GSUB ligature for plain lam+alef anyway).
-_LAM_FINAL = ("uniFEE0", "uni0644")
-_ALEF_FORMS = {
-    0xFEF5: ("uniFE83", "uni0622"), 0xFEF6: ("uniFE84", "uni0622"),
-    0xFEF7: ("uniFE85", "uni0623"), 0xFEF8: ("uniFE86", "uni0623"),
-    0xFEF9: ("uniFE87", "uni0625"), 0xFEFA: ("uniFE88", "uni0625"),
-    0xFEFB: ("uniFE8D", "uni0627"), 0xFEFC: ("uniFE8E", "uni0627"),
-}
+# Lam-alef PF-B ligature -> alef glyph candidates, first existing wins.
+# Several gftools-era builds map these codepoints to hollow-rectangle
+# placeholder glyphs (measured: Cairo's uniFEFB = an 11-point empty box);
+# libass's FriBidi path resolves lam+alef to these codepoints, so لا
+# prints as a box. Measured libass/FriBidi behaviour (burn tests):
+#   - ISOLATED forms (word-initial لا): FriBidi consumes BOTH chars into
+#     the ligature codepoint -> glyph must contain lam + alef.
+#   - FINAL forms (lam joined from the left, e.g. ويلا): FriBidi KEEPS
+#     the lam glyph and replaces only the alef -> glyph must contain the
+#     ALEF ONLY, or the lam doubles (measured: ويلا rendered ويللا).
+_ISOLATED_LA = {0xFEF5: ("uniFE81", "uni0622"), 0xFEF7: ("uniFE83", "uni0623"),
+                0xFEF9: ("uniFE87", "uni0625"), 0xFEFB: ("uniFE8D", "uni0627")}
+_FINAL_LA = {0xFEF6: ("uniFE82", "uni0622"), 0xFEF8: ("uniFE84", "uni0623"),
+             0xFEFA: ("uniFE88", "uni0625"), 0xFEFC: ("uniFE8E", "uni0627")}
 
 
 def _looks_like_box(glyf, name: str) -> bool:
+    """Placeholder-rectangle test. A hollow rectangle has exactly two
+    axis-aligned rectangular contours (measured: Cairo's uniFEFB = an
+    11-point box, x/y at <= 4 distinct positions each). A plain alef
+    stroke is one tapered contour with many distinct coordinates, and a
+    square dot mark is one 4-point contour: neither is a box."""
     if name not in glyf:
         return False
     g = glyf[name]
     if g.isComposite():
         return False
-    return g.numberOfContours <= 2 and len(g.coordinates) <= 14
+    if g.numberOfContours == 0:
+        return True  # empty glyph: a letter that prints nothing
+    if g.numberOfContours != 2 or len(g.coordinates) > 16:
+        return False
+    xs = {round(x, 1) for x, _ in g.coordinates}
+    ys = {round(y, 1) for _, y in g.coordinates}
+    return len(xs) <= 4 and len(ys) <= 4
+
+
+PATCH_ID_V4 = "arabic-pfb-placeholder-alias-v4"
+
+# Right-joining-only letters: their FINAL presentation form is
+# glyph-identical to the isolated/base glyph (the join is drawn by the
+# preceding letter's exit stroke), so aliasing is exact.
+_RJOIN_BASES = {0x0621, 0x0622, 0x0623, 0x0624, 0x0625, 0x0627, 0x0629,
+                0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0649}
+
+
+def patch_pfb_placeholders(original, patched) -> dict:
+    """v4: gftools builds either strip PF-B cmap entries (v2's case) or
+    map them to hollow-rectangle placeholder glyphs (measured: Cairo's
+    uniFEFB pre-v3; أ/إ isolated forms FE85/FE87 missing entirely while
+    their finals exist). libass/FriBidi resolves letters in
+    isolated/final position to these codepoints, so stripped-or-box
+    entries print as rectangles. For isolated forms of any letter and
+    final forms of right-joining-only letters the base glyph is exact,
+    so repoint the cmap entry to it. Remaining placeholder boxes
+    (initial/medial forms, dual-joining finals) are reported, not
+    guessed. Originals are never modified."""
+    original, patched = Path(original), Path(patched)
+    f = TTFont(str(original), fontNumber=0)
+    if "glyf" not in f:
+        return {"patch_id": PATCH_ID_V4, "patched": None,
+                "repointed": [], "unrepairable_boxes": [],
+                "reason": "not a glyf font"}
+    glyf, cmap = f["glyf"], f.getBestCmap()
+    repointed, boxes_left = [], []
+    for cp, (form, base) in _pfb_forms().items():
+        if base not in cmap:
+            continue
+        name = cmap.get(cp)
+        is_box = name is not None and _looks_like_box(glyf, name)
+        exact = form == "isolated" or (form == "final"
+                                       and base in _RJOIN_BASES)
+        if not exact:
+            if is_box:
+                boxes_left.append(f"U+{cp:04X}")
+            continue
+        # isolated forms are glyph-identical to the base letter by
+        # definition: always repoint (also repairs wrong legacy aliases
+        # from the old hand-written map). Finals: only missing/box.
+        if form == "isolated":
+            if name == cmap[base]:
+                continue
+        elif name is not None and not is_box:
+            continue
+        for table in f["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[cp] = cmap[base]
+        repointed.append(f"U+{cp:04X}->U+{base:04X}")
+    manifest = {
+        "patch_id": PATCH_ID_V4,
+        "applied_at": datetime.now(timezone.utc).isoformat(),
+        "original": str(original), "original_sha256": _sha256(original),
+        "patched": None, "repointed": repointed,
+        "unrepairable_boxes": boxes_left,
+        "reason": "PF-B entries stripped or mapped to placeholder boxes "
+                  "print as rectangles on the libass/FriBidi path "
+                  "(measured on hamza-alef letters in rendered captions)",
+    }
+    if repointed:
+        patched.parent.mkdir(parents=True, exist_ok=True)
+        f.save(str(patched))
+        manifest["patched"] = str(patched)
+        manifest["patched_sha256"] = _sha256(patched)
+    return manifest
 
 
 def patch_lam_alef_composites(original, patched) -> dict:
-    """v3: replace placeholder lam-alef PF-B glyphs with composites of the
-    font's own letterforms. Originals are never modified."""
+    """v3.2: rebuild lam-alef PF-B glyphs per the measured libass/FriBidi
+    contract: isolated forms = lam+alef composite (both chars consumed),
+    final forms = alef-only composite (the shaper keeps the lam glyph).
+    Originals are never modified."""
     from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
     original, patched = Path(original), Path(patched)
     f = TTFont(str(original), fontNumber=0)
@@ -172,37 +257,58 @@ def patch_lam_alef_composites(original, patched) -> dict:
         return {"patched": None, "rebuilt": [], "reason": "not a glyf font"}
     glyf, hmtx, cmap = f["glyf"], f["hmtx"], f.getBestCmap()
     order = set(f.getGlyphOrder())
-    lam = next((g for g in _LAM_FINAL if g in order), None)
+    lam = next((g for g in ("uniFEE0", "uni0644") if g in order), None)
     if lam is None and 0x0644 in cmap:
         lam = cmap[0x0644]
     rebuilt = []
+
+    def _alef(cands):
+        g = next((a for a in cands if a in order), None)
+        if g is None and int(cands[-1][3:], 16) in cmap:
+            g = cmap[int(cands[-1][3:], 16)]
+        return g
+
+    def _put(cp, comps, adv):
+        target = f"uni{cp:04X}"
+        existing = cmap.get(cp)
+        if existing and not _looks_like_box(glyf, existing):
+            eg = glyf[existing]
+            if not eg.isComposite():
+                return None  # real drawn glyph: keep the font's own
+            if [c.glyphName for c in eg.components] == [c[0] for c in comps]:
+                return None  # already a correct v3.2 composite
+            # an older composite of ours (or a reproducible font
+            # composite): rebuild it with the correct components
+        comp = Glyph()
+        comp.numberOfContours = -1
+        comp.components = []
+        for gname, x in comps:
+            c = GlyphComponent()
+            c.glyphName, c.flags, c.x, c.y = gname, 0x0001 | 0x0002, x, 0
+            comp.components.append(c)
+        name = target if target in order else (existing or target)
+        glyf[name] = comp
+        hmtx[name] = (adv, 0)
+        for table in f["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[cp] = name
+        return f"U+{cp:04X}=" + "+".join(c[0] for c in comps)
+
     if lam:
         lam_adv = hmtx[lam][0]
-        for cp, (final_form, base) in _ALEF_FORMS.items():
-            target = f"uni{cp:04X}"
-            alef = next((g for g in (final_form, base) if g in order), None)
-            if alef is None and base and int(base[3:], 16) in cmap:
-                alef = cmap[int(base[3:], 16)]
-            if not alef:
-                continue
-            existing = cmap.get(cp)
-            if existing and not _looks_like_box(glyf, existing):
-                continue  # a real ligature glyph: keep the font's own
-            comp = Glyph()
-            comp.numberOfContours = -1
-            comp.components = []
-            c1 = GlyphComponent()
-            c1.glyphName, c1.flags, c1.x, c1.y = lam, 0x0001 | 0x0002 | 0x0020 | 0x0200, 0, 0
-            c2 = GlyphComponent()
-            c2.glyphName, c2.flags, c2.x, c2.y = alef, 0x0001 | 0x0002, lam_adv, 0
-            comp.components = [c1, c2]
-            name = target if target in order else (existing or target)
-            glyf[name] = comp
-            hmtx[name] = (lam_adv + hmtx[alef][0], 0)
-            for table in f["cmap"].tables:
-                if table.isUnicode():
-                    table.cmap[cp] = name
-            rebuilt.append(f"U+{cp:04X}={lam}+{alef}")
+        for cp, cands in _ISOLATED_LA.items():
+            alef = _alef(cands)
+            if alef:
+                r = _put(cp, [(lam, 0), (alef, lam_adv)],
+                         lam_adv + hmtx[alef][0])
+                if r:
+                    rebuilt.append(r)
+    for cp, cands in _FINAL_LA.items():
+        alef = _alef(cands)
+        if alef:
+            r = _put(cp, [(alef, 0)], hmtx[alef][0])
+            if r:
+                rebuilt.append(r)
     manifest = {
         "patch_id": PATCH_ID_V3,
         "applied_at": datetime.now(timezone.utc).isoformat(),

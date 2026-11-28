@@ -93,6 +93,40 @@ def main(video: str, ass_path: str) -> int:
         if missing:
             hard_fail.append(
                 f"TOFU: {preset0[role]} lacks glyphs: {sorted(missing)[:8]}")
+        # PF-B resolution check: libass/FriBidi resolves Arabic letters
+        # in isolated/final position and lam-alef pairs to Presentation
+        # Forms-B codepoints. A base char in cmap is NOT enough: the
+        # PF-B entry may be stripped or a placeholder box (measured:
+        # FE83/FE85/FE87 stripped and FEFB an 11-pt box in gftools
+        # builds, rendering as hollow rectangles while this base-char
+        # check passed).
+        if role == "arabic_font":
+            from editmind.fontfix import _pfb_forms, _looks_like_box
+            tt = TTFont(str(_tx.FONTS_ROOT / e["file"]), fontNumber=0)
+            glyf, cm = tt["glyf"], tt.getBestCmap()
+            rev: dict[int, list[int]] = {}
+            for cp, (form, base) in _pfb_forms().items():
+                if form in ("isolated", "final"):
+                    rev.setdefault(base, []).append(cp)
+            bad = set()
+            for ch in chars:
+                o = ord(ch)
+                for cp in rev.get(o, []):
+                    name = cm.get(cp)
+                    if name is None or _looks_like_box(glyf, name):
+                        bad.add(f"U+{cp:04X}({ch})")
+            la = {"لا": 0xFEFB, "لأ": 0xFEF7, "لإ": 0xFEF9,
+                  "لآ": 0xFEF5}
+            for pair, cp in la.items():
+                if pair in ass_text:
+                    name = cm.get(cp)
+                    if name is not None and _looks_like_box(glyf, name):
+                        bad.add(f"U+{cp:04X}({pair})")
+            if bad:
+                hard_fail.append(
+                    f"PF-B PLACEHOLDER: {preset0[role]} resolves "
+                    f"{sorted(bad)[:8]} to missing/box glyphs "
+                    f"(run fontfix v3.1+v4)")
     preset = preset0
     lib = _tx.FontLibrary()
     ar_entry = lib.resolve(preset["arabic_font"], preset["weight"])
