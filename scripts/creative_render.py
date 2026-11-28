@@ -27,6 +27,7 @@ sys.path.insert(0, "/home/sandbox/editmind-ai")
 from editmind import creative_director as cd
 from editmind import gfx, soundx
 from editmind.captions import _chunk_words, to_ass_typex
+from editmind.render_reliable import render_chunked
 from editmind.executor import Executor
 from editmind.media import probe
 from editmind.timeline import Clip, Timeline
@@ -217,9 +218,14 @@ def main():
               "-preset", "ultrafast", "-c:a", "aac", "-b:a", "160k",
               "-movflags", "+faststart", FINAL])
     json.dump(cmd, open("/tmp/cd_cmd.json", "w"))
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        print(proc.stderr[-2000:])
+    # Chunked, validated render (Phase 5B section 10): the graph has
+    # infinite -stream_loop inputs, so an unbounded output never
+    # terminates; and a sandbox kill mid-write must never pass as final.
+    report = render_chunked(
+        lambda s_, e_, out_: _chunk_cmd(cmd, str(ass_path), s_, e_, out_),
+        FINAL, res["duration"], info.fps or 30.0, WORKDIR + "/chunks")
+    if not report.ok:
+        print("render failed integrity validation")
         sys.exit(1)
     fin = probe(FINAL)
 
@@ -259,6 +265,59 @@ def main():
     json.dump(manifest, open(MANIFEST, "w"), ensure_ascii=False, indent=1)
     print("OK", FINAL, f"{fin.duration:.1f}s",
           f"cards={len(cards)} sfx={len(sfx)} transitions={res['transitions_executed']}")
+
+
+def _chunk_cmd(full_cmd: list, ass_path: str, start: float, end: float,
+               out: str) -> list:
+    """Rebase the full post-pass command to [start, end): input-seek the
+    base video, shift every time-based filter expression and the ASS cue
+    times by -start, and bound the output with -t (mandatory: the looped
+    card inputs are infinite, so the graph never EOFs on its own)."""
+    import re
+    from pathlib import Path
+    cmd = list(full_cmd)
+    i = cmd.index(BASE)
+    cmd = cmd[:i - 1] + ["-ss", f"{start:.3f}"] + cmd[i - 1:]
+    fc_i = cmd.index("-filter_complex") + 1
+    fc = cmd[fc_i]
+    fc = re.sub(r"st=([0-9.]+)",
+                lambda m: f"st={max(0.0, float(m.group(1)) - start):.3f}", fc)
+    fc = re.sub(r"between\(t,([0-9.]+),([0-9.]+)\)",
+                lambda m: (f"between(t,{float(m.group(1)) - start:.3f},"
+                           f"{float(m.group(2)) - start:.3f})"), fc)
+    fc = re.sub(r"adelay=(\d+)\|(\d+)",
+                lambda m: (f"adelay={max(0, int(m.group(1)) - int(start * 1000))}"
+                           f"|{max(0, int(m.group(2)) - int(start * 1000))}"), fc)
+
+    def _shift(t: str) -> float:
+        h, m, rest = t.split(":")
+        sec, cs = rest.split(".")
+        return int(h) * 3600 + int(m) * 60 + int(sec) + int(cs) / 100 - start
+
+    def _fmt(v: float) -> str:
+        cs = int(round((v - int(v)) * 100))
+        v = int(v)
+        return f"{v // 3600}:{v % 3600 // 60:02d}:{v % 60:02d}.{cs:02d}"
+
+    lines = []
+    for ln in Path(ass_path).read_text().splitlines():
+        if ln.startswith("Dialogue:"):
+            parts = ln.split(",", 9)
+            a, b = _shift(parts[1]), _shift(parts[2])
+            if b <= 0:
+                continue
+            parts[1], parts[2] = _fmt(max(0.0, a)), _fmt(b)
+            ln = ",".join(parts)
+        lines.append(ln)
+    ass2 = Path(ass_path).with_name(
+        Path(ass_path).stem + f"_chunk{int(start)}.ass")
+    ass2.write_text("\n".join(lines) + "\n")
+    fc = fc.replace(ass_path, str(ass2))
+    cmd[fc_i] = fc
+    while "+faststart" in cmd:
+        j = cmd.index("+faststart")
+        del cmd[j - 1:j + 1]
+    return cmd[:-1] + ["-t", f"{end - start:.3f}", out]
 
 
 def _map_interval(s, e, mapping):
