@@ -14,7 +14,7 @@ WIPE_GLSL = """// Author: EditMind Test
 uniform float progress;
 uniform float ratio;
 vec4 transition(vec2 uv) {
-  return uv.x < 1.0 - progress ? getToColor(uv) : getFromColor(uv);
+  return uv.x < progress ? getToColor(uv) : getFromColor(uv);
 }
 """
 

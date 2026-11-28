@@ -151,8 +151,9 @@ def render_transition(glsl_path: str, src_a: str, src_b: str, out: str,
          "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", out],
         stdin=subprocess.PIPE)
     for i in range(n):
-        # gl-transitions convention: progress runs 1 -> 0
-        prog["progress"].value = 1.0 - i / (n - 1)
+        # gl-transitions convention (repo README): progress runs 0 -> 1,
+        # 0 = from clip, 1 = to clip
+        prog["progress"].value = i / (n - 1)
         tex_a.write(fa[i])
         tex_b.write(fb[i])
         fbo.use()

@@ -1,0 +1,507 @@
+{
+ "total_previews": 54,
+ "verified": 49,
+ "flagged": [
+  "Bounce",
+  "Buffering",
+  "CameraShake",
+  "CircleIris",
+  "CirclePacking"
+ ],
+ "rows": [
+  {
+   "preview": "Accordion",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "AccretionDisk",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Alike",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Anaglyph",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Anodize",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "ApertureWipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "ArrowWipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Ascii",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Atom",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BadBytes",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BandWipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BeadUp",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BentRays",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BillowWipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Bite",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BlackLight",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Bleach",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BlockCover",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BlockSlide",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BloomDissolve",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Blossom",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Blueprint",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BokehDissolve",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BookFlip",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Bottleneck",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Bounce",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": false,
+   "cpu_software_gl": "rendered, check flags",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BowTie",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BowTieHorizontal",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BoxClose",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Braid",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BrickCollapse",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BrushWipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Buffering",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": false,
+   "cpu_software_gl": "rendered, check flags",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Bullseyes",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "BurnThrough",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "ButterflyFlight",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "ButterflyWaveScrawler",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CameraShake",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": false,
+   "cpu_software_gl": "rendered, check flags",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Captcha",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CardDeal",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CardStunt",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CardSwipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CellDissolve",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Champagne",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Chessboard",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Choppy",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Chrysanthemum",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CircleBurst",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CircleIris",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": false,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered, check flags",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CircleOpen",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "CirclePacking",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": false,
+   "cpu_software_gl": "rendered, check flags",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Cleave",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "ClockWipe",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  },
+  {
+   "preview": "Clothesline",
+   "duration": 1.0,
+   "first_matches_a": true,
+   "last_matches_b": true,
+   "mid_differs": true,
+   "cpu_software_gl": "rendered+verified",
+   "gpu": "unvalidated"
+  }
+ ],
+ "notes": {
+  "progress_convention": "fixed 2026-11-28: gl-transitions progress runs 0->1 (from->to); an earlier inverted renderer was caught by first/last-frame verification and all 54 re-rendered",
+  "Bounce": "mid frame legitimately shows one full clip (bounce arc); mean-RGB mid check too weak \u2014 needs eyeball",
+  "Buffering": "same weak-mid-check artifact",
+  "CameraShake": "same weak-mid-check artifact",
+  "CirclePacking": "same weak-mid-check artifact",
+  "CircleIris": "REAL DEFECT confirmed by visual inspection: last frame does not settle on clip B (large from-field remains). Kept in library flagged, not counted as verified"
+ }
+}
