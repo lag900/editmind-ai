@@ -29,6 +29,8 @@ MODERN_TRANSITIONS = {'whip-pan': 'Slide with brief box-blur window, not optical
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
+      {'id':'logo-overlay','label':'Overlay supplied logo','note':'Local PNG/JPEG, fixed corner'},
+      {'id':'export-frame','label':'Export still frame','note':'Full-resolution PNG'},
       {'id':'instant-replay','label':'Repeat selected excerpt','note':'Source audio repeats, not a full-source edit'},
       {'id':'extract-clip','label':'Extract source range','note':'Re-encoded precise range'},
       {'id':'reverse-excerpt','label':'Reverse short excerpt','note':'Muted, memory-bounded'},
@@ -151,6 +153,8 @@ def simple(tool,source,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
     sub.add_parser('catalog')
+    f=sub.add_parser('export-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1)
+    l=sub.add_parser('logo-overlay');l.add_argument('input');l.add_argument('second');l.add_argument('output');l.add_argument('--start',type=float,default=0);l.add_argument('--duration',type=float,default=2);l.add_argument('--placement',choices=['upper-left','upper-right','lower-left','lower-right'],default='upper-right')
     for name in ['instant-replay','extract-clip','reverse-excerpt']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output');x.add_argument('--start',type=float,default=0);x.add_argument('--duration',type=float,default=2)
     f=sub.add_parser('freeze-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1);f.add_argument('--duration',type=float,default=1)
@@ -161,7 +165,13 @@ def main():
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--region',type=float,nargs=4,metavar=('X','Y','W','H'));m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
-    if a.tool=='instant-replay':
+    if a.tool=='export-frame':
+        from .graphic_accents import export_frame
+        result=export_frame(a.input,a.output,a.start)
+    elif a.tool=='logo-overlay':
+        from .graphic_accents import logo_overlay
+        result=logo_overlay(a.input,a.second,a.output,a.start,a.duration,a.placement)
+    elif a.tool=='instant-replay':
         from .temporal_tools import replay
         result=replay(a.input,a.output,a.start,a.duration)
     elif a.tool in ['extract-clip','reverse-excerpt']:

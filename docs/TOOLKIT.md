@@ -224,3 +224,13 @@ Focus/progress buttons ran in the clean light environment and produced playable
 outputs. Pixel regression confirms the supplied region remains undimmed while
 outside pixels darken, picture resets afterward, and progress fill grows then
 vanishes. These are geometry/timing checks, not proof of editorial suitability.
+
+## Logo and still export
+
+`logo-overlay input supplied.png output --start 1 --duration 2 --placement upper-left`
+fits a supplied PNG/JPEG into a16percent corner box. No downloaded branding,
+tracking or automatic face avoidance. Audio copied. Input image protected.
+`export-frame input output.png --start 1.5` saves a full-resolution decoded
+frame, subject to source frame granularity. Original synthetic logo on nb3 and
+the1280x720 exported PNG inspected: upper-left placement clear of faces in that
+sample, text readable.25actions total, transition choices unchanged.

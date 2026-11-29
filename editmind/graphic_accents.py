@@ -29,3 +29,25 @@ def graphic(name,source,output,start=1,duration=2,region=None):
         args=['-filter_complex',f,'-map','[v]']
     run_ffmpeg(['-i',source,*args,'-map','0:a?','-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     return {'tool':name,'duration':probe(output).duration,'audio':'source copied, no sound added','region':region if name=='focus-window' else None,'review':'Fixed supplied rectangle, no tracking/segmentation; inspect important content.' if name=='focus-window' else 'Time progress over supplied interval, not a measured completion/engagement statistic.'}
+
+
+def logo_overlay(source,image,output,start=0,duration=2,placement='upper-right'):
+    from PIL import Image
+    destination(output,source,image);info=probe(source)
+    if not all(math.isfinite(v) for v in (start,duration)) or start<0 or duration<=0 or start+duration>info.duration:raise ValueError('logo interval outside source')
+    if placement not in ['upper-left','upper-right','lower-left','lower-right']:raise ValueError('invalid logo placement')
+    with Image.open(image) as picture:
+        if picture.format not in ['PNG','JPEG'] or picture.width*picture.height>16000000:raise ValueError('use PNG/JPEG up to16megapixels')
+    width=max(2,round(info.width*.16)//2*2);height=max(2,round(info.height*.16)//2*2)
+    x='W-w-20' if placement.endswith('right') else '20';y='H-h-20' if placement.startswith('lower') else '20'
+    f=f"[1:v]scale={width}:{height}:force_original_aspect_ratio=decrease,format=rgba[logo];[0:v][logo]overlay=x={x}:y={y}:enable='between(t,{start},{start+duration})'[v]"
+    run_ffmpeg(['-i',source,'-loop',1,'-i',image,'-filter_complex',f,'-map','[v]','-map','0:a?','-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+    return {'tool':'logo-overlay','duration':probe(output).duration,'audio':'source copied','placement':placement,'review':'Supplied image only, fixed16percent fit box. No automatic empty-space/face detection.'}
+
+
+def export_frame(source,output,start=1):
+    destination(output,source);info=probe(source)
+    if not math.isfinite(start) or not 0<=start<info.duration:raise ValueError('frame time outside source')
+    if not str(output).lower().endswith('.png'):raise ValueError('frame export requires PNG output')
+    run_ffmpeg(['-ss',start,'-i',source,'-frames:v',1,output])
+    return {'tool':'export-frame','source_time':start,'width':info.width,'height':info.height,'review':'First decoded frame at requested time, subject to source frame granularity. Original resolution, no overlays.'}
