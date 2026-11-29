@@ -41,7 +41,7 @@ def serve(port=8765,open_browser=True):
         elif tool=='transition':result=transition(d['source'],d['second'],d['output'],d['effect'],seconds=float(d.get('seconds',.4)),a_start=float(d.get('a_start',0)),b_start=float(d.get('b_start',0)),length=float(d.get('length',2)))
         elif tool in ['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
-            result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'))
+            result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'))
         elif tool in ['repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
         else:raise ValueError('unknown tool')
         if Path(d['output']).suffix.lower() in ['.mp4','.mov','.mkv']:

@@ -152,3 +152,10 @@ Output paths are optional in the local UI. Blank means a unique action-named fil
 `freeze-frame input output --start 1.5 --duration 1` inserts the last decoded frame before the selected source time and a silent audio hold, then resumes source content. Duration increases. Hold is bounded .1-10s. This is a manual dramatic pause, not a cut or inferred expression selector. nb3 before/hold/resume frames inspected, synthetic audio test checks silence and resumed sound.
 
 `shot-changes input report.json --threshold .2` streams160x90 luma samples at5fps, reporting mean image-change candidates. It does not cut footage or understand semantic scenes. Synthetic black-to-white cut detected; nb2/nb3 returned0candidates at default threshold. This is not evidence that all real scene changes will be found. Current inventory17actions (8base/analysis+9modern), transition inventory unchanged.
+
+Title/callout font is now bundled unmodified with licence/provenance in
+third_party/cairo, fixing the fresh-clone missing-font problem. Old caption
+fonts are untouched. Callout offers left/right lower placement; inset offers
+four corners. These controls are not new effects and do not detect faces.
+The nb3 upper-right proof overlaps a person's hair/forehead, demonstrating
+why placement remains a manual choice, not a face-safe automatic claim.

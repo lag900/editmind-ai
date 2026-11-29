@@ -73,7 +73,7 @@ def test_contextual_page_contract():
     from editmind.toolkit_ui import PAGE
     assert 'data-field="title"' in PAGE
     assert "'split-screen':['second']" in PAGE
-    assert "callout:['start','duration','title']" in PAGE
+    assert "callout:['start','duration','title','placement']" in PAGE
     assert 'id="run"' in PAGE
     assert 'Adds original synthesized sweep' in PAGE
 

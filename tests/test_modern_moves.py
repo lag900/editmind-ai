@@ -80,3 +80,11 @@ def test_callout_audio_and_bounds(source,tmp_path):
 def test_inset_needs_second_and_valid_range(source,tmp_path):
     with pytest.raises(ValueError):apply('inset-reveal',source,str(tmp_path/'no.mp4'),.5,1)
     with pytest.raises(ValueError):apply('inset-reveal',source,str(tmp_path/'range.mp4'),2,2,second=source)
+
+
+def test_bundled_font_available_and_placement_validated(source,tmp_path):
+    from editmind.toolkit_font import toolkit_font
+    import hashlib
+    assert hashlib.sha256(toolkit_font().read_bytes()).hexdigest()=='667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964'
+    for name in ['callout','inset-reveal']:
+        with pytest.raises(ValueError):apply(name,source,str(tmp_path/(name+'.mp4')),.5,1,second=source,title='label',placement='center')

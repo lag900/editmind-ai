@@ -12,4 +12,4 @@ python3 -m venv .venv-toolkit
 .venv-toolkit/bin/python -m pip install -r requirements-toolkit.txt
 echo "Toolkit ready. Start with: .venv-toolkit/bin/python -m editmind.toolkit_ui"
 echo "No GPU frameworks, transcription models, sound packs or video assets downloaded."
-echo "Title/callout tools require the Cairo font. See docs/TOOLKIT_LIGHT_INSTALL.md."
+echo "Title/callout font is bundled with its OFL licence."

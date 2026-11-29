@@ -18,12 +18,10 @@ The optional HyperFrames backend needs its own Node/Chrome installation.
 
 ## Fonts
 
-The Git repository does not contain the locally prepared Cairo font. Therefore
-kinetic-title and callout need a separately installed font asset at
-`assets/fonts/patched/arabic/cairo/Cairo[slnt,wght].ttf`. This minimal installer
-does not silently fetch it. Those two buttons fail explicitly until it is
-available. Other toolkit actions do not require this font. Do not confuse the
-local development asset folder with files included by a fresh Git clone.
+The toolkit now includes an unmodified Cairo font (about600KB), with its
+SIL Open Font License and pinned provenance in third_party/cairo. Title and
+callout use that bundled font, so a fresh clone no longer needs the local
+experimental font folder. The old caption experiments remain separate.
 
 Source paths are entered locally. Output can be left blank for a unique file
 beside the source. The server binds only to127.0.0.1. Close the server when done.

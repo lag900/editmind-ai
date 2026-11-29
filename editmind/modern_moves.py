@@ -9,10 +9,10 @@ MOVES={'inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-la
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
-def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None):
+def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None,placement=None):
     if name=='callout':
         from .callout import apply_callout
-        return apply_callout(source,output,start,duration,title)
+        return apply_callout(source,output,start,duration,title,placement or "lower-left")
     if name in ('speed-ramp','impact-sfx'):
         from .timed_moves import apply_timed
         return apply_timed(name,source,output,start,duration,intensity)
@@ -27,7 +27,10 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
         if not second:raise ValueError('second source required')
         if probe(second).duration<duration:raise ValueError('second source shorter than reveal')
         iw=max(2,round(w*.36)//2*2);ih=max(2,round(h*.36)//2*2)
-        x=w-iw-round(w*.04);y=h-ih-round(h*.05)
+        placement=placement or 'lower-right'
+        if placement not in ['lower-left','lower-right','upper-left','upper-right']:raise ValueError('invalid inset placement')
+        x=round(w*.04) if placement.endswith('left') else w-iw-round(w*.04)
+        y=round(h*.05) if placement.startswith('upper') else h-ih-round(h*.05)
         # The second image stays fully fitted. A timed alpha wipe reveals its rectangle.
         f=(f'[1:v]trim=duration={duration},setpts=PTS-STARTPTS,scale={iw}:{ih}:force_original_aspect_ratio=decrease,'
            f'pad={iw}:{ih}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgba,'
@@ -38,7 +41,8 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
     elif name=='kinetic-title':
         if not title or not title.strip() or len(title)>60 or '\n' in title:
             raise ValueError('supply a one-line title of1-60characters')
-        font=Path(__file__).resolve().parent.parent/'assets/fonts/patched/arabic/cairo/Cairo[slnt,wght].ttf'
+        from .toolkit_font import toolkit_font
+        font=toolkit_font()
         if not font.exists():raise ValueError('Cairo font not installed')
         with tempfile.TemporaryDirectory(prefix='editmind-title-') as work:
             text=Path(work)/'title.txt';text.write_text(title)
@@ -78,5 +82,5 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     return {'tool':name,'output':output,'duration':probe(output).duration,
-            'audio':'source0 copied, no added sound','review':'Fixed lower-right inset, geometric left-to-right reveal, source0 audio only. Not subject masking or tracking.' if name=='inset-reveal' else 'manual accent, inspect faces; not automatic active-speaker framing',
+            'audio':'source0 copied, no added sound','review':'Selectable corner inset, geometric left-to-right reveal, source0 audio only. Not subject masking or tracking.' if name=='inset-reveal' else 'manual accent, inspect faces; not automatic active-speaker framing',
             'crop':f'{12*intensity:g}percent maximum center enlargement during eased pulse' if name=='punch-zoom' else 'none'}
