@@ -130,12 +130,15 @@ def serve(port=8765,open_browser=True):
             elif self.path=='/':self.reply(PAGE.replace('__TOKEN__',token),kind='text/html; charset=utf-8')
             else:self.reply('{}',404)
         def do_POST(self):
-            if not self.valid_host() or self.path not in ['/run','/suggest-output'] or self.headers.get('X-EditMind-Token')!=token:
+            if not self.valid_host() or self.path not in ['/run','/suggest-output','/probe-source'] or self.headers.get('X-EditMind-Token')!=token:
                 self.reply('{"error":"not allowed"}',403);return
             try:
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<16384:raise ValueError('invalid request size')
                 d=json.loads(self.rfile.read(size))
+                if self.path=='/probe-source':
+                    from .toolkit_checks import source_facts
+                    self.reply(json.dumps(source_facts(d['source'])));return
                 if self.path=='/suggest-output':
                     self.reply(json.dumps({'output':suggested_output(d['source'],d['tool'])}));return
                 if not d.get('output'):d['output']=suggested_output(d['source'],d['tool'])

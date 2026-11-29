@@ -18,6 +18,13 @@ def readiness():
             'note':'Local dependency presence only. No GPU benchmark, caption accuracy or speech-safe silence guarantee.'}
 
 
+def source_facts(source):
+    path=Path(source).expanduser()
+    if not path.is_file():raise ValueError('source file not found')
+    info=probe(str(path))
+    return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio,'has_video':info.has_video,'fps':info.fps}
+
+
 def preflight(d):
     from .toolkit import catalog,destination
     c=catalog();allowed={t['id'] for t in c['tools']}|set(c['modern_moves'])
@@ -35,8 +42,8 @@ def preflight(d):
     timed=set(c['modern_moves'])-{'split-screen'}|{'extract-clip','reverse-excerpt','instant-replay','freeze-frame','export-frame'}
     if tool in timed:
         start=float(d.get('start',1));duration=float(d.get('duration',.45))
-        if not math.isfinite(start) or start<0 or start>=info.duration:raise ValueError('start time outside source')
-        if tool not in ['export-frame','freeze-frame'] and (not math.isfinite(duration) or duration<=0 or start+duration>info.duration+.001):raise ValueError('interval outside source')
+        if not math.isfinite(start) or start<0 or start>=info.duration:raise ValueError(f'start time outside source: choose 0 to {info.duration:.3f}s')
+        if tool not in ['export-frame','freeze-frame'] and (not math.isfinite(duration) or duration<=0 or start+duration>info.duration+.001):raise ValueError(f'interval outside source: start {start:g}s + duration {duration:g}s exceeds {info.duration:.3f}s')
     if tool=='freeze-frame' and (not math.isfinite(duration) or not .1<=duration<=10 or start>=info.duration-.1):raise ValueError('freeze needs interior source time and .1-10s hold')
     if tool=='callout' and duration<.6:raise ValueError('callout duration must be at least .6s')
     return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio}

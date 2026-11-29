@@ -246,3 +246,9 @@ Before queuing a job, basic preflight probes the source and checks source
 range, audio requirement, missing second files/labels and output protection.
 Action implementations retain their detailed checks. Actual light browser
 rejected an out-of-range extract before rendering and showed the error inline.
+
+Check source shows measured duration, resolution, frame rate and audio presence
+without starting a render. Changing the source path clears that display.
+Out-of-range errors now include supplied start/duration and actual source length.
+Actual light-browser check showed5.000s/1280x720/30fps/audio and rejected4+3s
+against that5s source. Nothing uploads; facts come from local ffprobe.
