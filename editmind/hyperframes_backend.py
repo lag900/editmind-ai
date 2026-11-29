@@ -13,6 +13,7 @@ from pathlib import Path
 VERSION = '0.9.104'
 ROOT = Path(__file__).resolve().parent.parent
 SCENES = {
+    'cucumber-doodle': {'template': 'cucumber_doodle.html', 'duration': 4, 'mode': 'overlay'},
     'ai-network': {'template': 'ai_network.html', 'duration': 4, 'mode': 'overlay'},
     'ai-video': {'template': 'ai_video_scene.html', 'duration': 8, 'mode': 'full-screen'},
 }

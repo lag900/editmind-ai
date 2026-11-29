@@ -53,8 +53,11 @@ def punch_in(context: dict, start: float = 1.0, end: float = 3.0,
 
 
 def freeze_frame(context: dict, at: float = 2.0, hold: float = 1.0) -> dict:
-    """SKILL_028: hold the frame at `at` for `hold` seconds; audio keeps
-    playing (the frame holds, the story continues)."""
+    """SKILL_028: insert a visual hold; audio remains at original timestamps.
+
+    Diagnostic effect only: after the hold, video lags unchanged audio, and
+    the extended video tail has no audio. Not suitable for talking-head sync.
+    """
     if hold <= 0:
         raise MediaError("hold must be positive")
     src, out = context["input"], context["output"]
@@ -65,13 +68,15 @@ def freeze_frame(context: dict, at: float = 2.0, hold: float = 1.0) -> dict:
     _run_ffmpeg([
         "-i", src, "-filter_complex",
         f"[0:v]trim=0:{at},setpts=PTS-STARTPTS[v0];"
-        f"[0:v]trim={at}:{at + 0.04},setpts=PTS-STARTPTS,loop=loop={int(hold * 25)}:size=1:start=0[vf];"
+        f"[0:v]trim=start={at},trim=end_frame=1,setpts=PTS-STARTPTS,"
+        f"tpad=stop_mode=clone:stop_duration={hold},trim=duration={hold},setpts=PTS-STARTPTS[vf];"
         f"[0:v]trim={at},setpts=PTS-STARTPTS[v1];"
         f"[v0][vf][v1]concat=n=3:v=1:a=0[v]",
         "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset",
-        "veryfast", "-crf", "20", "-c:a", "copy", "-shortest", out])
+        "veryfast", "-crf", "20", "-c:a", "copy", out])
     facts = _facts(out)
     facts["expected_min_duration"] = round(info.duration + hold - 0.5, 3)
+    facts["audio_policy"] = "unchanged timestamps; extended tail silent; not lip-sync safe"
     return facts
 
 
