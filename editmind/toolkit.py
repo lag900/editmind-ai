@@ -124,7 +124,7 @@ def main():
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
     for name in ['repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
-    m=sub.add_parser('move');m.add_argument('name',choices=['speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
+    m=sub.add_parser('move');m.add_argument('name',choices=['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
     if a.tool=='move':
         from .modern_moves import apply

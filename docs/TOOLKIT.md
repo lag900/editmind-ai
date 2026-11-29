@@ -131,3 +131,10 @@ Cut-gaps reports `trimmed` or `unchanged_no_safe_gaps`, plus measured RMS percen
 Retiming validation uses a synthetic clip with synchronized picture flashes and1kHz pulses before/during/after the ramp. Explicit continuous video timestamp mapping and30fps rounding reduce measured onset differences to20/27/23ms (previously20/93/90ms). This is a synthetic timing regression, not listening-based approval or a guarantee for every codec. The6s practice excerpt now matches its5.2889s retimed duration within1ms.
 
 If cut-gaps finds no safe removals and input/output extensions match, it copies source bytes unchanged instead of re-encoding. nb2/nb3 retain exact original bytes and duration. SFX synthesis allocates only the short accent window rather than the entire source duration.
+
+## Supplied callout and inset reveal
+
+- `move callout --title "Your label" --start 1 --duration 2`: fixed lower-left anchor and leader, label slides/fades into its box. Up to32characters, not guessed captions and not object tracking. Placement is fixed, so inspect for overlap with important content.
+- `move inset-reveal --second other.mp4 --start 1 --duration 2`: second source fits in a lower-right36percent-size inset, revealed left-to-right over350ms and faded out over200ms. Source0audio only. No face segmentation or subject tracking, and no claim it finds empty space automatically.
+
+Both are original local compositions, not downloaded templates. nb3 proof inspected before/entry/hold/after: no faces covered in those samples, callout anchor at lower-left equipment, inset over foreground torso. This is not a guarantee for other clips. Audio payload preservation tested. Inventory15actions (6base+9modern moves),20built-in transitions+1authored slide/blur recipe. Do not count parameter changes as new effects.

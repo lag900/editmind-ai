@@ -5,11 +5,14 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
 def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None):
+    if name=='callout':
+        from .callout import apply_callout
+        return apply_callout(source,output,start,duration,title)
     if name in ('speed-ramp','impact-sfx'):
         from .timed_moves import apply_timed
         return apply_timed(name,source,output,start,duration,intensity)
@@ -20,7 +23,19 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
         raise ValueError('move interval outside source')
     if not math.isfinite(intensity) or not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
     end=start+duration;enable=f'between(t,{start},{end})'
-    if name=='kinetic-title':
+    if name=='inset-reveal':
+        if not second:raise ValueError('second source required')
+        if probe(second).duration<duration:raise ValueError('second source shorter than reveal')
+        iw=max(2,round(w*.36)//2*2);ih=max(2,round(h*.36)//2*2)
+        x=w-iw-round(w*.04);y=h-ih-round(h*.05)
+        # The second image stays fully fitted. A timed alpha wipe reveals its rectangle.
+        f=(f'[1:v]trim=duration={duration},setpts=PTS-STARTPTS,scale={iw}:{ih}:force_original_aspect_ratio=decrease,'
+           f'pad={iw}:{ih}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgba,'
+           f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lte(X,W*min(1,T/0.35))*min(1,({duration}-T)/.2)',"
+           f'setpts=PTS+{start}/TB[inset];[0:v][inset]overlay=x={x}:y={y}:eof_action=pass[v]')
+        run_ffmpeg(['-i',source,'-i',second,'-filter_complex',f,'-map','[v]','-map','0:a?',
+                    '-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+    elif name=='kinetic-title':
         if not title or not title.strip() or len(title)>60 or '\n' in title:
             raise ValueError('supply a one-line title of1-60characters')
         font=Path(__file__).resolve().parent.parent/'assets/fonts/patched/arabic/cairo/Cairo[slnt,wght].ttf'
@@ -63,5 +78,5 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     return {'tool':name,'output':output,'duration':probe(output).duration,
-            'audio':'source0 copied, no added sound','review':'manual accent, inspect faces; not automatic active-speaker framing',
+            'audio':'source0 copied, no added sound','review':'Fixed lower-right inset, geometric left-to-right reveal, source0 audio only. Not subject masking or tracking.' if name=='inset-reveal' else 'manual accent, inspect faces; not automatic active-speaker framing',
             'crop':f'{12*intensity:g}percent maximum center enlargement during eased pulse' if name=='punch-zoom' else 'none'}

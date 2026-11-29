@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -64,3 +64,19 @@ def test_speed_ramp_marked_audio_video_sync(tmp_path):
     assert len(vo)==len(ao)==3
     assert np.max(np.abs(vo-ao))<.05
     assert abs(probe(out).duration-result['expected_duration'])<.04
+
+
+def test_callout_audio_and_bounds(source,tmp_path):
+    out=str(tmp_path/'callout.mp4')
+    apply('callout',source,out,.5,1,title='Supplied label')
+    assert abs(probe(out).duration-3)<.08
+    def audio_hash(path):
+        return subprocess.check_output(['ffmpeg','-v','error','-i',path,'-map','0:a','-c:a','copy','-f','hash','-hash','sha256','-'])
+    assert audio_hash(source)==audio_hash(out)
+    with pytest.raises(ValueError):apply('callout',source,str(tmp_path/'bad.mp4'),1,.2,title='label')
+    with pytest.raises(ValueError):apply('callout',source,str(tmp_path/'bad2.mp4'),1,1,title='x'*33)
+
+
+def test_inset_needs_second_and_valid_range(source,tmp_path):
+    with pytest.raises(ValueError):apply('inset-reveal',source,str(tmp_path/'no.mp4'),.5,1)
+    with pytest.raises(ValueError):apply('inset-reveal',source,str(tmp_path/'range.mp4'),2,2,second=source)
