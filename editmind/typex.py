@@ -50,6 +50,7 @@ QUARANTINED_FONTS: set[str] = set()  # changa released 2026-11-28 after the
 # the production path. Quarantine covers both the registry family names
 # and the base request names presets might use.
 REJECTED_FONTS: dict[str, str] = {
+    "IBM Plex Sans Arabic": "current original lacks 40 PF-B isolated forms; use validated Cairo until repaired and render-checked",
     "Aref Ruqaa": "GSUB missing rlig (required ligatures)",
     "Baloo Bhaijaan 2": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
     "Lateef": "no lam-alef ligature glyph; PF-B isolated cmap unrepairable",
@@ -122,7 +123,7 @@ def verify_fontselect(ffmpeg_stderr: str, expected: list[str]) -> None:
 
 # Item 4: his initial pairing presets (Arabic + Latin partner)
 PAIRINGS = [
-    ("IBM Plex Sans Arabic", "Space Grotesk"),
+    ("Cairo", "Space Grotesk"),
     ("Cairo", "Inter"),
     ("Alexandria", "Manrope"),
     ("Tajawal", "DM Sans"),
@@ -130,7 +131,7 @@ PAIRINGS = [
     ("Almarai", "Montserrat"),
     ("Alexandria", "Sora"),
     ("Playpen Sans Arabic", "Fredoka"),
-    ("IBM Plex Sans Arabic", "JetBrains Mono"),
+    ("Cairo", "JetBrains Mono"),
 ]
 
 MONO_FAMILIES = {"JetBrains Mono", "Fira Code", "IBM Plex Mono",
@@ -215,7 +216,7 @@ PRESETS = [
     _p("educational", "edu_steps", "Tajawal", "Manrope", 700, 42,
        "&H00FFFFFF", "&H00FFB84D", "word_reveal"),
     # programming (3)
-    _p("programming", "code_term", "IBM Plex Sans Arabic", "JetBrains Mono",
+    _p("programming", "code_term", "Cairo", "JetBrains Mono",
        500, 36, "&H00E6EDF3", "&H00FF7B72", "code_highlight",
        bg="&HCC0D1117"),
     _p("programming", "code_talk", "Cairo", "Fira Code", 600, 38,
@@ -252,12 +253,12 @@ PRESETS = [
     _p("documentary", "doc_lower", "Tajawal", "Roboto", 500, 38,
        "&H00FFFFFF", "&H00CCCCCC", "word_reveal", pos="lower_third"),
     # corporate (2)
-    _p("corporate", "corp_clean", "IBM Plex Sans Arabic", "Inter", 600, 40,
+    _p("corporate", "corp_clean", "Cairo", "Inter", 600, 40,
        "&H00FFFFFF", "&H003D7BFF", "word_reveal", bg="&H66000000"),
     _p("corporate", "corp_head", "Alexandria", "Montserrat", 700, 48,
        "&H00FFFFFF", "&H000055FF", "smooth_scale", pos="title"),
     # technology (2)
-    _p("technology", "tech_grid", "IBM Plex Sans Arabic", "Space Grotesk",
+    _p("technology", "tech_grid", "Cairo", "Space Grotesk",
        600, 42, "&H00E6FFFA", "&H0000FFD1", "code_highlight"),
     _p("technology", "tech_mono", "Cairo", "JetBrains Mono", 500, 38,
        "&H00DDE6EE", "&H005EEAD4", "typewriter"),
@@ -280,7 +281,7 @@ PRESETS = [
     # data visualization (2)
     _p("data_visualization", "data_num", "Alexandria", "Space Grotesk", 700,
        56, "&H00FFFFFF", "&H007CFFB2", "number_counter", pos="center"),
-    _p("data_visualization", "data_label", "IBM Plex Sans Arabic",
+    _p("data_visualization", "data_label", "Cairo",
        "IBM Plex Mono", 500, 34, "&H00E8EDF2", "&H008AB4FF", "fade"),
 ]
 assert len(PRESETS) == 30

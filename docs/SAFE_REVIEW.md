@@ -29,3 +29,12 @@ transcript may set caption_reviewed=true. Review text and timing, not only
 spelling. Agreement between models is not an accuracy score.
 
 Full-frame fallback remains required when speaker selection is unknown.
+
+## Font gate
+
+The current IBM Plex Sans Arabic original fails the existing PF-B coverage
+check. Its production presets now use the already-validated Cairo font.
+The original font and validation rule are unchanged. IBM Plex Sans Arabic
+stays quarantined until a separately licensed, repaired copy passes the
+font and rendered-frame checks. A synthetic mixed Arabic/Latin preview
+was inspected after this change, not a transcript from private footage.
