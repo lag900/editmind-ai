@@ -208,3 +208,14 @@ twice, including repeated source audio and a hard join. No replay label is
 burned in; it is an explicit replay tool, not a factual chronological cut.
 Synthetic frame-sequence repetition tested; nb3 boundary and end frames inspected.
 Current inventory21actions (11base/temporal +10modern moves), not200effects.
+
+## Geometric attention cues
+
+`move focus-window --region X Y W H` dims outside the supplied normalized
+rectangle during the interval, with short fades. No automatic face selection,
+subject segmentation or tracking. The nb3 test deliberately emphasizes the
+background-left person and dims the foreground person; placement is explicit.
+`move progress-bar` adds a bottom time-progress strip across the supplied
+interval. It is a timer graphic, not measured task completion or engagement.
+Both keep source audio. Before/entry/middle/after frames inspected.23actions
+now (11base/temporal+12modern);21transition choices remain separate.

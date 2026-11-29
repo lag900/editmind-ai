@@ -97,3 +97,7 @@ def test_label_fit_never_truncates_and_rejects_controls():
     for value in ['   ','a\tb','a\rb','a\x00b']:
         with pytest.raises(ValueError):fitted_size(value,20,300,40)
     with pytest.raises(ValueError):fitted_size('W'*60,20,10,10)
+
+
+def test_focus_region_refuses_outside_source(source,tmp_path):
+    with pytest.raises(ValueError):apply('focus-window',source,str(tmp_path/'bad.mp4'),.5,1,region=[.9,.1,.5,.5])
