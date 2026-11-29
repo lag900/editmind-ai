@@ -23,7 +23,7 @@ TRANSITIONS = {
 }
 
 
-MODERN_TRANSITIONS = {'zoom-through':'Eased center zoom with hard source swap at peak','tile-reveal':'Twelve staggered tiles reveal incoming source','whip-pan': 'Slide with brief box-blur window, not optical motion blur'}
+MODERN_TRANSITIONS = {'luma-reveal':'Reveal ordered by supplied static grayscale image','zoom-through':'Eased center zoom with hard source swap at peak','tile-reveal':'Twelve staggered tiles reveal incoming source','whip-pan': 'Slide with brief box-blur window, not optical motion blur'}
 
 
 def catalog():
@@ -100,13 +100,16 @@ def cut_gaps(source,output,preset='natural'):
     return report
 
 
-def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,width=1280,height=720):
-    destination(output,a,b)
+def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,width=1280,height=720,matte=None):
+    destination(output,a,b,*([matte] if matte else []))
     if name not in TRANSITIONS and name not in MODERN_TRANSITIONS:raise ValueError('unknown transition')
     if not all(math.isfinite(x) for x in [seconds,length,a_start,b_start]):raise ValueError('finite times required')
     if not 0<seconds<length:raise ValueError('transition must be shorter than clip length')
     for src,start in [(a,a_start),(b,b_start)]:
         if start<0 or start+length>probe(src).duration+.05:raise ValueError('requested range outside clip')
+    if name=='luma-reveal':
+        from .luma_join import render
+        return render(a,b,output,matte,seconds,a_start,b_start,length,width,height)
     filt=[]
     for i in range(2):
         filt.append(f'[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,'
@@ -175,7 +178,7 @@ def main():
     f=sub.add_parser('freeze-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1);f.add_argument('--duration',type=float,default=1)
     s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
-    t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
+    t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4);t.add_argument('--a-start',type=float,default=0);t.add_argument('--b-start',type=float,default=0);t.add_argument('--matte')
     for name in ['repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--region',type=float,nargs=4,metavar=('X','Y','W','H'));m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
@@ -203,7 +206,7 @@ def main():
         result=apply(a.name,a.input,a.output,a.start,a.duration,a.second,a.intensity,a.title,a.placement,a.region)
     elif a.tool=='catalog':result=catalog()
     elif a.tool=='cut-gaps':result=cut_gaps(a.input,a.output,a.preset)
-    elif a.tool=='transition':result=transition(a.input,a.second,a.output,a.name,a.seconds,length=a.length)
+    elif a.tool=='transition':result=transition(a.input,a.second,a.output,a.name,a.seconds,a_start=a.a_start,b_start=a.b_start,length=a.length,matte=a.matte)
     else:result=simple(a.tool,a.input,a.output)
     print(json.dumps(result,indent=2))
 

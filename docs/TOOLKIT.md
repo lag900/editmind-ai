@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 ## Implemented inventory
 
 There are **27 actions: 13 base/utility/temporal actions and 14 move recipes**.
-The transition action separately offers **20 FFmpeg xfade built-ins plus three
+The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
@@ -75,7 +75,8 @@ caption pipeline or establish caption accuracy.
 | `export-frame` | Full-resolution PNG at source frame granularity. |
 
 ```
-python -m editmind.toolkit transition a.mp4 b.mp4 output.mp4 --name whip-pan
+python -m editmind.toolkit transition a.mp4 b.mp4 output.mp4 --name whip-pan --a-start 1 --b-start 2
+python -m editmind.toolkit transition a.mp4 b.mp4 output.mp4 --name luma-reveal --matte supplied.png
 python -m editmind.toolkit cut-gaps input.mp4 output.mp4 --preset natural
 python -m editmind.toolkit extract-clip input.mp4 output.mp4 --start 10 --duration 3
 python -m editmind.toolkit reverse-excerpt input.mp4 output.mp4 --start 10 --duration 3
@@ -90,6 +91,9 @@ vertical-open, horizontal-open, dissolve, pixelate, diagonal, slices, blur and
 wind. `whip-pan` is a slide plus brief box blur. `zoom-through` eases into a 2.2x
 center crop, swaps source at the overlap midpoint, then eases out. There is no
 face cross-dissolve, but the source/framing jumps at peak and edges are cropped.
+`luma-reveal --matte supplied.png` uses a local static PNG/JPEG up to 16MP.
+Dark pixels reveal first, using hard threshold edges. Grayscale matte is
+stretched to output dimensions. Not a video matte, tracking or downloaded pack.
 `tile-reveal` replaces twelve rectangular cells in a staggered order. It
 intentionally fragments people/lines. These are authored compositions over
 FFmpeg, not new shaders or optical motion blur. Audio uses FFmpeg default

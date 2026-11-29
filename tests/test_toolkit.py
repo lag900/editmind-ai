@@ -23,7 +23,7 @@ def test_every_transition_really_renders(pair,name):
 
 
 def test_catalog_does_not_claim_two_hundred():
-    c=catalog();assert len(c['transitions'])==23
+    c=catalog();assert len(c['transitions'])==24
     assert len(set(TRANSITIONS.values()))==20
     assert c['planned_transition_target']==200
 
@@ -115,3 +115,51 @@ def test_authored_join_pixels_duration_audio(tmp_path,name,audio):
     else:
         assert early[...,2].mean()<late[...,2].mean()
         assert early[...,2].mean()>10 and late[...,0].mean()>10
+
+
+def test_luma_matte_order_endpoints_and_source_protection(pair,tmp_path):
+    from PIL import Image
+    import numpy as np
+    root,sources=pair;mask=tmp_path/'mask.png'
+    im=Image.new('L',(160,90),255);im.paste(0,(0,0,80,90));im.save(mask)
+    out=str(tmp_path/'luma.mp4')
+    result=transition(*sources,out,'luma-reveal',seconds=.8,length=2,width=160,height=90,matte=str(mask))
+    assert abs(result['duration']-3.2)<.04 and not probe(out).has_audio
+    def frame(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3)
+    assert frame(1)[...,0].mean()>240
+    mid=frame(1.6);assert mid[:,10:70,2].mean()>240 and mid[:,90:150,0].mean()>240
+    assert frame(2.2)[...,2].mean()>240
+    with pytest.raises(ValueError):transition(*sources,str(mask),'luma-reveal',matte=str(mask))
+    with pytest.raises(ValueError):transition(*sources,str(tmp_path/'bad.mp4'),'luma-reveal')
+
+
+def test_cli_transition_source_start_parity(tmp_path):
+    sources=[]
+    for i in range(2):
+        p=str(tmp_path/f'{i}.mp4');sources.append(p)
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=red:s=160x90:r=30:d=1',
+                        '-f','lavfi','-i','color=blue:s=160x90:r=30:d=2','-filter_complex','[0:v][1:v]concat=n=2:v=1:a=0[v]',
+                        '-map','[v]','-c:v','libx264',p],check=True)
+    out=str(tmp_path/'cli.mp4')
+    import sys
+    subprocess.run([sys.executable,'-m','editmind.toolkit','transition',*sources,out,'--name','wipe','--a-start','1.2','--b-start','1.1','--length','1','--seconds','.4'],check=True,capture_output=True)
+    import numpy as np
+    data=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','0.1','-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(-1,3)
+    assert data[:,2].mean()>240 and data[:,0].mean()<5
+
+
+def test_luma_audio_and_invalid_image(tmp_path):
+    from PIL import Image
+    sources=[]
+    for i in range(2):
+        p=str(tmp_path/f'{i}.mp4');sources.append(p)
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=red:s=160x90:r=30:d=2',
+                        '-f','lavfi','-i',f'sine=f={400+i*200}:d=2','-c:v','libx264','-c:a','aac',p],check=True)
+    mask=tmp_path/'mask.png';Image.new('L',(20,20),128).save(mask)
+    out=str(tmp_path/'luma.mp4');transition(*sources,out,'luma-reveal',width=160,height=90,matte=str(mask))
+    assert probe(out).has_audio
+    invalid=tmp_path/'bad.gif';Image.new('L',(20,20)).save(invalid)
+    with pytest.raises(ValueError,match='PNG/JPEG'):
+        transition(*sources,str(tmp_path/'bad.mp4'),'luma-reveal',matte=str(invalid))
+    assert not (tmp_path/'bad.mp4').exists()
