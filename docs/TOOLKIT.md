@@ -234,3 +234,8 @@ tracking or automatic face avoidance. Audio copied. Input image protected.
 frame, subject to source frame granularity. Original synthetic logo on nb3 and
 the1280x720 exported PNG inspected: upper-left placement clear of faces in that
 sample, text readable.25actions total, transition choices unchanged.
+
+Logo/still actions were exercised in the actual light-install browser. Logo
+played, frame preview served image/png, and saved PNG remained after server
+shutdown. Generated image outputs are not in the temporary-preview cleanup
+set. Logo audio payload hash is tested, and unsupported GIF inputs are refused.
