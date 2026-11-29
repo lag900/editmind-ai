@@ -44,3 +44,16 @@ def shot_changes(source,output,threshold=.20):
     result={'tool':'shot-changes','sample_fps':5,'threshold':threshold,'candidates':candidates,'count':len(candidates),'source_duration':probe(source).duration,'review':'Mean luma change, not semantic scene detection. Fast motion/flashes can trigger; cuts can be missed. Does not cut footage.'}
     with staged_output(output) as stage:Path(stage).write_text(json.dumps(result,indent=2))
     return result
+
+
+def excerpt(source,output,start=0,duration=2,reverse=False):
+    destination(output,source);info=probe(source)
+    if not all(math.isfinite(x) for x in (start,duration)) or start<0 or duration<.1 or start+duration>info.duration+.001:raise ValueError('excerpt outside source')
+    if reverse and (duration>8 or info.width*info.height*30*duration*4>512*1024**2):
+        raise ValueError('reverse limited to8s and512MiB estimated frame buffer; shorten or downscale first')
+    # Input seek decodes up to exact requested frame boundary during re-encoding.
+    args=['-ss',start,'-t',duration,'-i',source]
+    if reverse:args+=['-vf','fps=30,reverse','-an']
+    else:args+=['-map','0:v','-map','0:a?','-c:a','aac']
+    run_ffmpeg([*args,'-c:v','libx264','-preset','veryfast','-crf','19','-movflags','+faststart',output])
+    return {'tool':'reverse-excerpt' if reverse else 'extract-clip','source_start':start,'source_end':start+duration,'duration':probe(output).duration,'audio':'muted intentionally for reverse' if reverse else 'source excerpt re-encoded','review':'Frame-boundary accurate re-encode, not keyframe-only copy. Reverse changes temporal meaning; no dialogue-audio preservation.' if reverse else 'Selected source range, no captions or reframing.'}

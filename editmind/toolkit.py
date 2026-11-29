@@ -29,6 +29,8 @@ MODERN_TRANSITIONS = {'whip-pan': 'Slide with brief box-blur window, not optical
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
+      {'id':'extract-clip','label':'Extract source range','note':'Re-encoded precise range'},
+      {'id':'reverse-excerpt','label':'Reverse short excerpt','note':'Muted, memory-bounded'},
       {'id':'freeze-frame','label':'Insert freeze-frame hold','note':'Silent hold, then source resumes'},
       {'id':'shot-changes','label':'Analyze image-change boundaries','note':'Writes JSON, does not cut footage'},
       {'id':'cut-gaps','label':'Cut silent gaps','presets':['natural','aggressive'],
@@ -148,6 +150,8 @@ def simple(tool,source,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
     sub.add_parser('catalog')
+    for name in ['extract-clip','reverse-excerpt']:
+        x=sub.add_parser(name);x.add_argument('input');x.add_argument('output');x.add_argument('--start',type=float,default=0);x.add_argument('--duration',type=float,default=2)
     f=sub.add_parser('freeze-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1);f.add_argument('--duration',type=float,default=1)
     s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
@@ -156,7 +160,10 @@ def main():
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
-    if a.tool=='freeze-frame':
+    if a.tool in ['extract-clip','reverse-excerpt']:
+        from .temporal_tools import excerpt
+        result=excerpt(a.input,a.output,a.start,a.duration,a.tool=='reverse-excerpt')
+    elif a.tool=='freeze-frame':
         from .temporal_tools import freeze
         result=freeze(a.input,a.output,a.start,a.duration)
     elif a.tool=='shot-changes':

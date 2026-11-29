@@ -12,7 +12,7 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
@@ -31,7 +31,10 @@ def serve(port=8765,open_browser=True):
     work_lock=threading.Lock()
     def execute(d):
         tool=d['tool']
-        if tool=='freeze-frame':
+        if tool in ['extract-clip','reverse-excerpt']:
+            from .temporal_tools import excerpt
+            result=excerpt(d['source'],d['output'],float(d.get('start',0)),float(d.get('duration',2)),tool=='reverse-excerpt')
+        elif tool=='freeze-frame':
             from .temporal_tools import freeze
             result=freeze(d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',1)))
         elif tool=='shot-changes':

@@ -177,3 +177,17 @@ Metadata sidecars are still separate writes, not a multi-file transaction.
 Filesystems must support hard links, otherwise publication fails without
 overwriting the destination. Still-preview failure no longer marks a saved
 output as a failed render; preview time is bounded to the output duration.
+
+## Extract and reverse excerpts
+
+`extract-clip input output --start 10 --duration 3` exports just that selected
+source range with re-encoded audio/video. No captions or reframing.
+`reverse-excerpt` uses the same fields, reverses picture and intentionally
+mutes audio, exporting only the range rather than reversing the whole source.
+It refuses more than8s or estimated decoded-frame buffers above512MiB.
+The estimate is a conservative screen, not an actual RAM guarantee; other
+FFmpeg buffers also use memory. Downscale or shorten before retrying.
+Synthetic increasing-luma clips test both range direction and endpoints.
+nb3 start/mid/end samples inspected for both exports,3s duration each.
+Inventory19actions, transition choices unchanged. These tools are not claims
+of current visual trends, simply useful editing operations.

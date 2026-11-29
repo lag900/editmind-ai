@@ -34,3 +34,20 @@ def test_freeze_resumed_picture_and_audio_shift_together(tmp_path):
     vo=np.flatnonzero(v>100)[0]/30;ao=np.flatnonzero(rms>.08)[0]/100
     assert abs(vo-3.5)<.04 and abs(ao-3.5)<.04
     assert abs(vo-ao)<.04
+
+
+def test_extract_and_reverse_preserve_requested_range(tmp_path):
+    from editmind.temporal_tools import excerpt
+    src=str(tmp_path/'gradient.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=160x90:r=30:d=4,geq=lum='255*T/4':cb=128:cr=128",'-f','lavfi','-i','sine=f=400:d=4','-c:v','libx264','-c:a','aac',src],check=True)
+    values=[]
+    for reverse in (False,True):
+        out=str(tmp_path/('reverse.mp4' if reverse else 'extract.mp4'))
+        r=excerpt(src,out,1,2,reverse)
+        assert abs(r['duration']-2)<.08
+        assert probe(out).has_audio== (not reverse)
+        v=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vf','scale=1:1,format=gray','-f','rawvideo','-']),np.uint8)
+        assert (v[-1]>v[0]) != reverse
+        values.append(v)
+    assert abs(int(values[0][0])-int(values[1][-1]))<4
+    with pytest.raises(ValueError):excerpt(src,str(tmp_path/'bad.mp4'),3,2)
