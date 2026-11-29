@@ -153,6 +153,7 @@ def serve(port=8765,open_browser=True):
                         jobs[key]={'job':key,'status':'running','stage':'rendering locally'}
                         result=execute(d)
                         result['output']=str(Path(d['output']).resolve())
+                        result['preflight']=source_facts
                         if 'status' in result:result['outcome']=result.pop('status')
                         jobs[key]={**result,'job':key,'status':'complete'}
                     except Exception as error:

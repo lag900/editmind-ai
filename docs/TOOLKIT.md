@@ -124,8 +124,10 @@ are deliberate options, never automatically applied to conversation cuts.
   Per-action settings survive switching within the current page, not reloads.
 - Check source reports local ffprobe duration, dimensions, frame rate and audio.
   Editing the source path clears those facts.
-- Readiness checks dependency presence, not every FFmpeg filter, GPU readiness
-  or output quality. Preflight validates basic source/range/audio/second-source/
+- Readiness checks dependency presence and reports the installed filter count.
+  UI preflight checks the selected recipe's distinctive filters and refuses
+  missing ones before queueing. This is not every generic filter, codec, option,
+  expression, GPU capability or output quality. Preflight validates basic source/range/audio/second-source/
   label/output requirements. Each implementation keeps its detailed checks.
 - One background job at a time. Stage-based status, no invented percentage.
   Closing the service interrupts work. No persistent recovery or cancellation.
@@ -182,3 +184,11 @@ A manifest is a JSON list, for example:
 
 Use only media you have permission to process. The script refuses missing
 files, ranges beyond the source, control characters and existing destinations.
+
+Heavy light-leak/halftone recipes use CPU per-pixel processing across the whole
+source even for short accents. UI notices recommend a short/downscaled copy.
+The technical result records source megapixel-frames, not a speed or remaining-
+time prediction. Installed filter lists are cached by executable path, size
+and modification timestamp; replacing the executable refreshes the cache.
+These new checks are UI preflight, not a replacement for actual renders or
+the direct CLI action errors.

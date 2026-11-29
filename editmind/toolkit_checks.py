@@ -14,7 +14,10 @@ def readiness():
     if checks['PIL']:
         from PIL import features
         checks['arabic_shaping']=features.check('raqm')
-    return {'checks':checks,'ready':all(checks[k] for k in ['ffmpeg','ffprobe','numpy','PIL','font']),
+    from .filter_checks import installed
+    try:filter_status={'count':len(installed()),'error':None}
+    except ValueError as error:filter_status={'count':None,'error':str(error)}
+    return {'filter_status':filter_status,'checks':checks,'ready':all(checks[k] for k in ['ffmpeg','ffprobe','numpy','PIL','font']),
             'note':'Local dependency presence only. No GPU benchmark, caption accuracy or speech-safe silence guarantee.'}
 
 
@@ -48,4 +51,6 @@ def preflight(d):
         if tool not in ['export-frame','freeze-frame'] and (not math.isfinite(duration) or duration<=0 or start+duration>info.duration+.001):raise ValueError(f'interval outside source: start {start:g}s + duration {duration:g}s exceeds {info.duration:.3f}s')
     if tool=='freeze-frame' and (not math.isfinite(duration) or not .1<=duration<=10 or start>=info.duration-.1):raise ValueError('freeze needs interior source time and .1-10s hold')
     if tool=='callout' and duration<.6:raise ValueError('callout duration must be at least .6s')
-    return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio}
+    from .filter_checks import verify,workload
+    capability=verify(tool,d.get('effect'))
+    return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio,'capability':capability,'workload':workload(tool,info)}
