@@ -15,8 +15,8 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 ## Implemented inventory
 
 There are **27 actions: 13 base/utility/temporal actions and 14 move recipes**.
-The transition action separately offers **20 FFmpeg xfade built-ins plus one
-authored slide/box-blur recipe**. These are not 200 distinct working effects.
+The transition action separately offers **20 FFmpeg xfade built-ins plus three
+authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
 
@@ -87,8 +87,14 @@ python -m editmind.toolkit export-frame input.mp4 output.png --start 1.5
 The 20 built-ins are crossfade, wipe, slide, squeeze, grayscale-fade, distance,
 dip-black, flash-white, radial, smooth-push, iris-open, iris-close,
 vertical-open, horizontal-open, dissolve, pixelate, diagonal, slices, blur and
-wind. `whip-pan` is an authored slide plus brief box blur, not a new shader or
-optical motion blur. Blends can double faces. Distortion/brightness treatments
+wind. `whip-pan` is a slide plus brief box blur. `zoom-through` eases into a 2.2x
+center crop, swaps source at the overlap midpoint, then eases out. There is no
+face cross-dissolve, but the source/framing jumps at peak and edges are cropped.
+`tile-reveal` replaces twelve rectangular cells in a staggered order. It
+intentionally fragments people/lines. These are authored compositions over
+FFmpeg, not new shaders or optical motion blur. Audio uses FFmpeg default
+triangular crossfade curves when both sources have audio. No listening-based
+mix approval is implied. Blends can double faces. Distortion/brightness treatments
 are deliberate options, never automatically applied to conversation cuts.
 
 ## UI workflow and safety

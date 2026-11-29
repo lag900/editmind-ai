@@ -13,7 +13,7 @@ body{background:#101820;color:#ecf3fa;font:16px system-ui;margin:30px auto;max-w
 <div class="options"><label data-field="a_start">A start<input id="a_start" type="number" value="0" min="0" step=".1"></label><label data-field="b_start">B start<input id="b_start" type="number" value="0" min="0" step=".1"></label><label data-field="length">Clip length<input id="length" type="number" value="2" min=".2" step=".1"></label><label data-field="seconds">Overlap<input id="seconds" type="number" value=".4" min=".05" step=".05"></label></div>
 <label data-field="placement">Placement<select id="placement"></select></label><div class="options"><label data-field="rx">Region X (0-1)<input id="rx" type="number" value=".1" step=".05"></label><label data-field="ry">Region Y<input id="ry" type="number" value=".15" step=".05"></label><label data-field="rw">Region width<input id="rw" type="number" value=".4" step=".05"></label><label data-field="rh">Region height<input id="rh" type="number" value=".5" step=".05"></label></div><label data-field="threshold">Image-change threshold (.02-1)<input id="threshold" type="number" value=".2" min=".02" max="1" step=".02"></label><label data-field="title">Supplied label, not automatic captions<input id="title" placeholder="Your label" maxlength="60"></label>
 <button id="run" disabled>Choose an action</button><video id="video" controls preload="metadata" hidden style="width:100%;border-radius:8px"></video><img id="preview" alt="Output preview" hidden style="width:100%;border-radius:8px"><p id="summary" role="status">Ready. Select an action and enter the source path.</p><details><summary>Technical report</summary><pre id="status">No job yet.</pre></details>
-</section></main><p class="muted">27 actions. 20 built-in transitions + 1 authored slide-blur recipe. Not 200. Inspect output before sharing.</p>
+</section></main><p class="muted">27 actions. 20 built-in transitions + 3 authored compositions. Not 200. Inspect output before sharing.</p>
 <script>
 const token='__TOKEN__';const $=x=>document.getElementById(x);
 const fields={
@@ -38,7 +38,7 @@ const notices={
  'freeze-frame':'Inserts a silent freeze at your time, then resumes source audio/video. Hold .1-10 seconds.',
  'shot-changes':'Measures sampled image changes, writes JSON without cutting footage. Motion/flashes can trigger.',
  'cut-gaps':'Conservative activity veto, not guaranteed speech detection. Quiet speech may be at risk; room noise may leave every gap unchanged. No ASR.',
- transition:'Joins two selected excerpts, crossfading audio only when both have audio. Inspect faces and speech boundaries.',
+ transition:'Joins selected excerpts. Zoom-through crops and swaps source at peak; tile-reveal fragments the image. Audio crossfades only with audio in both sources. Inspect faces/speech boundaries.',
  'speed-ramp':'Nine rate steps, up to 2.5x at default intensity. Audio pacing changes. Prefer B-roll. Not optical flow.',
  'impact-sfx':'Adds original synthesized sweep + bass hit at the zoom peak. Source audio dips briefly. No music.',
  'split-screen':'Whole clips fit in two halves. Uses source audio only, not the second clip. Ignores accent timing.',

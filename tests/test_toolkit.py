@@ -23,7 +23,7 @@ def test_every_transition_really_renders(pair,name):
 
 
 def test_catalog_does_not_claim_two_hundred():
-    c=catalog();assert len(c['transitions'])==21
+    c=catalog();assert len(c['transitions'])==23
     assert len(set(TRANSITIONS.values()))==20
     assert c['planned_transition_target']==200
 
@@ -86,3 +86,32 @@ def test_staging_cleanup_and_race_protection(tmp_path):
     bad=tmp_path/'bad.mp4'
     with pytest.raises(subprocess.CalledProcessError):run_ffmpeg(['-f','lavfi','-i','invalid_filter',bad])
     assert not bad.exists() and not list(tmp_path.glob('.*stage*'))
+
+
+@pytest.mark.parametrize('name',['zoom-through','tile-reveal'])
+@pytest.mark.parametrize('audio',[True,False])
+def test_authored_join_pixels_duration_audio(tmp_path,name,audio):
+    import numpy as np
+    sources=[]
+    for i,color in enumerate(['red','blue']):
+        p=str(tmp_path/f'{i}.mp4')
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'color={color}:s=160x90:r=30:d=2',
+                        *(['-f','lavfi','-i',f'sine=f={400+i*200}:d=2'] if audio else []),
+                        '-c:v','libx264',*(['-c:a','aac'] if audio else []),p],check=True)
+        sources.append(p)
+    out=str(tmp_path/'joined.mp4')
+    result=transition(*sources,out,name,seconds=.8,length=2,width=160,height=90)
+    assert abs(result['duration']-3.2)<.04
+    assert probe(out).has_audio==audio
+    def frame(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,
+                              '-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3).astype(float)
+    assert frame(1)[...,0].mean()>230 and frame(2.2)[...,2].mean()>230
+    early,late=frame(1.4),frame(1.8)
+    for im in [early,late]:
+        assert np.min(np.max(im,axis=2))>200  # no black wedges or opacity fade
+    if name=='zoom-through':
+        assert early[...,0].mean()>230 and late[...,2].mean()>230
+    else:
+        assert early[...,2].mean()<late[...,2].mean()
+        assert early[...,2].mean()>10 and late[...,0].mean()>10

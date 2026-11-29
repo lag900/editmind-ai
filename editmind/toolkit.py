@@ -23,7 +23,7 @@ TRANSITIONS = {
 }
 
 
-MODERN_TRANSITIONS = {'whip-pan': 'Slide with brief box-blur window, not optical motion blur'}
+MODERN_TRANSITIONS = {'zoom-through':'Eased center zoom with hard source swap at peak','tile-reveal':'Twelve staggered tiles reveal incoming source','whip-pan': 'Slide with brief box-blur window, not optical motion blur'}
 
 
 def catalog():
@@ -112,9 +112,24 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
         filt.append(f'[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,'
                     f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,'
                     f'settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{i}]')
-    filt.append(f'[v0][v1]xfade=transition={TRANSITIONS.get(name,"slideleft")}:duration={seconds}:offset={length-seconds}[joined]' if name in MODERN_TRANSITIONS else f'[v0][v1]xfade=transition={TRANSITIONS[name]}:duration={seconds}:offset={length-seconds}[v]')
-    if name in MODERN_TRANSITIONS:
+    if name=='zoom-through':
+        offset=length-seconds
+        for i in range(2):
+            pulse=(f'min(1,max(0,(on/30-{offset})/({seconds}/2)))' if i==0 else
+                   f'min(1,max(0,({seconds}-on/30)/({seconds}/2)))')
+            z=f'1+1.2*pow(sin(PI/2*{pulse}),2)'
+            filt.append(f"[v{i}]zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={width}x{height}:fps=30,settb=AVTB[z{i}]")
+        filt.append(f"[z0][z1]xfade=transition=custom:duration={seconds}:offset={offset}:expr='if(gte(P,0.5),A,B)'[v]")
+    elif name=='tile-reveal':
+        # A permutation of the 12 cells, not a renamed stripe xfade.
+        rank='mod(floor(X/W*4)*5+floor(Y/H*3)*4,12)'
+        expr=f'if(gte(1-P,({rank}+0.5)/12),B,A)'
+        filt.append(f"[v0][v1]xfade=transition=custom:duration={seconds}:offset={length-seconds}:expr='{expr}'[v]")
+    elif name=='whip-pan':
+        filt.append(f'[v0][v1]xfade=transition=slideleft:duration={seconds}:offset={length-seconds}[joined]')
         filt.append(f"[joined]boxblur=luma_radius=12:luma_power=1:chroma_radius=6:chroma_power=1:enable='between(t,{length-seconds+.05},{length-.05})'[v]")
+    else:
+        filt.append(f'[v0][v1]xfade=transition={TRANSITIONS[name]}:duration={seconds}:offset={length-seconds}[v]')
     audios=[probe(a).has_audio,probe(b).has_audio]
     if all(audios):
         filt.extend(['[0:a]aresample=48000,asetpts=PTS-STARTPTS[a0]',
@@ -124,8 +139,8 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
                 '-filter_complex',';'.join(filt),'-map','[v]',
                 *(['-map','[audio]','-c:a','aac'] if all(audios) else ['-an']),
                 '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
-    facts={'tool':'transition','name':name,'engine':'original slide+blur recipe over FFmpeg' if name in MODERN_TRANSITIONS else 'FFmpeg xfade','duration':probe(output).duration,
-           'audio':'equal-power crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
+    facts={'tool':'transition','name':name,'engine':('original slide+blur recipe over FFmpeg' if name=='whip-pan' else 'authored composition over FFmpeg') if name in MODERN_TRANSITIONS else 'FFmpeg xfade','duration':probe(output).duration,
+           'audio':'FFmpeg default triangular audio crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
            'review':'not automatically suitable for faces or speech; inspect the boundary'}
     Path(output+'.tool.json').write_text(json.dumps(facts,indent=2));return facts
 
