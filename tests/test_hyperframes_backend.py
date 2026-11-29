@@ -97,3 +97,21 @@ def test_real_silent_composite_keeps_duration_and_no_audio(tmp_path):
     before,during,after=pixel(.2),pixel(.8),pixel(1.8)
     assert before[2]>before[0]+100 and after[2]>after[0]+100
     assert during[0]>during[2]+100
+
+
+def test_full_scene_uses_alpha_transition_not_audio_change(monkeypatch,tmp_path):
+    calls=[]
+    def encode(cmd,**kwargs):
+        calls.append(cmd);Path(cmd[-1]).write_bytes(b'encoded')
+    monkeypatch.setattr(hf.subprocess,'run',encode)
+    hf.composite('source','scene',str(tmp_path/'out.mp4'),16.2,8,fade=True)
+    cmd=calls[0];filt=cmd[cmd.index('-filter_complex')+1]
+    assert 'fade=t=in' in filt and 'fade=t=out' in filt
+    assert 'setpts=PTS+16.2/TB' in filt
+    assert '-itsoffset' not in cmd and cmd[cmd.index('-c:a')+1]=='copy'
+
+
+def test_scene_registry_has_distinct_modes():
+    assert hf.SCENES['ai-video']['duration']==8
+    assert hf.SCENES['ai-video']['mode']=='full-screen'
+    assert hf.SCENES['ai-network']['mode']=='overlay'

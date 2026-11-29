@@ -11,7 +11,7 @@ from pathlib import Path
 
 def measure(path):
     r=subprocess.run(['ffmpeg','-hide_banner','-i',str(path),'-af','loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True,check=True)
-    return json.loads(r.stderr[r.stderr.rfind('{'):])
+    return json.JSONDecoder().raw_decode(r.stderr[r.stderr.rfind('{'):])[0]
 
 
 def main():

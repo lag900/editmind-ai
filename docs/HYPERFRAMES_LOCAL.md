@@ -80,3 +80,25 @@ path. CPU render and encode have bounded timeouts.
 Regression coverage includes non-finite intervals, hardlinks, failed encoding,
 unsupported geometry, too-short inputs, and a real silent-video overlay test
 that checks the overlay appears and disappears without changing duration.
+
+## Scene vocabulary
+
+`--scene ai-network` keeps the4s transparent wall-panel prototype.
+`--scene ai-video` selects the8s full-screen AI-to-video diagram: node build,
+connection draw, travelling signal, video-card reveal, animated playback bar,
+and gentle virtual-camera push. It has no quoted speech, year or numerical
+claim. Only use it where the source discusses AI/video; a transcript candidate
+is a placement lead, not a listening-based semantic acceptance.
+
+Example:
+
+```
+python -m editmind.hyperframes_backend input.mp4 output.mp4 \
+  --cli /path/to/hyperframes.mjs --scene ai-video --start 16.2
+```
+
+The full-screen scene crossfades in/out over the original footage while
+speech continues unchanged. No source footage enters the scene renderer.
+The inspected nb3 creative pass uses the measured lighting/audio integration
+baseline, not the unprocessed recording. Audio payload is copied exactly
+from that baseline. It is a creative review candidate, not an accepted master.

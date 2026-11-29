@@ -46,3 +46,25 @@ settings, and the current output bytes. A filename alone is never a cache
 identity. A real-render regression changes a two-second timeline to one
 second in the same output folder and verifies the shorter result. Lighting
 statistics also expire when the source changes.
+
+## Offline listening review page
+
+```
+python -m editmind.review_bundle input.mp4 timed_transcript.json new_review_folder
+```
+
+Open `new_review_folder/index.html` locally. The folder includes a local copy
+of the source and a poster frame. No network scripts or services are used.
+Play each word in context, edit text/times, add missing speech, remove model
+hallucinations, and check each word only after listening. Export stays disabled
+until all words and both full-source review statements are checked. Exports
+are still unaccepted until imported with the source-bound validation step:
+
+```
+python -m editmind.review_bundle input.mp4 review.checked.json reviewed.json --import-review
+```
+
+Import verifies source bytes, finite ordered word times within the source,
+nonempty checked words, and full listening confirmations before setting
+caption_reviewed. It cannot prove a person actually listened or checked
+correctly. Do not treat a checkbox as an objective accuracy score.

@@ -847,7 +847,7 @@ def main():
             ["ffmpeg", "-i", p, "-af",
              "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
              "-f", "null", "-"], capture_output=True, text=True)
-        return json.loads(r.stderr[r.stderr.rfind("{"):])
+        return json.JSONDecoder().raw_decode(r.stderr[r.stderr.rfind("{"):])[0]
     m_pre = _loudnorm_measure(FINAL)
     mstr = FINAL + ".mastered.mp4"
     subprocess.run(

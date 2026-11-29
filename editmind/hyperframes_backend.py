@@ -12,6 +12,10 @@ from pathlib import Path
 
 VERSION = '0.9.104'
 ROOT = Path(__file__).resolve().parent.parent
+SCENES = {
+    'ai-network': {'template': 'ai_network.html', 'duration': 4, 'mode': 'overlay'},
+    'ai-video': {'template': 'ai_video_scene.html', 'duration': 8, 'mode': 'full-screen'},
+}
 
 
 def _distinct(output: str, *inputs: str):
@@ -38,19 +42,23 @@ def render_overlay(cli: str, project: str, output: str, browser: str):
                    env=env, check=True, timeout=300)
 
 
-def composite(source: str, overlay: str, output: str, start: float, duration: float):
+def composite(source: str, overlay: str, output: str, start: float, duration: float, fade: bool = False):
     _interval(start, duration)
     _distinct(output, source, overlay)
     out = Path(output)
     out.parent.mkdir(parents=True, exist_ok=True)
     end = start + duration
-    filt = (f'[0:v][1:v]overlay=0:0:eof_action=pass:repeatlast=0:'
+    preparation = (f'[1:v]format=rgba,fade=t=in:st=0:d=0.35:alpha=1,'
+                   f'fade=t=out:st={duration-.55}:d=0.55:alpha=1,'
+                   f'setpts=PTS+{start}/TB[layer];') if fade else ''
+    layer = '[layer]' if fade else '[1:v]'
+    filt = preparation + (f'[0:v]{layer}overlay=0:0:eof_action=pass:repeatlast=0:'
             f'enable=between(t\\,{start}\\,{end})[v]')
     # A failed encoder must not leave a partial final output or replace a good one.
     with tempfile.TemporaryDirectory(prefix='.hyperframes-', dir=out.parent) as work:
         staged = Path(work) / ('render' + (out.suffix or '.mp4'))
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', source,
-                        '-itsoffset', str(start), '-i', overlay,
+                        * ([] if fade else ['-itsoffset', str(start)]), '-i', overlay,
                         '-filter_complex', filt, '-map', '[v]', '-map', '0:a?',
                         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19',
                         '-c:a', 'copy', '-movflags', '+faststart', str(staged)],
@@ -67,9 +75,11 @@ def composite(source: str, overlay: str, output: str, start: float, duration: fl
     out.with_suffix('.hyperframes.json').write_text(json.dumps(record, indent=2))
 
 
-def build(source: str, output: str, cli: str, browser: str, start: float):
+def build(source: str, output: str, cli: str, browser: str, start: float, scene: str = 'ai-network'):
     """Render the fixed 720p template, then composite without exposing footage to Chrome."""
-    _interval(start, 4)
+    config = SCENES[scene]
+    duration = config['duration']
+    _interval(start, duration)
     _distinct(output, source)
     for path in (source, cli, browser):
         if not path or not Path(path).is_file():
@@ -81,21 +91,21 @@ def build(source: str, output: str, cli: str, browser: str, start: float):
     video = next((s for s in info['streams'] if s['codec_type'] == 'video'), None)
     if not video or (video['width'], video['height']) != (1280, 720):
         raise ValueError('this template requires a 1280x720 source; no automatic crop or resize')
-    if start + 4 > float(info['format']['duration']):
+    if start + duration > float(info['format']['duration']):
         raise ValueError('overlay must fit inside source duration')
     out = Path(output)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.hf-scene-', dir=out.parent) as work:
         project = Path(work)
-        template = ROOT / 'assets/templates/hyperframes/ai_network.html'
+        template = ROOT / 'assets/templates/hyperframes' / config['template']
         shutil.copyfile(template, project / 'index.html')
         overlay = str(project / 'overlay.mov')
         render_overlay(cli, str(project), overlay, browser)
-        composite(source, overlay, output, start, 4)
+        composite(source, overlay, output, start, duration, fade=config['mode'] == 'full-screen')
         provenance = out.with_suffix('.hyperframes.json')
         record = json.loads(provenance.read_text())
         record.pop('overlay', None)  # temporary output is intentionally removed
-        record.update(template='assets/templates/hyperframes/ai_network.html',
+        record.update(template='assets/templates/hyperframes/' + config['template'], scene=scene,
                       template_sha256=hashlib.sha256(template.read_bytes()).hexdigest())
         provenance.write_text(json.dumps(record, indent=2))
 
@@ -105,8 +115,9 @@ def main():
     p.add_argument('source'); p.add_argument('output'); p.add_argument('--cli', required=True)
     p.add_argument('--browser', default=shutil.which('google-chrome'))
     p.add_argument('--start', type=float, required=True)
+    p.add_argument('--scene', choices=sorted(SCENES), default='ai-network')
     a = p.parse_args()
-    build(a.source, a.output, a.cli, a.browser, a.start)
+    build(a.source, a.output, a.cli, a.browser, a.start, a.scene)
 
 
 if __name__ == '__main__':
