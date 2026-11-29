@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:transparent}
+#root{position:relative;width:1280px;height:720px;background:transparent}
+#panel{position:absolute;left:58px;top:42px;width:340px;height:110px;border-radius:22px;background:rgba(12,23,30,.91);border:1px solid rgba(164,226,231,.6);box-sizing:border-box}
+svg{width:100%;height:100%}.wire{stroke:#75cbd3;stroke-width:2.5;fill:none}.node{fill:#aff0eb}.hub{fill:#203f49;stroke:#aff0eb;stroke-width:2}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1280" data-height="720">
+<div id="graphic" class="clip" data-start="0" data-duration="4" data-track-index="1"><div id="panel">
+<svg viewBox="0 0 340 110" aria-label="Animated network illustration">
+<path class="wire" d="M54 28 L170 55 L286 28 M54 82 L170 55 L286 82 M54 28 L54 82 M286 28 L286 82"/>
+<circle class="node" cx="54" cy="28" r="7"/><circle class="node" cx="54" cy="82" r="7"/><circle class="node" cx="286" cy="28" r="7"/><circle class="node" cx="286" cy="82" r="7"/>
+<circle class="hub" cx="170" cy="55" r="23"/><path fill="none" stroke="#d9fcfa" stroke-width="4" d="M157 66 L165 44 L173 66 M160 59 L170 59 M183 44 L183 66"/>
+<circle id="signal" fill="#fff" r="4" cx="54" cy="28"/>
+</svg></div></div></div>
+<script>
+function at(t){const panel=document.getElementById('panel');const enter=Math.min(1,t/.35);const leave=Math.min(1,(4-t)/.35);const p=Math.max(0,Math.min(enter,leave));panel.style.opacity=String(p);panel.style.transform=`translateY(${(1-p)*12}px)`;const k=(t%1.7)/1.7;const x=k<.5?54+232*k:170+232*(k-.5);const y=k<.5?28+54*k:55-54*(k-.5);document.getElementById('signal').setAttribute('cx',x);document.getElementById('signal').setAttribute('cy',y);}
+window.addEventListener('hf-seek',e=>at(e.detail.time));at(0);
+</script></body></html>
