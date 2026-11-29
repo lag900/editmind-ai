@@ -12,7 +12,7 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
@@ -31,7 +31,10 @@ def serve(port=8765,open_browser=True):
     work_lock=threading.Lock()
     def execute(d):
         tool=d['tool']
-        if tool in ['extract-clip','reverse-excerpt']:
+        if tool=='instant-replay':
+            from .temporal_tools import replay
+            result=replay(d['source'],d['output'],float(d.get('start',0)),float(d.get('duration',2)))
+        elif tool in ['extract-clip','reverse-excerpt']:
             from .temporal_tools import excerpt
             result=excerpt(d['source'],d['output'],float(d.get('start',0)),float(d.get('duration',2)),tool=='reverse-excerpt')
         elif tool=='freeze-frame':
@@ -42,7 +45,7 @@ def serve(port=8765,open_browser=True):
             result=shot_changes(d['source'],d['output'],float(d.get('threshold',.2)))
         elif tool=='cut-gaps':result=cut_gaps(d['source'],d['output'],d['preset'])
         elif tool=='transition':result=transition(d['source'],d['second'],d['output'],d['effect'],seconds=float(d.get('seconds',.4)),a_start=float(d.get('a_start',0)),b_start=float(d.get('b_start',0)),length=float(d.get('length',2)))
-        elif tool in ['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
+        elif tool in ['motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
             result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'))
         elif tool in ['repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])

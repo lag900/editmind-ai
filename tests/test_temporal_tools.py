@@ -61,3 +61,13 @@ def test_reverse_refuses_memory_heavy_request_before_decoding(tmp_path,monkeypat
     monkeypatch.setattr(tools,'run_ffmpeg',lambda args:pytest.fail('must refuse before decoding'))
     with pytest.raises(ValueError,match='buffer'):excerpt('unused',str(tmp_path/'huge.mp4'),0,2,True)
     with pytest.raises(ValueError,match='limited'):excerpt('unused',str(tmp_path/'long.mp4'),0,9,True)
+
+
+def test_replay_repeats_selected_frames_and_audio(clip,tmp_path):
+    from editmind.temporal_tools import replay
+    out=str(tmp_path/'replay.mp4');r=replay(clip,out,.5,2)
+    assert abs(r['duration']-4)<.08 and probe(out).has_audio
+    v=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vf','scale=1:1,format=gray','-f','rawvideo','-']),np.uint8)
+    assert len(v)==120
+    assert np.max(np.abs(v[:60].astype(float)-v[60:].astype(float)))<5
+    with pytest.raises(ValueError):replay(clip,str(tmp_path/'bad.mp4'),2,2)

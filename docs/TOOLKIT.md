@@ -195,3 +195,16 @@ of current visual trends, simply useful editing operations.
 Extract/reverse were also run through the actual light-install browser UI with
 blank output paths; both saved and played3s excerpts. Reverse buffer/duration
 refusal is regression-tested before decode, including a simulated4K request.
+
+## Temporal trail and replay
+
+`move motion-trail` blends four neighbouring frames only within the selected
+accent interval, using FFmpeg tmix. It is intentional ghosting, not optical
+flow or true motion blur. Moving faces can soften/double, so it is opt-in.
+Source audio payload is copied. Before/inside/after frames and face crop inspected.
+
+`instant-replay input output --start 11 --duration 2` exports the selected range
+twice, including repeated source audio and a hard join. No replay label is
+burned in; it is an explicit replay tool, not a factual chronological cut.
+Synthetic frame-sequence repetition tested; nb3 boundary and end frames inspected.
+Current inventory21actions (11base/temporal +10modern moves), not200effects.

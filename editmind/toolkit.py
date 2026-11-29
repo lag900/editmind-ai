@@ -29,6 +29,7 @@ MODERN_TRANSITIONS = {'whip-pan': 'Slide with brief box-blur window, not optical
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
+      {'id':'instant-replay','label':'Repeat selected excerpt','note':'Source audio repeats, not a full-source edit'},
       {'id':'extract-clip','label':'Extract source range','note':'Re-encoded precise range'},
       {'id':'reverse-excerpt','label':'Reverse short excerpt','note':'Muted, memory-bounded'},
       {'id':'freeze-frame','label':'Insert freeze-frame hold','note':'Silent hold, then source resumes'},
@@ -150,7 +151,7 @@ def simple(tool,source,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
     sub.add_parser('catalog')
-    for name in ['extract-clip','reverse-excerpt']:
+    for name in ['instant-replay','extract-clip','reverse-excerpt']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output');x.add_argument('--start',type=float,default=0);x.add_argument('--duration',type=float,default=2)
     f=sub.add_parser('freeze-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1);f.add_argument('--duration',type=float,default=1)
     s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
@@ -158,9 +159,12 @@ def main():
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
     for name in ['repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
-    m=sub.add_parser('move');m.add_argument('name',choices=['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
+    m=sub.add_parser('move');m.add_argument('name',choices=['motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
-    if a.tool in ['extract-clip','reverse-excerpt']:
+    if a.tool=='instant-replay':
+        from .temporal_tools import replay
+        result=replay(a.input,a.output,a.start,a.duration)
+    elif a.tool in ['extract-clip','reverse-excerpt']:
         from .temporal_tools import excerpt
         result=excerpt(a.input,a.output,a.start,a.duration,a.tool=='reverse-excerpt')
     elif a.tool=='freeze-frame':

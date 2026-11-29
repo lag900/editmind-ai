@@ -57,3 +57,16 @@ def excerpt(source,output,start=0,duration=2,reverse=False):
     else:args+=['-map','0:v','-map','0:a?','-c:a','aac']
     run_ffmpeg([*args,'-c:v','libx264','-preset','veryfast','-crf','19','-movflags','+faststart',output])
     return {'tool':'reverse-excerpt' if reverse else 'extract-clip','source_start':start,'source_end':start+duration,'duration':probe(output).duration,'audio':'muted intentionally for reverse' if reverse else 'source excerpt re-encoded','review':'Frame-boundary accurate re-encode, not keyframe-only copy. Reverse changes temporal meaning; no dialogue-audio preservation.' if reverse else 'Selected source range, no captions or reframing.'}
+
+
+def replay(source,output,start=0,duration=2):
+    destination(output,source);info=probe(source)
+    if not all(math.isfinite(v) for v in (start,duration)) or start<0 or duration<.2 or start+duration>info.duration:raise ValueError('replay range outside source')
+    # Repeat only the selected excerpt, not the full source. Audio repeats too.
+    f=[f'[0:v]trim=start={start}:duration={duration},setpts=PTS-STARTPTS,split=2[v0][v1]']
+    if info.has_audio:
+        f.append(f'[0:a]atrim=start={start}:duration={duration},asetpts=PTS-STARTPTS,asplit=2[a0][a1]')
+        f.append('[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]')
+    else:f.append('[v0][v1]concat=n=2:v=1:a=0[v]')
+    run_ffmpeg(['-i',source,'-filter_complex',';'.join(f),'-map','[v]',*(['-map','[a]','-c:a','aac'] if info.has_audio else []),'-c:v','libx264','-preset','veryfast','-crf','19','-movflags','+faststart',output])
+    return {'tool':'instant-replay','duration':probe(output).duration,'source_range':[start,start+duration],'repeat_count':2,'replay_boundary':duration,'audio':'Selected source audio repeats twice, hard boundary; no added sound' if info.has_audio else 'none','review':'Explicit replay export, changes chronological meaning. No automatic captions or replay label burned in.'}

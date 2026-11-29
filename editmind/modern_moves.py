@@ -5,7 +5,7 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
@@ -66,6 +66,9 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
               '[a][b]hstack=shortest=1[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',filt,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,probe(second).duration),output])
+    elif name=='motion-trail':
+        vf=f"split=2[clean][trail];[trail]tmix=frames=4:weights='1 2 3 6'[ghost];[clean][ghost]blend=all_expr='if(between(T,{start},{end}),B,A)'"
+        run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     elif name=='punch-zoom':
         # Smooth sine-squared pulse, no duplicated holds or source-time cuts.
         z=f"1+if(between(on/30,{start},{end}),{.12*intensity}*pow(sin(PI*(on/30-{start})/{duration}),2),0)"
