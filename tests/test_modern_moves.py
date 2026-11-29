@@ -139,3 +139,22 @@ def test_spatial_pulse_changes_peak_and_resets(tmp_path,name):
         im=frame(out,1)
         for ys,xs in [(slice(0,8),slice(0,8)),(slice(-8,None),slice(-8,None))]:
             assert im[ys,xs].mean()>15
+
+
+@pytest.mark.parametrize('name',['light-leak','halftone'])
+def test_texture_peak_and_reset(tmp_path,name):
+    import numpy as np
+    source=str(tmp_path/'gray.mp4');out=str(tmp_path/'out.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=gray:s=320x180:r=30:d=3','-c:v','libx264',source],check=True)
+    apply(name,source,out,.5,1,intensity=1)
+    def frame(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(float)
+    before,peak,after=frame(.2),frame(1),frame(1.8)
+    assert np.mean(np.abs(before-after))<3
+    assert np.mean(np.abs(before-peak))>8
+    if name=='light-leak':
+        assert peak[:,145:175,0].mean()>peak[:,145:175,2].mean()+15
+        assert peak[:,145:175,0].mean()>peak[:,:20,0].mean()+15
+    else:
+        assert np.std(peak[:,:,0])>30
+        assert np.max(np.abs(peak[:,:,0]-peak[:,:,2]))<8
