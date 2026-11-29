@@ -59,3 +59,24 @@ This integration is optional, not a new required Python dependency.
 Remaining work: automatic safe placement from face envelopes, more scene
 patterns, exact semantic event validation, and testing on the user's GPU.
 No automatic broad rollout of a decorative AI panel to unrelated clips.
+
+## Wrapper safety checks (November 29 follow-up)
+
+The full module entry point was exercised on nb3, not only the renderer and
+compositor separately. It rendered the alpha layer in19.8s, then produced a
+53.634s output with1609 decoded video frames. Compressed audio payload SHA256
+matched the source-preserving baseline exactly. This proves unchanged audio
+payload, not audible quality or lip sync.
+
+The fixed template currently accepts1280x720 video only. Other sizes and an
+overlay interval beyond the source duration fail before rendering rather than
+silently cropping, scaling or truncating. Source/overlay overwrite is refused,
+including existing hardlinks. Encoding stages a temporary output before replacing
+the destination, so an FFmpeg error cannot replace a good file with a partial
+file. Inputs without audio are supported. Temporary scene files are cleaned up.
+The provenance sidecar retains the template hash rather than a deleted temporary
+path. CPU render and encode have bounded timeouts.
+
+Regression coverage includes non-finite intervals, hardlinks, failed encoding,
+unsupported geometry, too-short inputs, and a real silent-video overlay test
+that checks the overlay appears and disappears without changing duration.
