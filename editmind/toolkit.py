@@ -1,0 +1,122 @@
+"""One-action local editing toolkit. Run: python -m editmind.toolkit --help."""
+from __future__ import annotations
+import argparse
+import json
+import math
+import os
+import subprocess
+from pathlib import Path
+from .media import probe
+from .hyperframes_backend import _distinct
+
+# Distinct FFmpeg xfade algorithms, not claimed as original authored shaders.
+TRANSITIONS = {
+ 'crossfade':'fade', 'wipe':'wipeleft', 'slide':'slideleft',
+ 'squeeze':'squeezeh', 'grayscale-fade':'fadegrays', 'distance':'distance',
+ 'dip-black':'fadeblack', 'flash-white':'fadewhite', 'radial':'radial',
+ 'smooth-push':'smoothleft', 'iris-open':'circleopen', 'iris-close':'circleclose',
+ 'vertical-open':'vertopen', 'horizontal-open':'horzopen', 'dissolve':'dissolve',
+ 'pixelate':'pixelize', 'diagonal':'diagtl', 'slices':'hlslice',
+ 'blur':'hblur', 'wind':'hlwind',
+}
+
+
+def catalog():
+    return {'tools':[
+      {'id':'cut-gaps','label':'Cut silent gaps','presets':['natural','aggressive'],
+       'note':'Both retain -60dB activity veto; noise may preserve every gap.'},
+      {'id':'transition','label':'Join two clips with a transition','count':len(TRANSITIONS),
+       'engine':'FFmpeg xfade built-ins, not original authored effects'},
+      {'id':'repair','label':'Gentle light and audio repair','note':'No cuts, crop or captions'},
+      {'id':'extract-audio','label':'Extract WAV audio'},
+      {'id':'fit-720p','label':'Fit to 720p without cropping'},
+      {'id':'contact-sheet','label':'Create review contact sheet'}],
+      'transitions':list(TRANSITIONS),'planned_transition_target':200,
+      'note':'Current implemented inventory only. No claim that 200 transitions work.'}
+
+
+def run_ffmpeg(args):
+    subprocess.run(['ffmpeg','-v','error','-y',*map(str,args)],check=True,timeout=600)
+
+
+def destination(output,*sources):
+    _distinct(output,*sources)
+    out=Path(output);out.parent.mkdir(parents=True,exist_ok=True)
+    if out.exists():raise ValueError('choose a new output; existing file is protected')
+    return out
+
+
+def cut_gaps(source,output,preset='natural'):
+    from .smartcutx import analyze_and_plan,build_timeline
+    from .render import render
+    if preset not in ['natural','aggressive']:raise ValueError('unknown preset')
+    destination(output,source)
+    plan=analyze_and_plan(source,[],preset)
+    timeline=build_timeline(source,plan)
+    if not timeline.clips:raise ValueError('no non-silent content found; source preserved')
+    facts=render(timeline,output)
+    report={'tool':'cut-gaps','preset':preset,'removed_seconds':plan['removed_seconds'],
+            'cuts':plan['removals'],'activity_guard':plan['activity_guard'],
+            'source_duration':probe(source).duration,'output_duration':facts['duration'],
+            'note':'No ASR used. Activity veto is conservative, not guaranteed speech recognition.'}
+    Path(output+'.tool.json').write_text(json.dumps(report,indent=2))
+    return report
+
+
+def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,width=1280,height=720):
+    destination(output,a,b)
+    if name not in TRANSITIONS:raise ValueError('unknown transition')
+    if not all(math.isfinite(x) for x in [seconds,length,a_start,b_start]):raise ValueError('finite times required')
+    if not 0<seconds<length:raise ValueError('transition must be shorter than clip length')
+    for src,start in [(a,a_start),(b,b_start)]:
+        if start<0 or start+length>probe(src).duration+.05:raise ValueError('requested range outside clip')
+    filt=[]
+    for i in range(2):
+        filt.append(f'[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,'
+                    f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,'
+                    f'settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{i}]')
+    filt.append(f'[v0][v1]xfade=transition={TRANSITIONS[name]}:duration={seconds}:offset={length-seconds}[v]')
+    audios=[probe(a).has_audio,probe(b).has_audio]
+    if all(audios):
+        filt.extend(['[0:a]aresample=48000,asetpts=PTS-STARTPTS[a0]',
+                     '[1:a]aresample=48000,asetpts=PTS-STARTPTS[a1]',
+                     f'[a0][a1]acrossfade=d={seconds}[audio]'])
+    run_ffmpeg(['-ss',a_start,'-t',length,'-i',a,'-ss',b_start,'-t',length,'-i',b,
+                '-filter_complex',';'.join(filt),'-map','[v]',
+                *(['-map','[audio]','-c:a','aac'] if all(audios) else ['-an']),
+                '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
+    facts={'tool':'transition','name':name,'engine':'FFmpeg xfade','duration':probe(output).duration,
+           'audio':'equal-power crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
+           'review':'not automatically suitable for faces or speech; inspect the boundary'}
+    Path(output+'.tool.json').write_text(json.dumps(facts,indent=2));return facts
+
+
+def simple(tool,source,output):
+    destination(output,source)
+    if tool=='repair':
+        import sys
+        subprocess.run([sys.executable,str(Path(__file__).resolve().parent.parent/'scripts/preserve_preview.py'),source,output],check=True)
+    elif tool=='extract-audio':run_ffmpeg(['-i',source,'-vn','-c:a','pcm_s16le',output])
+    elif tool=='fit-720p':run_ffmpeg(['-i',source,'-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2','-c:v','libx264','-preset','veryfast','-c:a','copy',output])
+    elif tool=='contact-sheet':
+        dur=probe(source).duration
+        run_ffmpeg(['-i',source,'-vf',f'fps=12/{dur},scale=320:-1,tile=3x4','-frames:v',1,output])
+    return {'tool':tool,'output':output}
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
+    sub.add_parser('catalog')
+    c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
+    t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
+    for name in ['repair','extract-audio','fit-720p','contact-sheet']:
+        x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
+    a=p.parse_args()
+    if a.tool=='catalog':result=catalog()
+    elif a.tool=='cut-gaps':result=cut_gaps(a.input,a.output,a.preset)
+    elif a.tool=='transition':result=transition(a.input,a.second,a.output,a.name,a.seconds,length=a.length)
+    else:result=simple(a.tool,a.input,a.output)
+    print(json.dumps(result,indent=2))
+
+
+if __name__=='__main__':main()
