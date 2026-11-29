@@ -14,7 +14,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **29 actions: 13 base/utility/temporal actions and 16 move recipes**.
+There are **31 actions: 13 base/utility/temporal actions and 18 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -24,6 +24,8 @@ Three HyperFrames scene templates remain a separate backend.
 
 | Action | Behavior and limits |
 |---|---|
+| `pan-scan` | Constant-size supplied crop eases from X/Y to end X/Y, holds before/after interval. Equal width/height fractions preserve aspect ratio. No tracking. |
+| `chroma-key` | Supplied RGB color, similarity and blend remove matching pixels over a second background video during interval. No segmentation/spill cleanup or hair guarantee. |
 | `light-leak` | Procedural warm light stripe travels left-to-right with eased gain. Changes highlights/skin, not exposure repair or optical simulation. |
 | `halftone` | Luminance-driven monochrome ink-dot grid at peak, one sample per cell. Detail is intentionally lost; not an accurate print model. |
 | `lens-pulse` | Pulsed radial warp with 30fps coefficient updates, at most 10s. Bends faces/lines and stretches edge geometry, not optical lens simulation. |
@@ -51,6 +53,19 @@ python -m editmind.toolkit move punch-zoom input.mp4 output.mp4 --start 2 --dura
 python -m editmind.toolkit move kinetic-title input.mp4 output.mp4 --start 1 --duration 3 --title 'Your title'
 python -m editmind.toolkit move split-screen input.mp4 output.mp4 --second second.mp4
 ```
+
+Manual composition examples:
+
+```
+python -m editmind.toolkit move pan-scan input.mp4 output.mp4 --start 1 --duration 2 --region 0 .1 .75 .75 --pan-end .25 .2
+python -m editmind.toolkit move chroma-key foreground.mp4 output.mp4 --second background.mp4 --start 1 --duration 2 --key-color 00ff00 --similarity .12 --key-blend .02
+```
+
+Pan crops are at least 20% of source dimensions. They can clip faces and need
+manual review. Key background must cover the full source duration; it fits/pads
+rather than stretches. Audio is source0 only. The key test uses a generated
+hard-edged green/red foreground, not proof of real green-screen hair quality.
+Matching clothes and objects disappear too. No color is selected automatically.
 
 Supplied labels are measured to fit, shrinking or refusing overflow rather
 than truncating. Arabic/mixed text uses bundled licensed Cairo plus Pillow

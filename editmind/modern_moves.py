@@ -5,11 +5,14 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
-def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None,placement=None,region=None):
+def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None,placement=None,region=None,pan_end=None,key_color="00ff00",similarity=.1,key_blend=.05):
+    if name in ['pan-scan','chroma-key']:
+        from .manual_composite import apply as compose
+        return compose(name,source,output,start,duration,second,region,pan_end,key_color,similarity,key_blend)
     if name in ['light-leak','halftone']:
         from .texture_moves import apply as texture
         return texture(name,source,output,start,duration,intensity)

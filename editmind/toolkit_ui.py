@@ -52,9 +52,9 @@ def serve(port=8765,open_browser=True):
             result=shot_changes(d['source'],d['output'],float(d.get('threshold',.2)))
         elif tool=='cut-gaps':result=cut_gaps(d['source'],d['output'],d['preset'])
         elif tool=='transition':result=transition(d['source'],d['second'],d['output'],d['effect'],seconds=float(d.get('seconds',.4)),a_start=float(d.get('a_start',0)),b_start=float(d.get('b_start',0)),length=float(d.get('length',2)),matte=d.get('matte'))
-        elif tool in ['light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
+        elif tool in ['pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
-            result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'),[float(d.get(k,v)) for k,v in zip(['rx','ry','rw','rh'],[.1,.15,.4,.5])])
+            result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'),[float(d.get(k,v)) for k,v in zip(['rx','ry','rw','rh'],[.1,.15,.4,.5])],[float(d.get('end_x',.2)),float(d.get('end_y',.2))],d.get('key_color','00ff00'),float(d.get('similarity',.1)),float(d.get('key_blend',.05)))
         elif tool in ['repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
         else:raise ValueError('unknown tool')
         if Path(d['output']).suffix.lower() in ['.mp4','.mov','.mkv']:

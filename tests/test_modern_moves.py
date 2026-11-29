@@ -158,3 +158,23 @@ def test_texture_peak_and_reset(tmp_path,name):
     else:
         assert np.std(peak[:,:,0])>30
         assert np.max(np.abs(peak[:,:,0]-peak[:,:,2]))<8
+
+
+def test_manual_pan_bounds_and_key_pixels(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'grid.mp4');keysrc=str(tmp_path/'green.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,geq=lum='32+190*X/W':cb=128:cr=128",'-c:v','libx264',src],check=True)
+    out=str(tmp_path/'pan.mp4');apply('pan-scan',src,out,.5,1,region=[0,.1,.5,.5],pan_end=[.5,.1])
+    def frame(path,t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(float)
+    assert frame(out,1.8).mean()>frame(out,.2).mean()+70
+    assert abs(frame(out,1.8).mean()-frame(out,2.5).mean())<2
+    for region,end in [([.8,0,.5,.5],[0,0]),([0,0,.5,.4],[0,0]),([0,0,.5,.5],[float('nan'),0])]:
+        with pytest.raises(ValueError):apply('pan-scan',src,str(tmp_path/'bad.mp4'),.5,1,region=region,pan_end=end)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=c=0x00ff00:s=320x180:r=30:d=3,drawbox=x=120:y=40:w=80:h=100:c=red:t=fill','-c:v','libx264',keysrc],check=True)
+    key=str(tmp_path/'key.mp4');apply('chroma-key',keysrc,key,.5,1,second=src,similarity=.12,key_blend=.02)
+    before,mid,after=frame(key,.2),frame(key,1),frame(key,2)
+    assert before[20,20,1]>240 and after[20,20,1]>240
+    assert abs(mid[20,20,0]-mid[20,20,1])<8
+    assert mid[80,160,0]>240 and mid[80,160,1]<10
+    with pytest.raises(ValueError):apply('chroma-key',keysrc,str(tmp_path/'badkey.mp4'),.5,1,second=src,key_color='bad;filter')
