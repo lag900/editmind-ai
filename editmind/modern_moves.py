@@ -41,21 +41,23 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
     elif name=='kinetic-title':
         if not title or not title.strip() or len(title)>60 or '\n' in title:
             raise ValueError('supply a one-line title of1-60characters')
-        from .toolkit_font import toolkit_font
+        from .toolkit_font import toolkit_font,fitted_size,label_png
         font=toolkit_font()
         if not font.exists():raise ValueError('Cairo font not installed')
         with tempfile.TemporaryDirectory(prefix='editmind-title-') as work:
-            text=Path(work)/'title.txt';text.write_text(title)
+            image=Path(work)/'label.png'
             # Textfile plus expansion=none prevents filter/expression injection.
             margin=max(8,round(w*.016));box_h=max(40,round(h*.12));bottom=max(8,round(h*.033))
+            fontsize=fitted_size(title,max(16,round(h*.048)),w-margin*2-75,box_h*.7)
+            tw,th=label_png(title,fontsize,image)
             x=f"{margin+10}+45*pow(max(0,1-(t-{start})/.3),3)"
             alpha=f"min(1,(t-{start})/.2)*min(1,({end}-t)/.2)"
             vf=(f"drawbox=x={margin}:y=ih-{box_h+bottom}:w=iw-{margin*2}:h={box_h}:color=0x101f2d@0.88:t=fill:enable='{enable}',"
                 f"drawbox=x={margin}:y=ih-{box_h+bottom}:w=6:h={box_h}:color=0x80e1d0:t=fill:enable='{enable}',"
-                f"drawtext=fontfile='{font}':textfile='{text}':expansion=none:fontsize={max(16,round(h*.048))}:"
-                f"fontcolor=white:x='{x}':y=h-{bottom+box_h}+({box_h}-text_h)/2:alpha='{alpha}':enable='{enable}'")
-            run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
-                        '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+                f"null[base];[1:v]format=rgba,fade=t=in:st={start}:d=0.2:alpha=1,fade=t=out:st={end-.2}:d=0.2:alpha=1[label];"
+                f"[base][label]overlay=x='{x}':y={h-bottom-box_h+(box_h-th)/2}:enable='{enable}'[v]")
+            run_ffmpeg(['-i',source,'-loop',1,'-i',image,'-filter_complex',vf,'-map','[v]','-map','0:a?',
+                        '-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     elif name=='split-screen':
         if not second:raise ValueError('second source required')
         # No crop: preserve complete source in each half with letterboxing.

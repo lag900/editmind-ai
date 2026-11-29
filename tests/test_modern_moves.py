@@ -88,3 +88,12 @@ def test_bundled_font_available_and_placement_validated(source,tmp_path):
     assert hashlib.sha256(toolkit_font().read_bytes()).hexdigest()=='667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964'
     for name in ['callout','inset-reveal']:
         with pytest.raises(ValueError):apply(name,source,str(tmp_path/(name+'.mp4')),.5,1,second=source,title='label',placement='center')
+
+
+def test_label_fit_never_truncates_and_rejects_controls():
+    from editmind.toolkit_font import fitted_size
+    assert fitted_size('W'*32,30,280,50)<30
+    assert fitted_size('Python مع أدوات محلية',30,500,50)>7
+    for value in ['   ','a\tb','a\rb','a\x00b']:
+        with pytest.raises(ValueError):fitted_size(value,20,300,40)
+    with pytest.raises(ValueError):fitted_size('W'*60,20,10,10)

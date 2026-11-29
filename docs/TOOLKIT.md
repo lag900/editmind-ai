@@ -159,3 +159,5 @@ fonts are untouched. Callout offers left/right lower placement; inset offers
 four corners. These controls are not new effects and do not detect faces.
 The nb3 upper-right proof overlaps a person's hair/forehead, demonstrating
 why placement remains a manual choice, not a face-safe automatic claim.
+
+Label safety: supplied titles/callouts are measured to fit their boxes, shrinking font size or refusing text that cannot fit above8px. Text is never silently truncated. Control characters are refused. Arabic/mixed labels use Pillow RAQM shaping into transparent PNGs before local compositing, avoiding missing-glyph boxes seen in the FFmpeg drawtext route. Missing RAQM causes an explicit Arabic-label error. Long W strings and a mixed Arabic/Latin supplied label were rendered and inspected. Long labels may still be small; shorten them for better reading.
