@@ -252,3 +252,8 @@ without starting a render. Changing the source path clears that display.
 Out-of-range errors now include supplied start/duration and actual source length.
 Actual light-browser check showed5.000s/1280x720/30fps/audio and rejected4+3s
 against that5s source. Nothing uploads; facts come from local ffprobe.
+
+Action menu supports name search and categories. Action-specific settings are
+remembered only within the current page, not written to browser storage.
+Actual browser filtering Accents+zoom showed2matches; switching away and back
+restored punch start2.7s/intensity1.5. Source/output paths remain shared.
