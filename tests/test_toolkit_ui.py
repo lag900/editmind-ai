@@ -45,3 +45,12 @@ def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
         assert image.startswith(b'\xff\xd8')
     finally:
         server.terminate();server.communicate(timeout=5)
+
+
+def test_contextual_page_contract():
+    from editmind.toolkit_ui import PAGE
+    assert 'data-field="title"' in PAGE
+    assert "'split-screen':['second']" in PAGE
+    assert "callout:['start','duration','title']" in PAGE
+    assert 'id="run"' in PAGE
+    assert 'Adds original synthesized sweep' in PAGE

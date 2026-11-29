@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>EditMind toolkit</title>
+<style>
+body{background:#101820;color:#ecf3fa;font:16px system-ui;margin:30px auto;max-width:1060px;padding:0 20px}h1{font-size:30px;margin-bottom:5px}.muted,small{color:#a7b7c6}input,select,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #526678;background:#1b2b38;color:white;box-sizing:border-box}input{width:100%;margin:6px 0 15px}label{display:block}main{display:grid;grid-template-columns:300px 1fr;gap:25px}.tools{display:grid;gap:8px;align-content:start;}button{text-align:left;cursor:pointer}button:hover,button.selected{background:#24495a;border-color:#80e1d0}button:disabled{opacity:.5;cursor:wait}small{display:block;font-size:12px;margin-top:3px}.options{display:flex;gap:16px}.options label{flex:1;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#192834;padding:16px;border-radius:8px;font-size:13px}#run{width:100%;background:#285b60;text-align:center;font-weight:bold;margin:15px 0}#notice{min-height:40px;color:#bcd9dc}#panel{background:#152330;border:1px solid #344b5d;border-radius:12px;padding:22px}[hidden]{display:none!important}@media(max-width:760px){main{grid-template-columns:1fr}.tools{max-height:240px}.options{flex-wrap:wrap}.options label{min-width:100px}}
+</style>
+<h1>EditMind toolkit</h1><p class="muted">Local files. No uploads. Original files are protected.</p>
+<main><nav class="tools" id="tools" aria-label="Choose an action"></nav><section id="panel">
+<h2 id="heading">Choose an action</h2><p id="notice"></p>
+<label>Source file<input id="source" placeholder="/path/to/clip.mp4"></label>
+<label data-field="second">Second file<input id="second" placeholder="/path/to/second.mp4"></label>
+<label>New output file<input id="output" placeholder="/path/to/result.mp4"></label>
+<div class="options"><label data-field="preset">Gap pace<select id="preset"><option>natural</option><option>aggressive</option></select></label><label data-field="effect">Transition<select id="effect"></select></label></div>
+<div class="options"><label data-field="start">Start (seconds)<input id="start" type="number" value="1" min="0" step=".1"></label><label data-field="duration">Duration (seconds)<input id="duration" type="number" value=".45" min=".05" step=".05"></label><label data-field="intensity">Intensity (.25-2)<input id="intensity" type="number" value="1" min=".25" max="2" step=".25"></label></div>
+<div class="options"><label data-field="a_start">A start<input id="a_start" type="number" value="0" min="0" step=".1"></label><label data-field="b_start">B start<input id="b_start" type="number" value="0" min="0" step=".1"></label><label data-field="length">Clip length<input id="length" type="number" value="2" min=".2" step=".1"></label><label data-field="seconds">Overlap<input id="seconds" type="number" value=".4" min=".05" step=".05"></label></div>
+<label data-field="title">Supplied label, not automatic captions<input id="title" placeholder="Your label" maxlength="60"></label>
+<button id="run" disabled>Choose an action</button><img id="preview" alt="Output preview" hidden style="width:100%;border-radius:8px"><pre id="status" role="status">Ready. Select an action, then enter local paths.</pre>
+</section></main><p class="muted">15 actions. 20 built-in transitions + 1 authored slide-blur recipe. Not 200. Inspect output before sharing.</p>
+<script>
+const token='__TOKEN__';const $=x=>document.getElementById(x);
+const fields={
+ 'cut-gaps':['preset'],transition:['second','effect','a_start','b_start','length','seconds'],
+ 'punch-zoom':['start','duration','intensity'],'impact-shake':['start','duration','intensity'],
+ 'rgb-accent':['start','duration','intensity'],'impact-sfx':['start','duration','intensity'],
+ 'speed-ramp':['start','duration','intensity'],'split-screen':['second'],
+ 'kinetic-title':['start','duration','title'],callout:['start','duration','title'],
+ 'inset-reveal':['second','start','duration']};
+const notices={
+ 'cut-gaps':'Conservative activity veto protects quiet speech. Room noise may leave the file unchanged. No ASR.',
+ transition:'Joins two selected excerpts, crossfading audio only when both have audio. Inspect faces and speech boundaries.',
+ 'speed-ramp':'Nine rate steps, up to 2.5x at default intensity. Audio pacing changes. Prefer B-roll. Not optical flow.',
+ 'impact-sfx':'Adds original synthesized sweep + bass hit at the zoom peak. Source audio dips briefly. No music.',
+ 'split-screen':'Whole clips fit in two halves. Uses source audio only, not the second clip. Ignores accent timing.',
+ 'inset-reveal':'Second clip reveals in a fixed lower-right inset. Source audio only. No subject tracking.',
+ callout:'Supplied label, fixed lower-left anchor. Not object tracking. Check overlap with important content.',
+ 'kinetic-title':'Supplied one-line lower-third title. Not automatic captions.',
+ 'extract-audio':'Creates WAV audio. Choose a new .wav output.',
+ 'contact-sheet':'Creates a 12-frame review sheet. Choose a new .jpg output.'};
+let selected=null,busy=false;const buttons=[];
+function choose(t,b){if(busy)return;selected=t;for(const x of buttons)x.classList.toggle('selected',x===b);$('heading').textContent=t.label;$('notice').textContent=notices[t.id]||t.note||'Local processing. Inspect the output.';for(const el of document.querySelectorAll('[data-field]'))el.hidden=!(fields[t.id]||[]).includes(el.dataset.field);$('title').maxLength=t.id==='callout'?32:60;$('duration').value=['callout','kinetic-title','inset-reveal','speed-ramp'].includes(t.id)?'2':'.45';$('preview').hidden=true;$('run').disabled=false;$('run').textContent='Run '+t.label;}
+fetch('/catalog').then(r=>r.json()).then(c=>{for(const n of c.transitions){const o=document.createElement('option');o.value=n;o.textContent=n;$('effect').append(o)}for(const [id,label] of Object.entries(c.modern_moves||{}))c.tools.push({id,label});for(const t of c.tools){const b=document.createElement('button');b.textContent=t.label;b.onclick=()=>choose(t,b);buttons.push(b);$('tools').append(b)}choose(c.tools[0],buttons[0])});
+$('run').onclick=async()=>{if(busy||!selected)return;const used=fields[selected.id]||[];const data={tool:selected.id,source:$('source').value,output:$('output').value};for(const f of used)data[f]=$(f).value;if(!data.source||!data.output||(used.includes('second')&&!data.second)||(used.includes('title')&&!data.title.trim())){$('status').textContent='Fill the source, new output, and required visible fields.';return}busy=true;$('run').disabled=true;for(const b of buttons)b.disabled=true;$('preview').hidden=true;$('status').textContent='Working locally...';try{let result=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json','X-EditMind-Token':token},body:JSON.stringify(data)}).then(r=>r.json());while(result.job&&['queued','running'].includes(result.status)){await new Promise(r=>setTimeout(r,700));result=await fetch('/job/'+result.job,{headers:{'X-EditMind-Token':token}}).then(r=>r.json());$('status').textContent=JSON.stringify(result,null,2)}$('status').textContent=JSON.stringify(result,null,2);if(result.preview){$('preview').src=result.preview;$('preview').hidden=false}}catch(e){$('status').textContent=String(e)}finally{busy=false;$('run').disabled=false;for(const b of buttons)b.disabled=false}};
+</script>
