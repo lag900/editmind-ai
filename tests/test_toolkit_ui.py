@@ -13,8 +13,8 @@ import pytest
 def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     src=tmp_path/'source.mp4';out=tmp_path/'output.mp4'
-    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=160x90:d=2',
-                    '-c:v','libx264',str(src)],check=True)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=160x90:d=2','-f','lavfi','-i','sine=f=440:d=2',
+                    '-c:a','aac','-c:v','libx264',str(src)],check=True)
     server=subprocess.Popen([sys.executable,'-m','editmind.toolkit_ui','--no-browser','--port',str(port)],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     base=f'http://127.0.0.1:{port}'
     try:
@@ -43,6 +43,27 @@ def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
         assert out.is_file() and result['tool']=='impact-shake'
         image=urllib.request.urlopen(base+result['preview']).read()
         assert image.startswith(b'\xff\xd8')
+        req=urllib.request.Request(base+result['video'],headers={'Range':'bytes=0-31'})
+        response=urllib.request.urlopen(req)
+        assert response.status==206 and response.read()==out.read_bytes()[:32]
+        req=urllib.request.Request(base+result['video'],headers={'Range':'bytes=-16'})
+        assert urllib.request.urlopen(req).read()==out.read_bytes()[-16:]
+        for path,headers,code in [(result['video'],{'Range':'bytes=999999999-'},416),
+                                  (result['video'],{'Sec-Fetch-Site':'cross-site'},403),
+                                  ('/video/not-a-real-key',{},404)]:
+            with pytest.raises(urllib.error.HTTPError) as denied:urllib.request.urlopen(urllib.request.Request(base+path,headers=headers))
+            assert denied.value.code==code
+        body={'tool':'cut-gaps','source':str(src),'output':str(tmp_path/'unchanged.mp4'),'preset':'natural'}
+        req=urllib.request.Request(base+'/run',data=json.dumps(body).encode(),headers={'X-EditMind-Token':token})
+        job=json.load(urllib.request.urlopen(req))['job']
+        for _ in range(200):
+            result=json.load(urllib.request.urlopen(urllib.request.Request(base+'/job/'+job,headers={'X-EditMind-Token':token})))
+            if result['status'] in ['complete','failed']:break
+            time.sleep(.05)
+        assert result['status']=='complete'
+        assert result['outcome']=='unchanged_no_safe_gaps'
+        assert result['unchanged_payload']
+
     finally:
         server.terminate();server.communicate(timeout=5)
 

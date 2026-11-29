@@ -13,6 +13,7 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 def serve(port=8765,open_browser=True):
     token=secrets.token_urlsafe(32)
     previews={}
+    videos={}
     jobs={}
     work_lock=threading.Lock()
     def execute(d):
@@ -25,6 +26,10 @@ def serve(port=8765,open_browser=True):
         elif tool in ['repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
         else:raise ValueError('unknown tool')
         if Path(d['output']).suffix.lower() in ['.mp4','.mov','.mkv']:
+            if Path(d['output']).suffix.lower()=='.mp4':
+                video_key='/video/'+secrets.token_urlsafe(32)
+                videos[video_key]=str(Path(d['output']).resolve())
+                result['video']=video_key
             import tempfile
             from .toolkit import run_ffmpeg
             target=Path(tempfile.gettempdir())/('editmind-preview-'+secrets.token_hex(12)+'.jpg')
@@ -39,6 +44,40 @@ def serve(port=8765,open_browser=True):
             self.send_response(status);self.send_header('Content-Type',kind);self.end_headers();self.wfile.write(body.encode())
         def do_GET(self):
             if not self.valid_host():self.reply('{}',403);return
+            if self.path.startswith('/video/'):
+                # Opaque per-session capabilities, never arbitrary filesystem paths.
+                if self.headers.get('Sec-Fetch-Site')=='cross-site':self.reply('{}',403);return
+                path=videos.get(self.path)
+                if not path or not Path(path).is_file():self.reply('{}',404);return
+                size=Path(path).stat().st_size;start=0;end=size-1;status=200
+                requested=self.headers.get('Range')
+                if requested:
+                    import re
+                    match=re.fullmatch(r'bytes=(\d*)-(\d*)',requested)
+                    try:
+                        if not match or not any(match.groups()):raise ValueError()
+                        a,b=match.groups()
+                        if a:start=int(a);end=min(int(b),size-1) if b else size-1
+                        else:start=max(0,size-int(b))
+                        if not 0<=start<=end<size:raise ValueError()
+                    except ValueError:
+                        self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.end_headers();return
+                    status=206
+                self.send_response(status)
+                self.send_header('Content-Type','video/mp4');self.send_header('Accept-Ranges','bytes')
+                self.send_header('Cache-Control','no-store');self.send_header('Cross-Origin-Resource-Policy','same-origin')
+                self.send_header('Content-Length',str(end-start+1))
+                if status==206:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+                self.end_headers()
+                try:
+                    with open(path,'rb') as stream:
+                        stream.seek(start);remaining=end-start+1
+                        while remaining:
+                            data=stream.read(min(65536,remaining))
+                            if not data:break
+                            self.wfile.write(data);remaining-=len(data)
+                except (BrokenPipeError,ConnectionResetError):pass
+                return
             if self.path.startswith('/job/'):
                 if self.headers.get('X-EditMind-Token')!=token:self.reply('{}',403);return
                 self.reply(json.dumps(jobs.get(self.path[5:],{'error':'unknown job'})));return
@@ -62,7 +101,8 @@ def serve(port=8765,open_browser=True):
                     try:
                         jobs[key]={'job':key,'status':'running','stage':'rendering locally'}
                         result=execute(d)
-                        jobs[key]={'job':key,'status':'complete',**result}
+                        if 'status' in result:result['outcome']=result.pop('status')
+                        jobs[key]={**result,'job':key,'status':'complete'}
                     except Exception as error:
                         jobs[key]={'job':key,'status':'failed','error':str(error)}
                     finally:work_lock.release()
