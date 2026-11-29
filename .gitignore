@@ -23,3 +23,5 @@ models/
 .editmind_cache/
 output/
 assets/library.sqlite3
+
+.venv-toolkit/

@@ -1,0 +1,3 @@
+# Toolkit-only local CPU path: no torch, CUDA, Whisper, ONNX or model downloads.
+numpy>=2.2,<3
+Pillow>=10.4,<12
