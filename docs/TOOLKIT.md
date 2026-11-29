@@ -61,7 +61,7 @@ python -m editmind.toolkit move rgb-accent input.mp4 output.mp4 --start 2 --dura
 python -m editmind.toolkit move split-screen input.mp4 output.mp4 --second second.mp4
 ```
 
-Punch is a12percent snap enlargement, not a smooth elastic zoom yet. It crops
+Punch now uses a smooth sine-squared zoom pulse, up to12percent by default. It crops
 frame edges by design and must be placed manually after checking the subject.
 Shake is a short decaying offset with smeared edge protection. RGB accent is
 channel offset, not a multistage glitch pack. Split-screen fits both complete
@@ -75,3 +75,6 @@ were inspected. Automated tests check duration, dimensions and copied audio.
 These are reusable effects, not a claim of finished creative quality.
 
 Research source notes and limitations: research/modern-moves-2026.md.
+
+Accent intensity is adjustable with --intensity .25 to2, default1.
+Punch/shake/RGB honor it; split-screen ignores accent timing/intensity.

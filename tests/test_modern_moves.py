@@ -22,3 +22,7 @@ def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
 
 def test_bad_interval_refused(source,tmp_path):
     with pytest.raises(ValueError):apply('impact-shake',source,str(tmp_path/'x.mp4'),float('nan'))
+
+@pytest.mark.parametrize('intensity',[0,float('nan'),3])
+def test_bad_intensity_refused(source,tmp_path,intensity):
+    with pytest.raises(ValueError):apply('impact-shake',source,str(tmp_path/'x.mp4'),intensity=intensity)
