@@ -44,3 +44,23 @@ def test_timed_moves(source,tmp_path,name,audio):
 @pytest.mark.parametrize('name',['speed-ramp','impact-sfx'])
 def test_timed_rejects_bad_range(source,tmp_path,name):
     with pytest.raises(ValueError):apply(name,source,str(tmp_path/'bad.mp4'),start=2,duration=2)
+
+
+def test_speed_ramp_marked_audio_video_sync(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'markers.mp4');out=str(tmp_path/'ramped.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',
+                    "color=black:s=160x90:r=30:d=8,drawbox=color=white:t=fill:enable='between(t,0.5,0.6)+between(t,3,3.1)+between(t,6,6.1)'",
+                    '-f','lavfi','-i',r'aevalsrc=0.5*sin(2*PI*1000*t)*(between(t\,0.5\,0.6)+between(t\,3\,3.1)+between(t\,6\,6.1)):s=48000:d=8',
+                    '-c:v','libx264','-c:a','aac',src],check=True)
+    result=apply('speed-ramp',src,out,1.2,3.6)
+    v=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vf','scale=1:1,format=gray','-f','rawvideo','-']),np.uint8)
+    a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-ac','1','-ar','48000','-f','f32le','-']),np.float32)
+    a=a[:len(a)//480*480];rms=np.sqrt(np.mean(a.reshape(-1,480)**2,axis=1))
+    def onsets(x):
+        return [g[0] for g in np.split(x,np.flatnonzero(np.diff(x)>1)+1) if len(g)]
+    vo=np.array(onsets(np.flatnonzero(v>100)))/30
+    ao=np.array(onsets(np.flatnonzero(rms>.08)))/100
+    assert len(vo)==len(ao)==3
+    assert np.max(np.abs(vo-ao))<.05
+    assert abs(probe(out).duration-result['expected_duration'])<.04

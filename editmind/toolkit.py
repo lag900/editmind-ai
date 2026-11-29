@@ -58,10 +58,15 @@ def cut_gaps(source,output,preset='natural'):
     plan=analyze_and_plan(source,[],preset)
     timeline=build_timeline(source,plan)
     if not timeline.clips:raise ValueError('no non-silent content found; source preserved')
-    facts=render(timeline,output)
+    if not plan['removals'] and Path(source).suffix.lower()==Path(output).suffix.lower():
+        import shutil
+        shutil.copyfile(source,output)
+        facts={'duration':probe(output).duration}
+    else: facts=render(timeline,output)
     report={'tool':'cut-gaps','preset':preset,'removed_seconds':plan['removed_seconds'],
             'cuts':plan['removals'],'activity_guard':plan['activity_guard'],
             'status':'trimmed' if plan['removals'] else 'unchanged_no_safe_gaps',
+            'unchanged_payload':not plan['removals'] and Path(source).suffix.lower()==Path(output).suffix.lower(),
             'audio_diagnostics':plan['audio_diagnostics'],
             'source_duration':probe(source).duration,'output_duration':facts['duration'],
             'note':'No ASR used. Activity veto is conservative, not guaranteed speech recognition.'}

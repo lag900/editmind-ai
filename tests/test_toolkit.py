@@ -62,4 +62,7 @@ def test_no_safe_gap_is_reported_honestly(tmp_path):
     result=cut_gaps(src,out)
     assert result['status']=='unchanged_no_safe_gaps'
     assert result['removed_seconds']==0
+    assert result['unchanged_payload']
+    from pathlib import Path
+    assert Path(src).read_bytes()==Path(out).read_bytes()
     assert result['audio_diagnostics']['frames_below_guard_pct']<1

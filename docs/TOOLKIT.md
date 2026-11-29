@@ -127,3 +127,7 @@ the destination settles cleanly. Audio is crossfaded, not speech-aware.
 Practice check: natural cut-gaps on nb2 (29.335s) and nb3 (53.633s) proposed zero removals because conservative activity veto stayed active throughout. Rendering works, but these noisy examples do not demonstrate useful automatic silence removal. Do not loosen the guard and call it speech-safe without validation.
 
 Cut-gaps reports `trimmed` or `unchanged_no_safe_gaps`, plus measured RMS percentiles and count of eligible low-level gaps. A completed render is not presented as a successful trim when the safety guard found nothing. Diagnostics are level measurements, not a speech/noise classifier. nb2/nb3 had no eligible natural-profile gaps below-60dBFS; only1.91percent/1.51percent of10ms frames fell below that level.
+
+Retiming validation uses a synthetic clip with synchronized picture flashes and1kHz pulses before/during/after the ramp. Explicit continuous video timestamp mapping and30fps rounding reduce measured onset differences to20/27/23ms (previously20/93/90ms). This is a synthetic timing regression, not listening-based approval or a guarantee for every codec. The6s practice excerpt now matches its5.2889s retimed duration within1ms.
+
+If cut-gaps finds no safe removals and input/output extensions match, it copies source bytes unchanged instead of re-encoding. nb2/nb3 retain exact original bytes and duration. SFX synthesis allocates only the short accent window rather than the entire source duration.
