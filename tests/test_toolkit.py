@@ -44,6 +44,8 @@ def test_real_gap_cut_removes_silence_but_keeps_quiet_tone(tmp_path):
     assert result['removed_seconds']>1
     assert result['output_duration']>2
     assert result['activity_guard']['threshold_db']==-60
+    assert result['status']=='trimmed'
+    assert result['audio_diagnostics']['candidate_silent_gaps']>=1
 
 
 def test_whip_recipe_renders(pair):
@@ -51,3 +53,13 @@ def test_whip_recipe_renders(pair):
     result=transition(*sources,str(root/'whip.mp4'),'whip-pan',width=160,height=90)
     assert abs(result['duration']-3.6)<.1
     assert result['engine']=='original slide+blur recipe over FFmpeg'
+
+
+def test_no_safe_gap_is_reported_honestly(tmp_path):
+    src=str(tmp_path/'active.mp4');out=str(tmp_path/'out.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=green:s=160x90:r=30:d=2',
+                    '-f','lavfi','-i','sine=f=440:r=16000:d=2','-c:v','libx264','-c:a','aac',src],check=True)
+    result=cut_gaps(src,out)
+    assert result['status']=='unchanged_no_safe_gaps'
+    assert result['removed_seconds']==0
+    assert result['audio_diagnostics']['frames_below_guard_pct']<1

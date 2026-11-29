@@ -125,3 +125,5 @@ the destination settles cleanly. Audio is crossfaded, not speech-aware.
 - Both use existing start/duration/intensity fields. Output footage stays local.
 
 Practice check: natural cut-gaps on nb2 (29.335s) and nb3 (53.633s) proposed zero removals because conservative activity veto stayed active throughout. Rendering works, but these noisy examples do not demonstrate useful automatic silence removal. Do not loosen the guard and call it speech-safe without validation.
+
+Cut-gaps reports `trimmed` or `unchanged_no_safe_gaps`, plus measured RMS percentiles and count of eligible low-level gaps. A completed render is not presented as a successful trim when the safety guard found nothing. Diagnostics are level measurements, not a speech/noise classifier. nb2/nb3 had no eligible natural-profile gaps below-60dBFS; only1.91percent/1.51percent of10ms frames fell below that level.

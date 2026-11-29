@@ -61,6 +61,8 @@ def cut_gaps(source,output,preset='natural'):
     facts=render(timeline,output)
     report={'tool':'cut-gaps','preset':preset,'removed_seconds':plan['removed_seconds'],
             'cuts':plan['removals'],'activity_guard':plan['activity_guard'],
+            'status':'trimmed' if plan['removals'] else 'unchanged_no_safe_gaps',
+            'audio_diagnostics':plan['audio_diagnostics'],
             'source_duration':probe(source).duration,'output_duration':facts['duration'],
             'note':'No ASR used. Activity veto is conservative, not guaranteed speech recognition.'}
     Path(output+'.tool.json').write_text(json.dumps(report,indent=2))

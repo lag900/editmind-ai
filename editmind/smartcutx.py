@@ -347,6 +347,14 @@ def analyze_and_plan(path: str, words: list[dict], profile: str) -> dict:
     plan["activity_guard"] = {"threshold_db": -60.0, "margin": 0.12,
                               "spans": len(protection),
                               "note": "activity veto, not verified speech detection"}
+    env = rms_db_envelope(pcm) if len(pcm) >= WIN else np.array([])
+    plan["audio_diagnostics"] = {
+        "rms_db_percentiles": {str(p): round(float(np.percentile(env, p)), 1)
+                               for p in (10, 50, 90)} if len(env) else {},
+        "frames_below_guard_pct": round(float(np.mean(env < -60) * 100), 2) if len(env) else 0,
+        "candidate_silent_gaps": sum(g.duration >= PROFILES[profile]["min_silence"] for g in gaps),
+        "method": "10ms RMS frames; level statistics only, not speech classification",
+    }
     plan["gap_stats"] = {
         "breaths": sum(1 for g in gaps if g.kind == "breath"),
         "micropauses": sum(1 for g in gaps if g.kind == "micropause"),
