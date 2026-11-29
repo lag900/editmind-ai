@@ -123,7 +123,10 @@ def serve(port=8765,open_browser=True):
                 self.reply(json.dumps(jobs.get(self.path[5:],{'error':'unknown job'})));return
             if self.path in previews:
                 self.send_response(200);self.send_header('Content-Type','image/png' if previews[self.path].endswith('.png') else 'image/jpeg');self.end_headers();self.wfile.write(Path(previews[self.path]).read_bytes());return
-            if self.path=='/catalog':self.reply(json.dumps(catalog()))
+            if self.path=='/readiness':
+                from .toolkit_checks import readiness
+                self.reply(json.dumps(readiness()))
+            elif self.path=='/catalog':self.reply(json.dumps(catalog()))
             elif self.path=='/':self.reply(PAGE.replace('__TOKEN__',token),kind='text/html; charset=utf-8')
             else:self.reply('{}',404)
         def do_POST(self):
@@ -136,10 +139,12 @@ def serve(port=8765,open_browser=True):
                 if self.path=='/suggest-output':
                     self.reply(json.dumps({'output':suggested_output(d['source'],d['tool'])}));return
                 if not d.get('output'):d['output']=suggested_output(d['source'],d['tool'])
+                from .toolkit_checks import preflight
+                source_facts=preflight(d)
                 if not work_lock.acquire(blocking=False):
                     self.reply(json.dumps({'error':'a render is already running; wait for it to finish'}),409);return
                 key=secrets.token_urlsafe(16)
-                jobs[key]={'job':key,'status':'queued','stage':'waiting for local worker'}
+                jobs[key]={'job':key,'status':'queued','stage':'waiting for local worker','source':source_facts}
                 def worker():
                     try:
                         jobs[key]={'job':key,'status':'running','stage':'rendering locally'}

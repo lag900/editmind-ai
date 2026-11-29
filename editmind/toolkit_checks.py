@@ -1,0 +1,42 @@
+"""Bounded local toolkit checks, never a GPU/ASR quality certification."""
+import importlib.util
+import math
+from pathlib import Path
+import shutil
+from .media import probe
+
+
+def readiness():
+    checks={name:bool(shutil.which(name)) for name in ['ffmpeg','ffprobe']}
+    checks.update({name:importlib.util.find_spec(name) is not None for name in ['numpy','PIL']})
+    checks['font']=(Path(__file__).resolve().parent.parent/'third_party/cairo/Cairo.ttf').is_file()
+    checks['arabic_shaping']=False
+    if checks['PIL']:
+        from PIL import features
+        checks['arabic_shaping']=features.check('raqm')
+    return {'checks':checks,'ready':all(checks[k] for k in ['ffmpeg','ffprobe','numpy','PIL','font']),
+            'note':'Local dependency presence only. No GPU benchmark, caption accuracy or speech-safe silence guarantee.'}
+
+
+def preflight(d):
+    from .toolkit import catalog,destination
+    c=catalog();allowed={t['id'] for t in c['tools']}|set(c['modern_moves'])
+    tool=d['tool']
+    if tool not in allowed:raise ValueError('unknown tool')
+    source=Path(d['source']).expanduser()
+    if not source.is_file():raise ValueError('source file not found')
+    d['source']=str(source.resolve())
+    info=probe(d['source'])
+    if not info.has_video:raise ValueError('source must contain video')
+    destination(d['output'],d['source'],*([d['second']] if d.get('second') else []))
+    if tool in ['split-screen','inset-reveal','transition','logo-overlay'] and not Path(d.get('second','')).is_file():raise ValueError('second local file required')
+    if tool in ['kinetic-title','callout'] and not d.get('title','').strip():raise ValueError('supply a label, not guessed captions')
+    if tool in ['extract-audio','repair','cut-gaps'] and not info.has_audio:raise ValueError('this action requires source audio')
+    timed=set(c['modern_moves'])-{'split-screen'}|{'extract-clip','reverse-excerpt','instant-replay','freeze-frame','export-frame'}
+    if tool in timed:
+        start=float(d.get('start',1));duration=float(d.get('duration',.45))
+        if not math.isfinite(start) or start<0 or start>=info.duration:raise ValueError('start time outside source')
+        if tool not in ['export-frame','freeze-frame'] and (not math.isfinite(duration) or duration<=0 or start+duration>info.duration+.001):raise ValueError('interval outside source')
+    if tool=='freeze-frame' and (not math.isfinite(duration) or not .1<=duration<=10 or start>=info.duration-.1):raise ValueError('freeze needs interior source time and .1-10s hold')
+    if tool=='callout' and duration<.6:raise ValueError('callout duration must be at least .6s')
+    return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio}

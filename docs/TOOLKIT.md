@@ -239,3 +239,10 @@ Logo/still actions were exercised in the actual light-install browser. Logo
 played, frame preview served image/png, and saved PNG remained after server
 shutdown. Generated image outputs are not in the temporary-preview cleanup
 set. Logo audio payload hash is tested, and unsupported GIF inputs are refused.
+
+Readiness banner checks local FFmpeg/ffprobe, NumPy/Pillow, bundled font and
+RAQM presence. It is not a per-filter capability test or GPU/quality benchmark.
+Before queuing a job, basic preflight probes the source and checks source
+range, audio requirement, missing second files/labels and output protection.
+Action implementations retain their detailed checks. Actual light browser
+rejected an out-of-range extract before rendering and showed the error inline.
