@@ -101,3 +101,21 @@ def test_label_fit_never_truncates_and_rejects_controls():
 
 def test_focus_region_refuses_outside_source(source,tmp_path):
     with pytest.raises(ValueError):apply('focus-window',source,str(tmp_path/'bad.mp4'),.5,1,region=[.9,.1,.5,.5])
+
+
+def test_graphics_pixels_match_region_and_progress(tmp_path):
+    import numpy as np
+    source=str(tmp_path/'gray.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=gray:s=320x180:r=30:d=3','-c:v','libx264',source],check=True)
+    def frame(path,t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3)
+    focus=str(tmp_path/'focus.mp4');apply('focus-window',source,focus,.5,2,region=[.1,.1,.4,.5])
+    before=frame(focus,.2);during=frame(focus,1.5);after=frame(focus,2.8)
+    assert abs(int(during[40,50,0])-int(before[40,50,0]))<5
+    assert during[140,250,0]<before[140,250,0]*.8
+    assert np.mean(np.abs(before.astype(float)-after.astype(float)))<3
+    progress=str(tmp_path/'progress.mp4');apply('progress-bar',source,progress,.5,2)
+    early=frame(progress,.8);late=frame(progress,2.2)
+    def colored(im):return np.sum((im[:,:,1].astype(float)-im[:,:,0])>30)
+    assert colored(late)>colored(early)*2
+    assert colored(frame(progress,2.8))<10

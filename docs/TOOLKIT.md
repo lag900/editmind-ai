@@ -219,3 +219,8 @@ background-left person and dims the foreground person; placement is explicit.
 interval. It is a timer graphic, not measured task completion or engagement.
 Both keep source audio. Before/entry/middle/after frames inspected.23actions
 now (11base/temporal+12modern);21transition choices remain separate.
+
+Focus/progress buttons ran in the clean light environment and produced playable
+outputs. Pixel regression confirms the supplied region remains undimmed while
+outside pixels darken, picture resets afterward, and progress fill grows then
+vanishes. These are geometry/timing checks, not proof of editorial suitability.
