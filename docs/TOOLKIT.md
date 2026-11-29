@@ -161,3 +161,9 @@ The nb3 upper-right proof overlaps a person's hair/forehead, demonstrating
 why placement remains a manual choice, not a face-safe automatic claim.
 
 Label safety: supplied titles/callouts are measured to fit their boxes, shrinking font size or refusing text that cannot fit above8px. Text is never silently truncated. Control characters are refused. Arabic/mixed labels use Pillow RAQM shaping into transparent PNGs before local compositing, avoiding missing-glyph boxes seen in the FFmpeg drawtext route. Missing RAQM causes an explicit Arabic-label error. Long W strings and a mixed Arabic/Latin supplied label were rendered and inspected. Long labels may still be small; shorten them for better reading.
+
+Placement selectors were exercised through the actual light-install browser UI:
+lower-right Arabic/Latin callout and lower-left inset both rendered and played.
+RAQM was present in that clean NumPy/Pillow environment. A separate synthetic
+freeze regression confirms that a picture flash and audio pulse after the hold
+both shift by the inserted second, within40ms, instead of checking duration alone.

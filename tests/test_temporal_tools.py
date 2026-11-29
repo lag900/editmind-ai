@@ -22,3 +22,15 @@ def test_measured_boundary(clip,tmp_path):
     assert r['count']==1 and abs(r['candidates'][0]['time']-1.5)<=.21
     with pytest.raises(ValueError):freeze(clip,str(tmp_path/'bad.mp4'),0,1)
     with pytest.raises(ValueError):shot_changes(clip,str(tmp_path/'bad.json'),float('nan'))
+
+
+def test_freeze_resumed_picture_and_audio_shift_together(tmp_path):
+    source=str(tmp_path/'marker.mp4');out=str(tmp_path/'frozen.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"color=black:s=160x90:r=30:d=4,drawbox=color=white:t=fill:enable='between(t,2.5,2.7)'",'-f','lavfi','-i',r'aevalsrc=0.5*sin(2*PI*1000*t)*between(t\,2.5\,2.7):s=48000:d=4','-c:v','libx264','-c:a','aac',source],check=True)
+    freeze(source,out,1.5,1)
+    v=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vf','scale=1:1,format=gray','-f','rawvideo','-']),np.uint8)
+    a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-ac','1','-ar','48000','-f','f32le','-']),np.float32)
+    a=a[:len(a)//480*480];rms=np.sqrt(np.mean(a.reshape(-1,480)**2,axis=1))
+    vo=np.flatnonzero(v>100)[0]/30;ao=np.flatnonzero(rms>.08)[0]/100
+    assert abs(vo-3.5)<.04 and abs(ao-3.5)<.04
+    assert abs(vo-ao)<.04
