@@ -178,3 +178,32 @@ def test_manual_pan_bounds_and_key_pixels(tmp_path):
     assert abs(mid[20,20,0]-mid[20,20,1])<8
     assert mid[80,160,0]>240 and mid[80,160,1]<10
     with pytest.raises(ValueError):apply('chroma-key',keysrc,str(tmp_path/'badkey.mp4'),.5,1,second=src,key_color='bad;filter')
+
+
+@pytest.mark.parametrize('mode',['screen','multiply'])
+def test_blend_pixel_math_and_interval(tmp_path,mode):
+    import numpy as np
+    sources=[]
+    for i,color in enumerate(['gray','white']):
+        p=str(tmp_path/f'{i}.mp4');sources.append(p)
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'color={color}:s=160x90:r=30:d=3','-c:v','libx264',p],check=True)
+    out=str(tmp_path/'blend.mp4');apply('blend-overlay',sources[0],out,.5,1,second=sources[1],blend_mode=mode)
+    def avg(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).mean()
+    assert abs(avg(.2)-avg(2))<3
+    if mode=='screen':assert avg(1)>avg(.2)+35
+    else:assert abs(avg(1)-avg(.2))<5
+
+
+def test_pixelation_static_region_and_reset(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'src.mp4');out=str(tmp_path/'out.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,geq=lum='if(mod(X+Y,4),200,30)':cb=128:cr=128",'-c:v','libx264',src],check=True)
+    apply('pixelate-region',src,out,.5,1,region=[.25,.2,.5,.6],intensity=2)
+    def frame(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320).astype(float)
+    before,mid,after=frame(.2),frame(1),frame(2)
+    assert mid[50:120,100:200].std()<before[50:120,100:200].std()*.3
+    assert np.abs(before[:30]-mid[:30]).mean()<5
+    assert np.abs(before-after).mean()<5
+    with pytest.raises(ValueError):apply('pixelate-region',src,str(tmp_path/'bad.mp4'),.5,1,region=[.9,0,.5,.5])

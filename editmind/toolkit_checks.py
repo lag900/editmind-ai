@@ -39,7 +39,7 @@ def preflight(d):
     info=probe(d['source'])
     if not info.has_video:raise ValueError('source must contain video')
     destination(d['output'],d['source'],*([d['second']] if d.get('second') else []))
-    if tool in ['chroma-key','split-screen','inset-reveal','transition','logo-overlay'] and not Path(d.get('second','')).is_file():raise ValueError('second local file required')
+    if tool in ['blend-overlay','chroma-key','split-screen','inset-reveal','transition','logo-overlay'] and not Path(d.get('second','')).is_file():raise ValueError('second local file required')
     if tool in ['kinetic-title','callout'] and not d.get('title','').strip():raise ValueError('supply a label, not guessed captions')
     if tool in ['extract-audio','repair','cut-gaps'] and not info.has_audio:raise ValueError('this action requires source audio')
     if tool=='transition' and d.get('effect')=='luma-reveal' and not Path(d.get('matte','')).is_file():raise ValueError('supplied PNG/JPEG matte required')

@@ -14,7 +14,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **31 actions: 13 base/utility/temporal actions and 18 move recipes**.
+There are **33 actions: 13 base/utility/temporal actions and 20 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -24,6 +24,8 @@ Three HyperFrames scene templates remain a separate backend.
 
 | Action | Behavior and limits |
 |---|---|
+| `pixelate-region` | Fixed supplied rectangle is downsampled/nearest-upscaled during interval. No tracking or guarantee of anonymity. Inspect every frame before disclosure. |
+| `blend-overlay` | Supplied second video fits/pads and blends full-frame in RGB screen or multiply mode. Source0 audio only, can double faces/change brightness. |
 | `pan-scan` | Constant-size supplied crop eases from X/Y to end X/Y, holds before/after interval. Equal width/height fractions preserve aspect ratio. No tracking. |
 | `chroma-key` | Supplied RGB color, similarity and blend remove matching pixels over a second background video during interval. No segmentation/spill cleanup or hair guarantee. |
 | `light-leak` | Procedural warm light stripe travels left-to-right with eased gain. Changes highlights/skin, not exposure repair or optical simulation. |
@@ -192,3 +194,10 @@ time prediction. Installed filter lists are cached by executable path, size
 and modification timestamp; replacing the executable refreshes the cache.
 These new checks are UI preflight, not a replacement for actual renders or
 the direct CLI action errors.
+
+`move pixelate-region --region X Y W H` is manual. The practice preview only
+pixelates a background face in the selected interval, leaving identity visible
+before/after. It is not a ready-to-share anonymized clip. `move blend-overlay
+--second layer.mp4 --blend-mode screen` uses intensity/2 opacity, capped at1.
+The layer starts at0 at the accent start. Screen/multiply are modes of this one
+action, not separate effects. No second-source audio is used.
