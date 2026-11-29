@@ -53,7 +53,7 @@ def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
                                   ('/video/not-a-real-key',{},404)]:
             with pytest.raises(urllib.error.HTTPError) as denied:urllib.request.urlopen(urllib.request.Request(base+path,headers=headers))
             assert denied.value.code==code
-        body={'tool':'cut-gaps','source':str(src),'output':str(tmp_path/'unchanged.mp4'),'preset':'natural'}
+        body={'tool':'cut-gaps','source':str(src),'preset':'natural'}
         req=urllib.request.Request(base+'/run',data=json.dumps(body).encode(),headers={'X-EditMind-Token':token})
         job=json.load(urllib.request.urlopen(req))['job']
         for _ in range(200):
@@ -63,6 +63,7 @@ def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
         assert result['status']=='complete'
         assert result['outcome']=='unchanged_no_safe_gaps'
         assert result['unchanged_payload']
+        assert result['output']==str(tmp_path/'source-cut-gaps.mp4')
 
     finally:
         server.terminate();server.communicate(timeout=5)
@@ -75,3 +76,13 @@ def test_contextual_page_contract():
     assert "callout:['start','duration','title']" in PAGE
     assert 'id="run"' in PAGE
     assert 'Adds original synthesized sweep' in PAGE
+
+
+def test_unique_output_suggestions(tmp_path):
+    from editmind.toolkit_ui import suggested_output
+    source=tmp_path/'clip.mp4';source.write_bytes(b'synthetic')
+    assert suggested_output(str(source),'extract-audio').endswith('clip-extract-audio.wav')
+    assert suggested_output(str(source),'contact-sheet').endswith('clip-contact-sheet.jpg')
+    (tmp_path/'clip-cut-gaps.mp4').touch()
+    assert suggested_output(str(source),'cut-gaps').endswith('clip-cut-gaps-2.mp4')
+    with pytest.raises(ValueError):suggested_output(str(source),'../../escape')

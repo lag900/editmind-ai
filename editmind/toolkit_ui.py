@@ -10,6 +10,19 @@ from .toolkit import catalog,cut_gaps,transition,simple
 PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 
+def suggested_output(source,tool):
+    from .modern_moves import MOVES
+    allowed={'cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    if tool not in allowed:raise ValueError('unknown tool')
+    src=Path(source).expanduser().resolve()
+    if not src.is_file():raise ValueError('source file not found')
+    suffix='.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
+    candidate=src.with_name(f'{src.stem}-{tool}{suffix}');index=2
+    while candidate.exists():
+        candidate=src.with_name(f'{src.stem}-{tool}-{index}{suffix}');index+=1
+    return str(candidate)
+
+
 def serve(port=8765,open_browser=True):
     token=secrets.token_urlsafe(32)
     previews={}
@@ -87,12 +100,15 @@ def serve(port=8765,open_browser=True):
             elif self.path=='/':self.reply(PAGE.replace('__TOKEN__',token),kind='text/html; charset=utf-8')
             else:self.reply('{}',404)
         def do_POST(self):
-            if not self.valid_host() or self.path!='/run' or self.headers.get('X-EditMind-Token')!=token:
+            if not self.valid_host() or self.path not in ['/run','/suggest-output'] or self.headers.get('X-EditMind-Token')!=token:
                 self.reply('{"error":"not allowed"}',403);return
             try:
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<16384:raise ValueError('invalid request size')
                 d=json.loads(self.rfile.read(size))
+                if self.path=='/suggest-output':
+                    self.reply(json.dumps({'output':suggested_output(d['source'],d['tool'])}));return
+                if not d.get('output'):d['output']=suggested_output(d['source'],d['tool'])
                 if not work_lock.acquire(blocking=False):
                     self.reply(json.dumps({'error':'a render is already running; wait for it to finish'}),409);return
                 key=secrets.token_urlsafe(16)
@@ -101,6 +117,7 @@ def serve(port=8765,open_browser=True):
                     try:
                         jobs[key]={'job':key,'status':'running','stage':'rendering locally'}
                         result=execute(d)
+                        result['output']=str(Path(d['output']).resolve())
                         if 'status' in result:result['outcome']=result.pop('status')
                         jobs[key]={**result,'job':key,'status':'complete'}
                     except Exception as error:
