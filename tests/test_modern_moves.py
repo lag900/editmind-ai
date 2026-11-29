@@ -119,3 +119,23 @@ def test_graphics_pixels_match_region_and_progress(tmp_path):
     def colored(im):return np.sum((im[:,:,1].astype(float)-im[:,:,0])>30)
     assert colored(late)>colored(early)*2
     assert colored(frame(progress,2.8))<10
+
+
+@pytest.mark.parametrize('name',['lens-pulse','posterize-pulse'])
+def test_spatial_pulse_changes_peak_and_resets(tmp_path,name):
+    import numpy as np
+    source=str(tmp_path/'grid.mp4');out=str(tmp_path/'out.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','nullsrc=s=320x180:r=30:d=3',
+                    '-vf',"geq=lum='32+190*X/W':cb=128:cr=128,drawgrid=w=40:h=30:t=2:c=white",'-c:v','libx264',source],check=True)
+    apply(name,source,out,.5,1,intensity=2)
+    def frame(path,t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,
+                             '-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(float)
+    for t in [.2,1.8]:
+        assert np.mean(np.abs(frame(source,t)-frame(out,t)))<6
+    assert np.mean(np.abs(frame(source,1)-frame(out,1)))>8
+    if name=='lens-pulse':
+        # No unmapped black corner wedges at maximum supported coefficient.
+        im=frame(out,1)
+        for ys,xs in [(slice(0,8),slice(0,8)),(slice(-8,None),slice(-8,None))]:
+            assert im[ys,xs].mean()>15

@@ -14,7 +14,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **25 actions: 13 base/utility/temporal actions and 12 move recipes**.
+There are **27 actions: 13 base/utility/temporal actions and 14 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus one
 authored slide/box-blur recipe**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -24,6 +24,8 @@ Three HyperFrames scene templates remain a separate backend.
 
 | Action | Behavior and limits |
 |---|---|
+| `lens-pulse` | Pulsed radial warp with 30fps coefficient updates, at most 10s. Bends faces/lines and stretches edge geometry, not optical lens simulation. |
+| `posterize-pulse` | Eased reduction to 3-8 levels per RGB channel. Intentional banding/skin-color changes, not color correction. |
 | `punch-zoom` | Eased center zoom pulse, up to 12% at default intensity. Crops edges. |
 | `impact-shake` | Decaying offset with smeared edge padding. Manual accent. |
 | `rgb-accent` | Channel offsets, not a multistage glitch pack. |

@@ -5,7 +5,7 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
@@ -69,6 +69,32 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
               '[a][b]hstack=shortest=1[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',filt,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,probe(second).duration),output])
+    elif name in ('lens-pulse','posterize-pulse'):
+        # Two spatial/color treatments, not extra temporal-echo variants.
+        pulse=f'pow(sin(PI*(T-{start})/{duration}),2)'
+        if name=='lens-pulse':
+            if duration>10:raise ValueError('lens pulse duration must be at most 10s')
+            # Command the warp coefficient per frame, rather than crossfading
+            # warped/clean faces (which would create doubled facial edges).
+            with tempfile.TemporaryDirectory(prefix='editmind-lens-') as work:
+                commands=Path(work)/'warp.txt'
+                commands.write_text(''.join(
+                    f'{i/30:.6f} lenscorrection@warp k1 {-0.16*intensity*math.sin(math.pi*(i/30-start)/duration)**2 if start<i/30<end else 0:.8f};\n'
+                    for i in range(max(0,math.floor(start*30)-1),math.ceil(end*30)+2)))
+                vf=f"fps=30,sendcmd=f='{commands}',lenscorrection@warp=k1=0:k2=0:i=bilinear:enable='between(t,{start},{end})'"
+                run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
+                            '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+            return {'tool':name,'output':output,'duration':probe(output).duration,
+                    'audio':'source0 copied, no added sound','review':'Manual radial warp, bends faces/lines. 30fps coefficient updates, not optical lens simulation.',
+                    'crop':'Inward sampling stretches edges; content geometry changes.'}
+        else:
+            levels=max(3,round(9-3*intensity))
+            expr=f'round(val/255*{levels-1})*255/{levels-1}'
+            treatment=f"format=gbrp,lutrgb=r='{expr}':g='{expr}':b='{expr}'"
+        vf=(f'split=2[clean][fx];[fx]{treatment}[treated];'
+            f"[clean][treated]blend=all_expr='if(between(T,{start},{end}),A*(1-{pulse})+B*{pulse},A)',format=yuv420p[v]")
+        run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','[v]','-map','0:a?',
+                    '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     elif name=='motion-trail':
         vf=f"split=2[clean][trail];[trail]tmix=frames=4:weights='1 2 3 6'[ghost];[clean][ghost]blend=all_expr='if(between(T,{start},{end}),B,A)'"
         run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
@@ -89,6 +115,9 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
             vf=f"rgbashift=rh={round(7*intensity)}:bh={-round(7*intensity)}:edge=smear:enable='{enable}'"
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+    if name=='posterize-pulse':
+        return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
+                'review':f'{levels} quantized levels per RGB channel at peak; intentional banding and skin-color changes, not correction.','crop':'none'}
     return {'tool':name,'output':output,'duration':probe(output).duration,
             'audio':'source0 copied, no added sound','review':'Selectable corner inset, geometric left-to-right reveal, source0 audio only. Not subject masking or tracking.' if name=='inset-reveal' else 'manual accent, inspect faces; not automatic active-speaker framing',
             'crop':f'{12*intensity:g}percent maximum center enlargement during eased pulse' if name=='punch-zoom' else 'none'}
