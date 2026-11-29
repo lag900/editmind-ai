@@ -27,6 +27,8 @@ MODERN_TRANSITIONS = {'whip-pan': 'Slide with brief box-blur window, not optical
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
+      {'id':'freeze-frame','label':'Insert freeze-frame hold','note':'Silent hold, then source resumes'},
+      {'id':'shot-changes','label':'Analyze image-change boundaries','note':'Writes JSON, does not cut footage'},
       {'id':'cut-gaps','label':'Cut silent gaps','presets':['natural','aggressive'],
        'note':'Both retain -60dB activity veto; noise may preserve every gap.'},
       {'id':'transition','label':'Join two clips with a transition','count':len(TRANSITIONS)+len(MODERN_TRANSITIONS),
@@ -120,13 +122,21 @@ def simple(tool,source,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
     sub.add_parser('catalog')
+    f=sub.add_parser('freeze-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1);f.add_argument('--duration',type=float,default=1)
+    s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
     for name in ['repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
-    if a.tool=='move':
+    if a.tool=='freeze-frame':
+        from .temporal_tools import freeze
+        result=freeze(a.input,a.output,a.start,a.duration)
+    elif a.tool=='shot-changes':
+        from .temporal_tools import shot_changes
+        result=shot_changes(a.input,a.output,a.threshold)
+    elif a.tool=='move':
         from .modern_moves import apply
         result=apply(a.name,a.input,a.output,a.start,a.duration,a.second,a.intensity,a.title)
     elif a.tool=='catalog':result=catalog()

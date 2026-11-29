@@ -12,11 +12,11 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
-    suffix='.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
+    suffix='.json' if tool=='shot-changes' else '.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
     candidate=src.with_name(f'{src.stem}-{tool}{suffix}');index=2
     while candidate.exists():
         candidate=src.with_name(f'{src.stem}-{tool}-{index}{suffix}');index+=1
@@ -31,7 +31,13 @@ def serve(port=8765,open_browser=True):
     work_lock=threading.Lock()
     def execute(d):
         tool=d['tool']
-        if tool=='cut-gaps':result=cut_gaps(d['source'],d['output'],d['preset'])
+        if tool=='freeze-frame':
+            from .temporal_tools import freeze
+            result=freeze(d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',1)))
+        elif tool=='shot-changes':
+            from .temporal_tools import shot_changes
+            result=shot_changes(d['source'],d['output'],float(d.get('threshold',.2)))
+        elif tool=='cut-gaps':result=cut_gaps(d['source'],d['output'],d['preset'])
         elif tool=='transition':result=transition(d['source'],d['second'],d['output'],d['effect'],seconds=float(d.get('seconds',.4)),a_start=float(d.get('a_start',0)),b_start=float(d.get('b_start',0)),length=float(d.get('length',2)))
         elif tool in ['inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
