@@ -117,3 +117,11 @@ or a new shader. It intentionally moves faces across the frame during the
 transition; it is a manual stylized option, not a default talking-head cut.
 A six-frame boundary sequence on nb1/nb2 was inspected: no black edges, and
 the destination settles cleanly. Audio is crossfaded, not speech-aware.
+
+## Speed and synchronized synthesized audio
+
+- `move speed-ramp`: nine rate steps (1,1.25,1.5,2,2.5,2,1.5,1.25,1x at default intensity). Audio follows the same source boundaries using pitch-preserving atempo. Output duration changes. This is stepped retiming, not optical flow; prefer B-roll rather than dialogue.
+- `move impact-sfx`: eased center zoom plus an original locally synthesized noise sweep and bass hit. Hit lands on the zoom peak; source audio dips to85percent briefly. Output is peak-limited. No sound packs, downloads or music bed. This is explicitly a sound-adding button, not the silent punch-zoom button.
+- Both use existing start/duration/intensity fields. Output footage stays local.
+
+Practice check: natural cut-gaps on nb2 (29.335s) and nb3 (53.633s) proposed zero removals because conservative activity veto stayed active throughout. Rendering works, but these noisy examples do not demonstrate useful automatic silence removal. Do not loosen the guard and call it speech-safe without validation.

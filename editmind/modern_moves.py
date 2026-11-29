@@ -5,11 +5,14 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
 def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None):
+    if name in ('speed-ramp','impact-sfx'):
+        from .timed_moves import apply_timed
+        return apply_timed(name,source,output,start,duration,intensity)
     destination(output,source,*([second] if second else []))
     info=probe(source);w,h=info.width,info.height
     if name not in MOVES:raise ValueError('unknown move')
