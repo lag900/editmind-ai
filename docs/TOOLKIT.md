@@ -108,3 +108,12 @@ states. The page stays responsive, and a second render is rejected while one
 is active. Status is stage-based, not a fabricated percentage. The output
 preview is a local still. Closing the service interrupts active work; persistent
 job recovery and cancellation are not implemented yet.
+
+## Whip-style recipe
+
+One authored composition joins the20built-in algorithms: `--name whip-pan`.
+This is a short slide plus a brief box-blur window, not optical motion blur
+or a new shader. It intentionally moves faces across the frame during the
+transition; it is a manual stylized option, not a default talking-head cut.
+A six-frame boundary sequence on nb1/nb2 was inspected: no black edges, and
+the destination settles cleanly. Audio is crossfaded, not speech-aware.

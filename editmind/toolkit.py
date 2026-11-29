@@ -21,18 +21,21 @@ TRANSITIONS = {
 }
 
 
+MODERN_TRANSITIONS = {'whip-pan': 'Slide with brief box-blur window, not optical motion blur'}
+
+
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
       {'id':'cut-gaps','label':'Cut silent gaps','presets':['natural','aggressive'],
        'note':'Both retain -60dB activity veto; noise may preserve every gap.'},
-      {'id':'transition','label':'Join two clips with a transition','count':len(TRANSITIONS),
+      {'id':'transition','label':'Join two clips with a transition','count':len(TRANSITIONS)+len(MODERN_TRANSITIONS),
        'engine':'FFmpeg xfade built-ins, not original authored effects'},
       {'id':'repair','label':'Gentle light and audio repair','note':'No cuts, crop or captions'},
       {'id':'extract-audio','label':'Extract WAV audio'},
       {'id':'fit-720p','label':'Fit to 720p without cropping'},
       {'id':'contact-sheet','label':'Create review contact sheet'}],
-      'modern_moves':MOVES,'transitions':list(TRANSITIONS),'planned_transition_target':200,
+      'modern_moves':MOVES,'transitions':list(TRANSITIONS)+list(MODERN_TRANSITIONS),'planned_transition_target':200,
       'note':'Current implemented inventory only. No claim that 200 transitions work.'}
 
 
@@ -66,7 +69,7 @@ def cut_gaps(source,output,preset='natural'):
 
 def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,width=1280,height=720):
     destination(output,a,b)
-    if name not in TRANSITIONS:raise ValueError('unknown transition')
+    if name not in TRANSITIONS and name not in MODERN_TRANSITIONS:raise ValueError('unknown transition')
     if not all(math.isfinite(x) for x in [seconds,length,a_start,b_start]):raise ValueError('finite times required')
     if not 0<seconds<length:raise ValueError('transition must be shorter than clip length')
     for src,start in [(a,a_start),(b,b_start)]:
@@ -76,7 +79,9 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
         filt.append(f'[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,'
                     f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,'
                     f'settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{i}]')
-    filt.append(f'[v0][v1]xfade=transition={TRANSITIONS[name]}:duration={seconds}:offset={length-seconds}[v]')
+    filt.append(f'[v0][v1]xfade=transition={TRANSITIONS.get(name,"slideleft")}:duration={seconds}:offset={length-seconds}[joined]' if name in MODERN_TRANSITIONS else f'[v0][v1]xfade=transition={TRANSITIONS[name]}:duration={seconds}:offset={length-seconds}[v]')
+    if name in MODERN_TRANSITIONS:
+        filt.append(f"[joined]boxblur=luma_radius=12:luma_power=1:chroma_radius=6:chroma_power=1:enable='between(t,{length-seconds+.05},{length-.05})'[v]")
     audios=[probe(a).has_audio,probe(b).has_audio]
     if all(audios):
         filt.extend(['[0:a]aresample=48000,asetpts=PTS-STARTPTS[a0]',
@@ -86,7 +91,7 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
                 '-filter_complex',';'.join(filt),'-map','[v]',
                 *(['-map','[audio]','-c:a','aac'] if all(audios) else ['-an']),
                 '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
-    facts={'tool':'transition','name':name,'engine':'FFmpeg xfade','duration':probe(output).duration,
+    facts={'tool':'transition','name':name,'engine':'original slide+blur recipe over FFmpeg' if name in MODERN_TRANSITIONS else 'FFmpeg xfade','duration':probe(output).duration,
            'audio':'equal-power crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
            'review':'not automatically suitable for faces or speech; inspect the boundary'}
     Path(output+'.tool.json').write_text(json.dumps(facts,indent=2));return facts
@@ -109,7 +114,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
     sub.add_parser('catalog')
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
-    t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
+    t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
     for name in ['repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)

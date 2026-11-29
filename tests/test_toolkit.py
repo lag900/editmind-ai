@@ -23,7 +23,7 @@ def test_every_transition_really_renders(pair,name):
 
 
 def test_catalog_does_not_claim_two_hundred():
-    c=catalog();assert len(c['transitions'])==20
+    c=catalog();assert len(c['transitions'])==21
     assert len(set(TRANSITIONS.values()))==20
     assert c['planned_transition_target']==200
 
@@ -44,3 +44,10 @@ def test_real_gap_cut_removes_silence_but_keeps_quiet_tone(tmp_path):
     assert result['removed_seconds']>1
     assert result['output_duration']>2
     assert result['activity_guard']['threshold_db']==-60
+
+
+def test_whip_recipe_renders(pair):
+    root,sources=pair
+    result=transition(*sources,str(root/'whip.mp4'),'whip-pan',width=160,height=90)
+    assert abs(result['duration']-3.6)<.1
+    assert result['engine']=='original slide+blur recipe over FFmpeg'
