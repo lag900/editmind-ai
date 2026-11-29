@@ -51,3 +51,13 @@ def test_extract_and_reverse_preserve_requested_range(tmp_path):
         values.append(v)
     assert abs(int(values[0][0])-int(values[1][-1]))<4
     with pytest.raises(ValueError):excerpt(src,str(tmp_path/'bad.mp4'),3,2)
+
+
+def test_reverse_refuses_memory_heavy_request_before_decoding(tmp_path,monkeypatch):
+    from editmind.temporal_tools import excerpt
+    from types import SimpleNamespace
+    import editmind.temporal_tools as tools
+    monkeypatch.setattr(tools,'probe',lambda p:SimpleNamespace(duration=20,width=3840,height=2160))
+    monkeypatch.setattr(tools,'run_ffmpeg',lambda args:pytest.fail('must refuse before decoding'))
+    with pytest.raises(ValueError,match='buffer'):excerpt('unused',str(tmp_path/'huge.mp4'),0,2,True)
+    with pytest.raises(ValueError,match='limited'):excerpt('unused',str(tmp_path/'long.mp4'),0,9,True)

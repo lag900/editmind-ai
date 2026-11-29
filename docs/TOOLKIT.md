@@ -191,3 +191,7 @@ Synthetic increasing-luma clips test both range direction and endpoints.
 nb3 start/mid/end samples inspected for both exports,3s duration each.
 Inventory19actions, transition choices unchanged. These tools are not claims
 of current visual trends, simply useful editing operations.
+
+Extract/reverse were also run through the actual light-install browser UI with
+blank output paths; both saved and played3s excerpts. Reverse buffer/duration
+refusal is regression-tested before decode, including a simulated4K request.
