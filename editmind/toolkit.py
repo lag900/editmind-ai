@@ -22,6 +22,7 @@ TRANSITIONS = {
 
 
 def catalog():
+    from .modern_moves import MOVES
     return {'tools':[
       {'id':'cut-gaps','label':'Cut silent gaps','presets':['natural','aggressive'],
        'note':'Both retain -60dB activity veto; noise may preserve every gap.'},
@@ -31,7 +32,7 @@ def catalog():
       {'id':'extract-audio','label':'Extract WAV audio'},
       {'id':'fit-720p','label':'Fit to 720p without cropping'},
       {'id':'contact-sheet','label':'Create review contact sheet'}],
-      'transitions':list(TRANSITIONS),'planned_transition_target':200,
+      'modern_moves':MOVES,'transitions':list(TRANSITIONS),'planned_transition_target':200,
       'note':'Current implemented inventory only. No claim that 200 transitions work.'}
 
 
@@ -111,8 +112,12 @@ def main():
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4)
     for name in ['repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
+    m=sub.add_parser('move');m.add_argument('name',choices=['punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--second');m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
-    if a.tool=='catalog':result=catalog()
+    if a.tool=='move':
+        from .modern_moves import apply
+        result=apply(a.name,a.input,a.output,a.start,a.duration,a.second)
+    elif a.tool=='catalog':result=catalog()
     elif a.tool=='cut-gaps':result=cut_gaps(a.input,a.output,a.preset)
     elif a.tool=='transition':result=transition(a.input,a.second,a.output,a.name,a.seconds,length=a.length)
     else:result=simple(a.tool,a.input,a.output)
