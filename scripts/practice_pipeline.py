@@ -98,10 +98,12 @@ def main() -> int:
     from editmind.media import probe
     info = probe(str(norm))
     pf_path = NB / f"{tag}_prefilter.txt"
-    if not pf_path.exists():
+    light_marker = NB / f"{tag}_lighting_source.txt"
+    if not pf_path.exists() or not light_marker.exists() or light_marker.read_text() != source_key:
         filt, lstats = av_enhance.lighting_filter(str(norm), info.duration)
         pf_path.write_text(filt)
         (NB / f"{tag}_lighting.json").write_text(json.dumps(lstats))
+        light_marker.write_text(source_key)
     prefilter = pf_path.read_text().strip()
 
     reviewed = json.loads(corr.read_text()).get("caption_reviewed") is True

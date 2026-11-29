@@ -50,19 +50,42 @@ then prints a GPU check.
 - At the end it prints the results folder: the final video `clip_final.mp4`,
   the manifest, and review frames.
 
-نسخة أسرع للتجربة (ترجمة draft من غير drone-v4):
-Fast draft (whisper-small captions, skips the drone-v4 pass):
+نسخة أسرع للتجربة من غير drone-v4. الترجمة غير المراجعة مش بتظهر تلقائي.
+Fast draft skips drone-v4. Unreviewed captions are not burned in by default.
 
 ```bash
 .venv/bin/python scripts/run_local.py /path/to/clip.mp4 --draft
 ```
 
-## اللي بيحصل للفيديو — What the pipeline does
+## Safe repair preview
 
-1. قصّ الصمت والوقفات الطويلة (SmartCut)
-2. تنضيف الصوت: إزالة نويز، EQ، كومبريسور، وضبط الصوت على -14 LUFS
-3. تحسين الإضاءة (مقاسة من الفريمات نفسها)
-4. زووم وإعادة تأطير على اللي بيتكلم (matte tracking)
-5. ترجمة عربية على الشاشة
-6. Silence trimming, measured audio cleanup + loudness master, measured
-   lighting correction, speaker reframe/zoom, Arabic captions
+Before relying on automatic editing, create a source-preserving review:
+
+```bash
+.venv/bin/python scripts/run_local.py /path/to/clip.mp4 output/review --safe-preview
+```
+
+This requires FFmpeg, not an ASR model download. It preserves source framing,
+speech and duration, applies mild static picture correction and slow audio
+leveling, and writes a JSON sidecar with the measured loudness. Listen to the
+output before accepting it. This is a repair baseline, not a finished edit.
+
+## Current limits
+
+- Quiet speech was omitted by the earlier VAD transcription path. VAD is now
+  off by default. An independent conservative audio-activity veto protects
+  cut proposals; room noise may cause it to retain the entire source.
+- Captions are withheld until the text is reviewed. Setting
+  `CD_UNVERIFIED_CAPTION_DRAFT=1` allows developer draft captions, not an
+  accuracy claim.
+- Automatic speaker switching is experimental. The default retains the full
+  frame instead of choosing the largest person in a matte.
+- The creative path's audio cleanup uses signal filters, including FFT noise
+  reduction, not an AI voice-restoration model. Audible quality is unverified.
+- GPU ASR and matting are intended paths, not benchmarked on the user's RTX
+  4050. Video encoding uses CPU x264.
+- The full creative setup is not validated end to end on a clean machine.
+  Fonts and license files must be present for typography; see the validation
+  tests. Do not treat setup completion alone as proof of render quality.
+
+More detail: [Safe review](SAFE_REVIEW.md).

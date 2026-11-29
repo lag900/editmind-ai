@@ -32,6 +32,7 @@ from editmind.render_reliable import render_chunked
 from editmind.executor import Executor
 from editmind.media import probe
 from editmind.timeline import Clip, Timeline
+from editmind.cache_identity import render_identity, cache_valid, file_digest
 
 VIDEO = os.environ.get("CD_VIDEO", "/tmp/hashmap_raw.mp4")
 SC_PLAN = os.environ.get("CD_SC_PLAN", "/tmp/smartcut_professional.json")
@@ -199,8 +200,18 @@ def main():
 
     # --- 1+2: V1 + TransitionX + A1 --------------------------------------
     rcache = RCACHE or f"{BASE}.report.json"
-    if Path(BASE).exists() and Path(rcache).exists():
-        cached = json.load(open(rcache))
+    identity = render_identity(VIDEO, sc["clips"], {
+        "transition_duration": .6,
+        "soft_dissolves": os.environ.get("CD_SOFT_DISSOLVES", "0"),
+        "audio": os.environ.get("CD_ENHANCE_AUDIO", "0"),
+        "reframe": os.environ.get("CD_REFRAME", "0"),
+        "audio_version": 1,
+    })
+    try:
+        cached = json.loads(Path(rcache).read_text())
+    except (OSError, ValueError):
+        cached = {}
+    if cache_valid(cached, identity, BASE):
         res, exec_report = cached["res"], cached["report"]
     else:
         ex = Executor(transition_duration=0.6)
@@ -263,6 +274,11 @@ def main():
         _enh_marker.write_text(json.dumps({
             "post_sha": _hl.sha1(Path(BASE).read_bytes()).hexdigest(),
             "enhancements": enhance_log}))
+    # BASE can be enhanced in place above. Save its final byte identity,
+    # while retaining the source+timeline+recipe identity independently.
+    cache_record = json.loads(Path(rcache).read_text())
+    cache_record.update(identity=identity, media_sha256=file_digest(BASE))
+    Path(rcache).write_text(json.dumps(cache_record))
     lighting_filt = os.environ.get("CD_PREFILTER", "").strip()
     junctions = {}  # clip index -> transition midpoint output t
     jtypes = {}     # clip index -> transition type ("dissolve" = no whoosh)

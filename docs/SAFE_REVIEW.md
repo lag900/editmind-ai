@@ -38,3 +38,11 @@ The original font and validation rule are unchanged. IBM Plex Sans Arabic
 stays quarantined until a separately licensed, repaired copy passes the
 font and rendered-frame checks. A synthetic mixed Arabic/Latin preview
 was inspected after this change, not a transcript from private footage.
+
+## Cache integrity
+
+Base video reuse now checks source bytes, the exact cut timeline, enhancement
+settings, and the current output bytes. A filename alone is never a cache
+identity. A real-render regression changes a two-second timeline to one
+second in the same output folder and verifies the shorter result. Lighting
+statistics also expire when the source changes.
