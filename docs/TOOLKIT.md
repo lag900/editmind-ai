@@ -167,3 +167,13 @@ lower-right Arabic/Latin callout and lower-left inset both rendered and played.
 RAQM was present in that clean NumPy/Pillow environment. A separate synthetic
 freeze regression confirms that a picture flash and audio pulse after the hold
 both shift by the inserted second, within40ms, instead of checking duration alone.
+
+Toolkit output safety: FFmpeg actions, gap rendering/copy, repair and analysis
+now stage to a same-directory temporary file and publish with a no-clobber
+hard link. Failed encodes clean up staging; a competing destination created
+mid-render is protected. Tests cover failure and race cases. This applies to
+the toolkit entry points, not every historical pipeline in the repository.
+Metadata sidecars are still separate writes, not a multi-file transaction.
+Filesystems must support hard links, otherwise publication fails without
+overwriting the destination. Still-preview failure no longer marks a saved
+output as a failed render; preview time is bounded to the output duration.

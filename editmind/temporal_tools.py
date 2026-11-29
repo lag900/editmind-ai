@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import subprocess
 from .media import probe
-from .toolkit import destination,run_ffmpeg
+from .toolkit import destination,run_ffmpeg,staged_output
 
 
 def freeze(source,output,start=1,duration=1):
@@ -42,4 +42,5 @@ def shot_changes(source,output,threshold=.20):
         if proc.poll() is None:proc.kill();proc.wait()
     if index<2:raise ValueError('clip too short for analysis')
     result={'tool':'shot-changes','sample_fps':5,'threshold':threshold,'candidates':candidates,'count':len(candidates),'source_duration':probe(source).duration,'review':'Mean luma change, not semantic scene detection. Fast motion/flashes can trigger; cuts can be missed. Does not cut footage.'}
-    Path(output).write_text(json.dumps(result,indent=2));return result
+    with staged_output(output) as stage:Path(stage).write_text(json.dumps(result,indent=2))
+    return result

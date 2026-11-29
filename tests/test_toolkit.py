@@ -66,3 +66,23 @@ def test_no_safe_gap_is_reported_honestly(tmp_path):
     from pathlib import Path
     assert Path(src).read_bytes()==Path(out).read_bytes()
     assert result['audio_diagnostics']['frames_below_guard_pct']<1
+
+
+def test_staging_cleanup_and_race_protection(tmp_path):
+    from editmind.toolkit import staged_output,run_ffmpeg
+    out=tmp_path/'result.mp4'
+    with pytest.raises(RuntimeError):
+        with staged_output(out) as stage:
+            from pathlib import Path
+            Path(stage).write_bytes(b'partial')
+            raise RuntimeError('failed render')
+    assert not out.exists() and not list(tmp_path.glob('.*stage*'))
+    with pytest.raises(FileExistsError):
+        with staged_output(out) as stage:
+            Path(stage).write_bytes(b'new render')
+            out.write_bytes(b'other writer')
+    assert out.read_bytes()==b'other writer'
+    assert not list(tmp_path.glob('.*stage*'))
+    bad=tmp_path/'bad.mp4'
+    with pytest.raises(subprocess.CalledProcessError):run_ffmpeg(['-f','lavfi','-i','invalid_filter',bad])
+    assert not bad.exists() and not list(tmp_path.glob('.*stage*'))

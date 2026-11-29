@@ -1,5 +1,7 @@
 """One-action local editing toolkit. Run: python -m editmind.toolkit --help."""
 from __future__ import annotations
+from contextlib import contextmanager
+import tempfile
 import argparse
 import json
 import math
@@ -41,14 +43,30 @@ def catalog():
       'note':'Current implemented inventory only. No claim that 200 transitions work.'}
 
 
+@contextmanager
+def staged_output(output):
+    """Same-filesystem staging and no-clobber publication."""
+    out=Path(output);out.parent.mkdir(parents=True,exist_ok=True)
+    if out.exists() or out.is_symlink():raise ValueError('existing output is protected')
+    fd,name=tempfile.mkstemp(prefix='.'+out.stem+'.stage-',suffix=out.suffix,dir=out.parent)
+    os.close(fd);stage=Path(name)
+    try:
+        yield str(stage)
+        if not stage.is_file() or stage.stat().st_size==0:raise ValueError('empty staged output')
+        os.link(stage,out)  # Atomic failure if another writer created the destination.
+    finally:stage.unlink(missing_ok=True)
+
+
 def run_ffmpeg(args):
-    subprocess.run(['ffmpeg','-v','error','-y',*map(str,args)],check=True,timeout=600)
+    args=list(map(str,args))
+    with staged_output(args[-1]) as stage:
+        subprocess.run(['ffmpeg','-v','error','-y',*args[:-1],stage],check=True,timeout=600)
 
 
 def destination(output,*sources):
     _distinct(output,*sources)
     out=Path(output);out.parent.mkdir(parents=True,exist_ok=True)
-    if out.exists():raise ValueError('choose a new output; existing file is protected')
+    if out.exists() or out.is_symlink():raise ValueError('choose a new output; existing file is protected')
     return out
 
 
@@ -62,9 +80,10 @@ def cut_gaps(source,output,preset='natural'):
     if not timeline.clips:raise ValueError('no non-silent content found; source preserved')
     if not plan['removals'] and Path(source).suffix.lower()==Path(output).suffix.lower():
         import shutil
-        shutil.copyfile(source,output)
+        with staged_output(output) as stage:shutil.copyfile(source,stage)
         facts={'duration':probe(output).duration}
-    else: facts=render(timeline,output)
+    else:
+        with staged_output(output) as stage:facts=render(timeline,stage)
     report={'tool':'cut-gaps','preset':preset,'removed_seconds':plan['removed_seconds'],
             'cuts':plan['removals'],'activity_guard':plan['activity_guard'],
             'status':'trimmed' if plan['removals'] else 'unchanged_no_safe_gaps',
@@ -110,7 +129,14 @@ def simple(tool,source,output):
     destination(output,source)
     if tool=='repair':
         import sys
-        subprocess.run([sys.executable,str(Path(__file__).resolve().parent.parent/'scripts/preserve_preview.py'),source,output],check=True)
+        with staged_output(output) as stage:
+            try:
+                subprocess.run([sys.executable,str(Path(__file__).resolve().parent.parent/'scripts/preserve_preview.py'),source,stage],check=True)
+                sidecar=Path(stage).with_suffix('.json')
+                if sidecar.exists():
+                    data=json.loads(sidecar.read_text());data['output']=str(output)
+                    Path(str(output)+'.tool.json').write_text(json.dumps(data,indent=2))
+            finally:Path(stage).with_suffix('.json').unlink(missing_ok=True)
     elif tool=='extract-audio':run_ffmpeg(['-i',source,'-vn','-c:a','pcm_s16le',output])
     elif tool=='fit-720p':run_ffmpeg(['-i',source,'-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2','-c:v','libx264','-preset','veryfast','-c:a','copy',output])
     elif tool=='contact-sheet':

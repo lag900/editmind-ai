@@ -52,9 +52,15 @@ def serve(port=8765,open_browser=True):
             import tempfile
             from .toolkit import run_ffmpeg
             target=Path(tempfile.gettempdir())/('editmind-preview-'+secrets.token_hex(12)+'.jpg')
-            run_ffmpeg(['-ss',max(0,float(d.get('start',1))+.15),'-i',d['output'],'-frames:v',1,'-vf','scale=960:-2',target])
-            if target.exists():
-                key='/preview/'+secrets.token_urlsafe(16);previews[key]=str(target);result['preview']=key
+            try:
+                from .media import probe
+                at=min(max(0,float(d.get('start',1))+.15),max(0,probe(d['output']).duration-.1))
+                run_ffmpeg(['-ss',at,'-i',d['output'],'-frames:v',1,'-vf','scale=960:-2',target])
+                if target.exists():
+                    key='/preview/'+secrets.token_urlsafe(16);previews[key]=str(target);result['preview']=key
+            except Exception:
+                target.unlink(missing_ok=True)
+                result['preview_warning']='Output saved, but still preview could not be generated.'
         return result
     class Handler(BaseHTTPRequestHandler):
         def valid_host(self):
