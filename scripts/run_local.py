@@ -85,7 +85,14 @@ def main() -> int:
                         compute_type="float16" if device == "cuda" else "int8")
         small.write_text(json.dumps(tr.to_dict(), ensure_ascii=False, indent=1))
         # Derived text and cuts must not retain the old incomplete VAD result.
-        for suffix in ("transcript_corrected.json", "transcript_audit.json", "sc.json"):
+        corrected = out / "clip_transcript_corrected.json"
+        reviewed = (json.loads(corrected.read_text()).get("caption_reviewed") is True
+                    if corrected.exists() else False)
+        # On the same source, reviewed words outrank regenerated ASR. The
+        # source-change block above already archives reviews from other media.
+        suffixes = ("sc.json",) if reviewed else (
+            "transcript_corrected.json", "transcript_audit.json", "sc.json")
+        for suffix in suffixes:
             stale = out / f"clip_{suffix}"
             if stale.exists():
                 import time
