@@ -23,7 +23,10 @@ def main():
     # No spectral subtraction on the unreviewed voice. The slow gain
     # envelope helps distant speech without a hard noise gate.
     audio='highpass=f=60,dynaudnorm=f=500:g=15:p=0.8:m=8:r=0.12:t=0.003,alimiter=limit=0.9:level=false'
-    tmp=out.with_suffix('.stage.mp4')
+    import tempfile
+    handle=tempfile.NamedTemporaryFile(prefix=out.stem+'.stage-',suffix='.mp4',dir=out.parent,delete=False)
+    tmp=Path(handle.name)
+    handle.close()
     subprocess.run(['ffmpeg','-y','-v','error','-i',args.source,'-vf','fps=30,eq=contrast=1.015:brightness=0.004:saturation=1.02','-af',audio,'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-b:a','192k','-movflags','+faststart',str(tmp)],check=True)
     m=measure(tmp)
     norm=f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"

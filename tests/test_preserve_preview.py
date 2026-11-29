@@ -19,3 +19,10 @@ def test_source_preserving_preview(tmp_path):
     assert abs(float(data['format']['duration'])-2)<.12
     assert data['streams'][0]['width']==320
     assert data['streams'][1]['sample_rate']=='48000'
+
+
+def test_preview_refuses_source_overwrite(tmp_path):
+    source=tmp_path/'source.mp4';source.write_bytes(b'original must survive')
+    run=subprocess.run([sys.executable,'scripts/preserve_preview.py',str(source),str(source)],capture_output=True)
+    assert run.returncode!=0
+    assert source.read_bytes()==b'original must survive'
