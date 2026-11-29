@@ -78,3 +78,27 @@ Research source notes and limitations: research/modern-moves-2026.md.
 
 Accent intensity is adjustable with --intensity .25 to2, default1.
 Punch/shake/RGB honor it; split-screen ignores accent timing/intensity.
+
+## Preview and title update
+
+The buttons now expose transition A/B start, excerpt length and overlap instead
+of fixing the first2seconds. Video actions return an inline still preview.
+The local service checks the Host header and a per-session POST token; it has
+no arbitrary-file serving route. A real endpoint test renders a move, reads
+its preview, and rejects missing-token and wrong-host requests. It still runs
+one synchronous job at a time and uses typed paths rather than a native picker.
+
+A fifth move, `kinetic-title`, slides/fades a supplied one-line label over a
+lower-third panel. It is a title tool, not automatic speech captions. It uses
+the locally licensed Cairo font and reads text from a temporary UTF-8 file with
+FFmpeg expansion disabled. Demo text is an explicit tool label, not a quote.
+
+```
+python -m editmind.toolkit move kinetic-title input.mp4 output.mp4 \
+  --start 1 --duration 3 --title 'Your title'
+```
+
+11tool actions plus20transition choices are exposed. Three HyperFrames scene
+templates remain separate. No claim of200effects, automatic taste or trained
+speech preservation. The title currently supports a single line, maximum60
+characters; long labels need a shorter title and visual review.

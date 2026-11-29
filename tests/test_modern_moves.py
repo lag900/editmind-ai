@@ -12,7 +12,7 @@ def source(tmp_path_factory):
 
 @pytest.mark.parametrize('name',MOVES)
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
-    out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source)
+    out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
     assert info.width==320 and info.height==180
     def audio_hash(path):

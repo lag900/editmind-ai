@@ -1,14 +1,15 @@
 """Original parameter recipes for short accents, not copied template assets."""
 import math
 from pathlib import Path
+import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
 MOVES={'punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
-       'rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
+       'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
-def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0):
+def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None):
     destination(output,source,*([second] if second else []))
     info=probe(source);w,h=info.width,info.height
     if name not in MOVES:raise ValueError('unknown move')
@@ -16,7 +17,24 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0):
         raise ValueError('move interval outside source')
     if not math.isfinite(intensity) or not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
     end=start+duration;enable=f'between(t,{start},{end})'
-    if name=='split-screen':
+    if name=='kinetic-title':
+        if not title or not title.strip() or len(title)>60 or '\n' in title:
+            raise ValueError('supply a one-line title of1-60characters')
+        font=Path(__file__).resolve().parent.parent/'assets/fonts/patched/arabic/cairo/Cairo[slnt,wght].ttf'
+        if not font.exists():raise ValueError('Cairo font not installed')
+        with tempfile.TemporaryDirectory(prefix='editmind-title-') as work:
+            text=Path(work)/'title.txt';text.write_text(title)
+            # Textfile plus expansion=none prevents filter/expression injection.
+            margin=max(8,round(w*.016));box_h=max(40,round(h*.12));bottom=max(8,round(h*.033))
+            x=f"{margin+10}+45*pow(max(0,1-(t-{start})/.3),3)"
+            alpha=f"min(1,(t-{start})/.2)*min(1,({end}-t)/.2)"
+            vf=(f"drawbox=x={margin}:y=ih-{box_h+bottom}:w=iw-{margin*2}:h={box_h}:color=0x101f2d@0.88:t=fill:enable='{enable}',"
+                f"drawbox=x={margin}:y=ih-{box_h+bottom}:w=6:h={box_h}:color=0x80e1d0:t=fill:enable='{enable}',"
+                f"drawtext=fontfile='{font}':textfile='{text}':expansion=none:fontsize={max(16,round(h*.048))}:"
+                f"fontcolor=white:x='{x}':y=h-{bottom+box_h}+({box_h}-text_h)/2:alpha='{alpha}':enable='{enable}'")
+            run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
+                        '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+    elif name=='split-screen':
         if not second:raise ValueError('second source required')
         # No crop: preserve complete source in each half with letterboxing.
         filt=(f'[0:v]scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[a];'
