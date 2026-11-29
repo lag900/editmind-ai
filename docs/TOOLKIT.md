@@ -102,3 +102,9 @@ python -m editmind.toolkit move kinetic-title input.mp4 output.mp4 \
 templates remain separate. No claim of200effects, automatic taste or trained
 speech preservation. The title currently supports a single line, maximum60
 characters; long labels need a shorter title and visual review.
+
+The UI now submits background jobs and shows queued/running/complete/failed
+states. The page stays responsive, and a second render is rejected while one
+is active. Status is stage-based, not a fabricated percentage. The output
+preview is a local still. Closing the service interrupts active work; persistent
+job recovery and cancellation are not implemented yet.

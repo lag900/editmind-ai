@@ -32,6 +32,14 @@ def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
         body={'tool':'impact-shake','source':str(src),'output':str(out),'start':.5,'duration':.5,'intensity':.75}
         req=urllib.request.Request(base+'/run',data=json.dumps(body).encode(),headers={'X-EditMind-Token':token,'Content-Type':'application/json'})
         result=json.load(urllib.request.urlopen(req,timeout=15))
+        assert result['status']=='queued'
+        job=result['job']
+        for _ in range(100):
+            req=urllib.request.Request(base+'/job/'+job,headers={'X-EditMind-Token':token})
+            result=json.load(urllib.request.urlopen(req,timeout=5))
+            if result['status'] in ['complete','failed']:break
+            time.sleep(.05)
+        assert result['status']=='complete',result
         assert out.is_file() and result['tool']=='impact-shake'
         image=urllib.request.urlopen(base+result['preview']).read()
         assert image.startswith(b'\xff\xd8')
