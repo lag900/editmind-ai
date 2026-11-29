@@ -59,7 +59,13 @@ def main() -> int:
     dref = NB / f"{tag}_drone_ref.json"
     corr = NB / f"{tag}_transcript_corrected.json"
     audit = NB / f"{tag}_transcript_audit.json"
-    if draft and not dref.exists():
+    existing_reviewed = (json.loads(corr.read_text()).get("caption_reviewed") is True
+                         if corr.exists() else False)
+    if existing_reviewed:
+        # Manual review is more authoritative than either ASR model. Never
+        # overwrite it just because a developer reruns with --draft.
+        pass
+    elif draft and not dref.exists():
         # fast draft: whisper-small words straight through, labeled draft
         corr.write_text(small.read_text())
         audit.write_text(json.dumps({"draft": True, "mode": "whisper-small",
