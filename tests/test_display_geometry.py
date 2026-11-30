@@ -128,3 +128,24 @@ def test_pan_and_pixel_region_display_coordinates(tmp_path):
     fx=frame(pixel).reshape(h,w,3)
     assert np.abs(fx[:,10:w//2-10]-base[:,10:w//2-10]).mean()<8
     assert np.abs(fx[:,w//2+10:]-base[:,w//2+10:]).mean()>6
+
+
+def test_focus_and_progress_display_coordinate_pixels(tmp_path):
+    import subprocess
+    import numpy as np
+    from editmind.modern_moves import apply
+    from editmind.media import probe
+    src=tmp_path/'gray.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x808080:s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    for name in ['focus-window','progress-bar']:
+        out=tmp_path/f'{name}.mp4';apply(name,str(src),str(out),.2,1.6,region=[0,0,.5,1])
+        info=probe(str(out));assert info.raw['streams'][0]['sample_aspect_ratio']=='1:1'
+        assert abs(info.width/info.height-16/9)<.02
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','1.0','-i',str(out),'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(info.height,info.width,3)
+        if name=='focus-window':
+            assert a[30:100,30:180].mean()>120
+            assert a[30:100,250:390].mean()<90
+        else:
+            # Midpoint at half time, not coded-width position after SAR reset.
+            y=info.height-10
+            assert a[y,40,1]>180 and a[y,300].mean()<100

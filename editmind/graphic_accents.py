@@ -5,7 +5,9 @@ from .toolkit import destination,run_ffmpeg
 
 
 def graphic(name,source,output,start=1,duration=2,region=None):
-    destination(output,source);info=probe(source);w,h=info.width,info.height
+    destination(output,source);info=probe(source)
+    from .display_geometry import dimensions
+    w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
     if name not in ['focus-window','progress-bar']:raise ValueError('unknown graphic')
     if not all(math.isfinite(v) for v in [start,duration]) or start<0 or duration<.3 or start+duration>info.duration:raise ValueError('graphic interval outside source')
     end=start+duration
@@ -17,12 +19,12 @@ def graphic(name,source,output,start=1,duration=2,region=None):
         if min(x,y)<0 or min(rw,rh)<=0 or x+rw>1 or y+rh>1:raise ValueError('region must fit inside source')
         x,y,rw,rh=[round(v*s) for v,s in zip(region,[w,h,w,h])]
         amount=f'0.55*min(1,(T-{start})/.2)*min(1,({end}-T)/.2)'
-        f=f"[0:v]format=yuv444p,split=2[original][dim];[dim]lut=y='val*0.35':u=val:v=val[dark];[original][dark]blend=all_expr='if(between(T,{start},{end})*not(between(X,{x},{x+rw})*between(Y,{y},{y+rh})),A*(1-({amount}))+B*({amount}),A)',format=yuv420p[v]"
+        f=f"[0:v]scale={w}:{h},setsar=1,format=yuv444p,split=2[original][dim];[dim]lut=y='val*0.35':u=val:v=val[dark];[original][dark]blend=all_expr='if(between(T,{start},{end})*not(between(X,{x},{x+rw})*between(Y,{y},{y+rh})),A*(1-({amount}))+B*({amount}),A)',format=yuv420p[v]"
         args=['-filter_complex',f,'-map','[v]']
     else:
         bar=max(4,round(h*.008));margin=max(4,round(w*.02));usable=w-2*margin
         # Overlay a solid-color strip whose width is revealed by a time-dependent crop.
-        f=(f'[0:v]drawbox=x={margin}:y=ih-{bar*3}:w={usable}:h={bar}:color=black@0.55:t=fill:enable=\'between(t,{start},{end})\'[base];'
+        f=(f'[0:v]scale={w}:{h},setsar=1,drawbox=x={margin}:y=ih-{bar*3}:w={usable}:h={bar}:color=black@0.55:t=fill:enable=\'between(t,{start},{end})\'[base];'
            f'color=c=0x80e1d0:s={usable}x{bar}:r=30,format=rgba[strip];'
            f"[strip]geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lte(X,W*clip((T-{start})/{duration},0,1))'[fill];"
            f"[base][fill]overlay=x={margin}:y=H-{bar*3}:enable='between(t,{start},{end})'[v]")
