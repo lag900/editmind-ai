@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **63 actions: 18 base/utility/temporal actions and 45 move recipes**.
+There are **64 actions: 18 base/utility/temporal actions and 46 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -64,6 +64,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `highlight-bloom` | Thresholded RGB highlights blurred/added back as glow. Can clip highlights and wash skin. Not exposure repair, optical lens simulation or HDR. |
 | `edge-wire` | Monochrome edge wires on black at peak, intentionally loses face/texture detail. Often very dark. Not a drawing model or anonymity protection. |
 | `mirror-quad` | Four complete fitted copies mirrored in quadrants. Entry/exit crossblends visibly double faces; peak repeats/upends scene. Manual abstraction, not talking-head polish. |
+| `shear-pulse` | Rows lean sideways (top one way, bottom the other, up to 4% of width per side per intensity unit), eased in/out. Edges clamp; not a rolling-shutter simulation. |
 | `ghost-zoom` | Enlarged center-cropped copy (8% larger per intensity unit) fades over the original, 55% at peak. Faces show a double outline; not a true zoom. |
 | `echo-pulse` | Two soft repeats (180 and 360 ms) crossfaded in/out over the interval; first audio stream only, video copied. Repeats can blur speech; not reverb or noise removal. |
 | `phone-filter` | Telephone-band audio colour (400-3200 Hz) crossfaded in/out over the interval; first audio stream only, video copied. Thins the voice on purpose; not noise removal. |

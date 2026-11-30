@@ -508,3 +508,15 @@ def test_ghost_zoom_overlays_enlarged_copy_then_resets(tmp_path):
     assert abs(a-c).mean()<2
     # Enlarged bar (16% wider) adds mid-gray halo just outside the original bar edge.
     assert a[138]<10 and 40<b[138]<160 and b[160]>200
+
+
+def test_shear_pulse_leans_rows_opposite_ways_and_resets(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'v.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,format=gray,geq=lum='if(between(X,150,170),255,0)',format=yuv420p",'-c:v','libx264','-crf','12',src],check=True)
+    apply('shear-pulse',src,out,.5,1.0,intensity=2)
+    def cx(t,y):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320)
+        return np.where(a[y]>128)[0].mean()
+    top,bot,mid=cx(1.0,5),cx(1.0,174),cx(1.0,90)
+    assert abs(top-bot)>12 and abs(mid-160)<3 and abs(cx(.1,5)-cx(.1,174))<1 and abs(cx(2.0,5)-cx(2.0,174))<1
