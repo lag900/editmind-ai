@@ -16,8 +16,8 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 ## Implemented inventory
 
 There are **66 actions: 18 base/utility/temporal actions and 48 move recipes**.
-The transition action separately offers **20 FFmpeg xfade built-ins plus nine
-authored compositions (29 choices)**. These are not 200 distinct working effects.
+The transition action separately offers **20 FFmpeg xfade built-ins plus 13
+authored compositions (33 choices)**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
 
@@ -174,7 +174,7 @@ stretched to output dimensions. Not a video matte, tracking or downloaded pack.
 `tile-reveal` replaces twelve rectangular cells in a staggered order. It
 intentionally fragments people/lines. `clock-wipe` (clockwise sweep from top),
 `wavy-wipe` (sine-edged left-to-right), `diamond-iris`, `glitch-blocks` (16x9
-pseudo-random blocks) and `checker-flip` (two-phase checkerboard) are
+pseudo-random blocks) and `checker-flip` (two-phase checkerboard), `spiral-wipe`, `zigzag-wipe`, `bar-slide` (8 bars, alternating sides) and `ring-steps` (8 concentric elliptical rings, outward) are
 expression-based reveals with hard edges, no soft feathering; hard edges can
 show slight 4:2:0 chroma bleed. These are authored compositions over
 FFmpeg, not new shaders or optical motion blur. Audio uses FFmpeg default

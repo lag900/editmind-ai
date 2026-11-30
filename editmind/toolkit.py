@@ -25,13 +25,18 @@ TRANSITIONS = {
 
 MODERN_TRANSITIONS = {'luma-reveal':'Reveal ordered by supplied static grayscale image','zoom-through':'Eased center zoom with hard source swap at peak','tile-reveal':'Twelve staggered tiles reveal incoming source','whip-pan': 'Slide with brief box-blur window, not optical motion blur',
  'clock-wipe':'Clockwise angular sweep from top reveals incoming source','wavy-wipe':'Left-to-right reveal with a sine-wavy edge',
- 'diamond-iris':'Diamond-shaped iris opens from center','glitch-blocks':'Sixteen-by-nine blocks swap in pseudo-random order','checker-flip':'Checkerboard cells swap in two staggered phases'}
+ 'diamond-iris':'Diamond-shaped iris opens from center','glitch-blocks':'Sixteen-by-nine blocks swap in pseudo-random order','checker-flip':'Checkerboard cells swap in two staggered phases',
+ 'spiral-wipe':'Spiral sweep combining angle and radius','zigzag-wipe':'Left-to-right reveal with a triangle-wave edge','bar-slide':'Eight horizontal bars reveal from alternating sides','ring-steps':'Eight concentric rings reveal outward in steps'}
 EXPR_TRANSITIONS={
  'clock-wipe':"if(lt(mod(atan2(X-W/2,H/2-Y)/(2*PI)+1,1),1-P),B,A)",
  'wavy-wipe':"if(lt(X/W,(1-P)*1.2-0.1+0.05*sin(Y/H*18)),B,A)",
  'diamond-iris':"if(lt(abs(X-W/2)/W+abs(Y-H/2)/H,(1-P)*1.02),B,A)",
  'glitch-blocks':"if(gt((1-P)*1.06,mod(floor(X/W*16)*7+floor(Y/H*9)*13+floor(X/W*16)*floor(Y/H*9)*5,17)/17),B,A)",
- 'checker-flip':"if(eq(mod(floor(X/W*8)+floor(Y/H*6),2),0),if(gt(1-P,0.3),B,A),if(gt(1-P,0.7),B,A))"}
+ 'checker-flip':"if(eq(mod(floor(X/W*8)+floor(Y/H*6),2),0),if(gt(1-P,0.3),B,A),if(gt(1-P,0.7),B,A))",
+ 'spiral-wipe':"if(lt(mod(atan2(X-W/2,H/2-Y)/(2*PI)+1+1.5*hypot(X-W/2,Y-H/2)/hypot(W/2,H/2),1),(1-P)*1.001),B,A)",
+ 'zigzag-wipe':"if(lt(X/W,(1-P)*1.3-0.15+0.15*abs(mod(Y/H*8,2)-1)),B,A)",
+ 'bar-slide':"if(eq(mod(floor(Y/H*8),2),0),if(lt(X/W,(1-P)*1.02),B,A),if(lt((W-X)/W,(1-P)*1.02),B,A))",
+ 'ring-steps':"if(gt((1-P)*1.05,floor(hypot((X-W/2)/W,(Y-H/2)/H)*14)/7*0.8),B,A)"}
 
 
 def catalog():

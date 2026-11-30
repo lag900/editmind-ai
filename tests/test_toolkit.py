@@ -23,7 +23,7 @@ def test_every_transition_really_renders(pair,name):
 
 
 def test_catalog_does_not_claim_two_hundred():
-    c=catalog();assert len(c['transitions'])==29
+    c=catalog();assert len(c['transitions'])==33
     assert len(set(TRANSITIONS.values()))==20
     assert c['planned_transition_target']==200
 
@@ -165,7 +165,7 @@ def test_luma_audio_and_invalid_image(tmp_path):
     assert not (tmp_path/'bad.mp4').exists()
 
 
-@pytest.mark.parametrize('name',['clock-wipe','wavy-wipe','diamond-iris','glitch-blocks','checker-flip'])
+@pytest.mark.parametrize('name',['clock-wipe','wavy-wipe','diamond-iris','glitch-blocks','checker-flip','spiral-wipe','zigzag-wipe','bar-slide','ring-steps'])
 def test_expression_transitions_progress_and_endpoints(tmp_path,name):
     import numpy as np
     sources=[]
