@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','beat-shake','beat-glow','beat-split','jump-punch','audio-visualizer','callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','beat-shake','beat-glow','beat-split','jump-punch','audio-visualizer','reaction-split','pip-frame','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -593,3 +593,28 @@ def test_audio_visualizer_draws_only_in_window_and_needs_audio(tmp_path):
     assert m(1.5)>m(.5)+1 and m(2.5)<m(1.5)
     silent=str(tmp_path/'s.mp4');subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=64x64:r=30:d=2','-c:v','libx264',silent],check=True)
     with pytest.raises(ValueError):apply('audio-visualizer',silent,str(tmp_path/'x.mp4'),.2,1)
+
+
+def test_reaction_split_stacks_and_mixes_both_audios(tmp_path):
+    import numpy as np
+    a=str(tmp_path/'a.mp4');b=str(tmp_path/'b.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=red:s=160x90:r=30:d=2','-f','lavfi','-i','sine=f=300:d=2','-c:v','libx264','-c:a','aac','-t','2',a],check=True)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=blue:s=160x90:r=30:d=3','-f','lavfi','-i','sine=f=900:d=3','-c:v','libx264','-c:a','aac','-t','3',b],check=True)
+    r=apply('reaction-split',a,out,second=b);p=probe(out)
+    assert r['tool']=='reaction-split' and p.height>=2*90 and p.width==160 and abs(p.duration-2)<.1 and p.has_audio
+    px=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','1','-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(p.height,160,3)
+    assert px[20,80,0]>200 and px[-20,80,2]>200
+    pcm=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-t','1.5','-f','s16le','-ac','1','-ar','16000','-']),np.int16).astype(float)
+    spec=abs(np.fft.rfft(pcm));f=np.fft.rfftfreq(len(pcm),1/16000)
+    assert spec[(abs(f-300)<30)].max()>spec.max()*.25 and spec[(abs(f-900)<30)].max()>spec.max()*.25
+
+
+def test_pip_frame_shows_border_inside_window_only(tmp_path):
+    import numpy as np
+    a=str(tmp_path/'a.mp4');b=str(tmp_path/'b.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=320x180:r=30:d=3','-c:v','libx264','-t','3',a],check=True)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=blue:s=160x90:r=30:d=3','-c:v','libx264','-t','3',b],check=True)
+    r=apply('pip-frame',a,out,1.0,1.0,second=b);assert r['tool']=='pip-frame'
+    def fr(t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(int)
+    inside,before,after=fr(1.5),fr(.5),fr(2.5)
+    assert (inside[...,2]>150).sum()>1500 and (inside>200).all(axis=2).sum()>100 and before.max()<5 and after.max()<5

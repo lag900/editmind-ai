@@ -39,12 +39,12 @@ def preflight(d):
     info=probe(d['source'])
     if not info.has_video:raise ValueError('source must contain video')
     destination(d['output'],d['source'],*([d['second']] if d.get('second') else []))
-    if tool in ['blend-overlay','chroma-key','split-screen','inset-reveal','transition','logo-overlay','reactive-spiral','reactive-glitch'] and not Path(d.get('second','')).is_file():raise ValueError('second local file required')
+    if tool in ['blend-overlay','chroma-key','split-screen','inset-reveal','transition','logo-overlay','reaction-split','pip-frame','reactive-spiral','reactive-glitch'] and not Path(d.get('second','')).is_file():raise ValueError('second local file required')
     if tool in ['kinetic-title','callout'] and not d.get('title','').strip():raise ValueError('supply a label, not guessed captions')
     if tool in ['audio-duck','audio-waveform','extract-audio','repair','cut-gaps','reactive-spiral','reactive-glitch'] and not info.has_audio:raise ValueError('this action requires source audio')
     if tool=='transition' and d.get('effect')=='luma-reveal' and not Path(d.get('matte','')).is_file():raise ValueError('supplied PNG/JPEG matte required')
     if d.get('matte') and Path(d['matte']).resolve()==Path(d['output']).resolve():raise ValueError('matte source is protected')
-    timed=set(c['modern_moves'])-{'split-screen'}|{'export-gif','extract-clip','reverse-excerpt','instant-replay','freeze-frame','export-frame'}
+    timed=set(c['modern_moves'])-{'split-screen','reaction-split'}|{'export-gif','extract-clip','reverse-excerpt','instant-replay','freeze-frame','export-frame'}
     if tool in timed:
         start=float(d.get('start',1));duration=float(d.get('duration',.45))
         if not math.isfinite(start) or start<0 or start>=info.duration:raise ValueError(f'start time outside source: choose 0 to {info.duration:.3f}s')
