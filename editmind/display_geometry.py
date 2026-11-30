@@ -9,6 +9,12 @@ def dimensions(info,width,height,cover=False,upscale=True):
     except (ValueError,ZeroDivisionError):sar=1
     if not math.isfinite(sar) or sar<=0:sar=1
     dw=info.width*sar;dh=info.height
+    rotation=next((s.get('rotation',0) for s in stream.get('side_data_list',[]) if s.get('side_data_type')=='Display Matrix'),0)
+    try:rotation=float(rotation)%360
+    except (ValueError,TypeError):rotation=0
+    if min(abs(rotation-90),abs(rotation-270))<.01:dw,dh=dh,dw
+    elif min(abs(rotation),abs(rotation-180),abs(rotation-360))>=.01:
+        raise ValueError('non-right-angle display rotation unsupported; normalize a copy first')
     ratio=max(width/dw,height/dh) if cover else min(width/dw,height/dh)
     if not upscale:ratio=min(1,ratio)
     rounding=math.ceil if cover else math.floor

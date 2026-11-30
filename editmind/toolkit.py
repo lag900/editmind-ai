@@ -116,8 +116,10 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
         from .luma_join import render
         return render(a,b,output,matte,seconds,a_start,b_start,length,width,height)
     filt=[]
-    for i in range(2):
-        filt.append(f'[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,'
+    from .display_geometry import dimensions
+    for i,src in enumerate([a,b]):
+        fw,fh=dimensions(probe(src),width,height)
+        filt.append(f'[{i}:v]scale={fw}:{fh},setsar=1,'
                     f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,'
                     f'settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{i}]')
     if name=='zoom-through':

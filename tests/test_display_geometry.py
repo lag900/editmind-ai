@@ -29,3 +29,39 @@ def test_fit_and_split_anamorphic_square_pixels(tmp_path):
     # Each half contains a complete16:9 image at the expected fitted height.
     w,h=dimensions(probe(str(src)),s.width//2,s.height)
     assert np.abs(frame(src,f'scale={w}:{h},setsar=1')-frame(split,f'crop={w}:{h}:0:{(s.height-h)//2}:exact=1')).mean()<15
+
+
+def test_right_angle_rotation_dimensions():
+    info=SimpleNamespace(width=320,height=180,raw={'streams':[{'codec_type':'video','side_data_list':[{'side_data_type':'Display Matrix','rotation':90}]}]})
+    assert dimensions(info,720,1280)==(720,1280)
+
+
+def test_transition_anamorphic_not_squeezed(tmp_path):
+    import subprocess
+    import numpy as np
+    from PIL import Image
+    from editmind.toolkit import transition
+    src=tmp_path/'ana.mp4';matte=tmp_path/'matte.png'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    Image.linear_gradient('L').save(matte)
+    for name in ['wipe','luma-reveal']:
+        out=tmp_path/f'{name}.mp4'
+        transition(str(src),str(src),str(out),name,seconds=.4,length=1,width=320,height=180,matte=str(matte))
+        data=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(out),'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3)
+        # Complete16:9 fills16:9 canvas, no false side pillars.
+        assert data[:,4:12].mean()>30 and data[:,308:316].mean()>30
+
+
+def test_rotated_portrait_render_geometry(tmp_path):
+    import subprocess
+    import numpy as np
+    from editmind.delivery_tools import apply
+    src=tmp_path/'landscape.mp4';rot=tmp_path/'rot.mp4';out=tmp_path/'portrait.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x180:r=24:d=1','-c:v','libx264',str(src)],check=True)
+    subprocess.run(['ffmpeg','-v','error','-display_rotation','90','-i',str(src),'-c','copy',str(rot)],check=True)
+    apply("portrait-backdrop",str(rot),str(out))
+    def frame(path,vf):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-vf',vf,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).astype(float)
+    # Entire portrait canvas is the correctly rotated foreground, not a
+    # squeezed central strip with blurred filler above and below.
+    assert np.abs(frame(rot,'scale=180:320,setsar=1')-frame(out,'scale=180:320')).mean()<10

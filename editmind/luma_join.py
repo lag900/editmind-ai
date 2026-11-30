@@ -16,9 +16,11 @@ def render(a,b,output,matte,seconds,a_start,b_start,length,width,height):
                 raise ValueError('matte must be PNG/JPEG up to16megapixels')
             ImageOps.grayscale(im).save(image)
         filters=[]
-        for i in range(2):
+        from .display_geometry import dimensions
+        for i,src in enumerate([a,b]):
+            fw,fh=dimensions(probe(src),width,height)
             pad=f'tpad=stop_mode=clone:stop_duration={offset}' if i==0 else f'tpad=start_mode=clone:start_duration={offset}'
-            filters.append(f'[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,setpts=PTS-STARTPTS,{pad},format=gbrp[v{i}]')
+            filters.append(f'[{i}:v]scale={fw}:{fh},setsar=1,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,setpts=PTS-STARTPTS,{pad},format=gbrp[v{i}]')
         # Dark pixels reveal first. Endpoints explicitly force all-A/all-B,
         # including pure black and pure white in the user's matte.
         value=f'if(lte(T,{offset}),0,if(gte(T,{length}),255,255*lte(r(X,Y),255*(T-{offset})/{seconds})))'
