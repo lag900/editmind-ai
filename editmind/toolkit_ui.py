@@ -12,11 +12,11 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'audio-waveform','portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
-    suffix='.png' if tool=='export-frame' else '.json' if tool=='shot-changes' else '.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
+    suffix='.png' if tool in ['export-frame','audio-waveform'] else '.json' if tool=='shot-changes' else '.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
     candidate=src.with_name(f'{src.stem}-{tool}{suffix}');index=2
     while candidate.exists():
         candidate=src.with_name(f'{src.stem}-{tool}-{index}{suffix}');index+=1
@@ -52,10 +52,10 @@ def serve(port=8765,open_browser=True):
             result=shot_changes(d['source'],d['output'],float(d.get('threshold',.2)))
         elif tool=='cut-gaps':result=cut_gaps(d['source'],d['output'],d['preset'])
         elif tool=='transition':result=transition(d['source'],d['second'],d['output'],d['effect'],seconds=float(d.get('seconds',.4)),a_start=float(d.get('a_start',0)),b_start=float(d.get('b_start',0)),length=float(d.get('length',2)),matte=d.get('matte'))
-        elif tool in ['perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
+        elif tool in ['audio-duck','perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
             result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'),[float(d.get(k,v)) for k,v in zip(['rx','ry','rw','rh'],[.1,.15,.4,.5])],[float(d.get('end_x',.2)),float(d.get('end_y',.2))],d.get('key_color','00ff00'),float(d.get('similarity',.1)),float(d.get('key_blend',.05)),d.get('blend_mode','screen'),json.loads(d['points']) if d.get('points') else None,float(d.get('delay',.3)))
-        elif tool in ['portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
+        elif tool in ['audio-waveform','portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
         else:raise ValueError('unknown tool')
         if Path(d['output']).suffix.lower() in ['.mp4','.mov','.mkv']:
             if Path(d['output']).suffix.lower()=='.mp4':
@@ -74,7 +74,7 @@ def serve(port=8765,open_browser=True):
             except Exception:
                 target.unlink(missing_ok=True)
                 result['preview_warning']='Output saved, but still preview could not be generated.'
-        if tool=='export-frame':
+        if tool in ['export-frame','audio-waveform']:
             key='/preview/'+secrets.token_urlsafe(16);previews[key]=str(Path(d['output']).resolve());result['preview']=key
         return result
     class Handler(BaseHTTPRequestHandler):

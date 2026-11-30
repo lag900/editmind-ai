@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08

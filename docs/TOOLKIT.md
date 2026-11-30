@@ -14,11 +14,20 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **39 actions: 15 base/utility/temporal actions and 24 move recipes**.
+There are **41 actions: 16 base/utility/temporal actions and 25 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
+
+### Audio review
+
+`audio-waveform` exports a 1600x450 PNG peak envelope from the first audio stream, downmixed to mono. Limited to10minutes; extract a shorter range first for larger sources. Opposite-phase channels can cancel. Amplitude is not a speech, safe-silence or loudness assessment.
+
+```
+python -m editmind.toolkit audio-waveform input.mp4 waveform.png
+python -m editmind.toolkit move audio-duck input.mp4 dipped.mp4 --start 1 --duration 2 --intensity 1
+```
 
 ### Delivery actions
 
@@ -34,6 +43,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 
 | Action | Behavior and limits |
 |---|---|
+| `audio-duck` | Manual first-audio-stream gain dip, short ramps, video stream copied. At default intensity gain floor0.35, capped at0.1 minimum. Not speech-aware mixing, noise removal or automatic music ducking. Drops other audio streams. |
 | `perspective-tilt` | Flat quadrilateral tilt pulse,30fps. Corners move inward/down; edges extend/smear. Not a true3D camera or card scene. |
 | `stutter-hold` | Lower picture sampling cadence during interval, held frames. Source duration/audio unchanged, deliberate stutter and transient lip-sync mismatch. |
 | `stroke-reveal` | Supplied 2-12 normalized points draw in order over 24 steps during first60% of interval, then hold. Fixed coordinates, no tracking. |
