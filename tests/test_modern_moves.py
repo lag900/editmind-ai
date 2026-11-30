@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -471,3 +471,16 @@ def test_wave_ripple_shifts_rows_inside_interval_only(tmp_path):
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320)
         return np.array([np.where(r>128)[0].mean() for r in a])
     assert np.ptp(centers(1.25))>4 and np.ptp(centers(.1))<1 and np.ptp(centers(2.4))<1
+
+
+def test_phone_filter_cuts_lows_only_inside_interval(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'a.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=64x64:r=30:d=4','-f','lavfi','-i','sine=f=100:d=4','-f','lavfi','-i','sine=f=1000:d=4','-filter_complex','[1:a][2:a]amix=inputs=2:normalize=0[a]','-map','0:v','-map','[a]','-c:v','libx264','-c:a','aac','-t','4',src],check=True)
+    apply('phone-filter',src,out,1.0,2.0)
+    def band(t):
+        raw=subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-t','0.5','-vn','-ac','1','-ar','16000','-f','s16le','pipe:1'])
+        x=np.frombuffer(raw,np.int16).astype(float);s=np.abs(np.fft.rfft(x*np.hanning(len(x))));f=np.fft.rfftfreq(len(x),1/16000)
+        return s[(f>80)&(f<120)].max(),s[(f>900)&(f<1100)].max()
+    lo_in,hi_in=band(1.7);lo_out,hi_out=band(3.3);lo_pre,hi_pre=band(.2)
+    assert lo_in<lo_pre*.2 and hi_in>hi_pre*.7 and lo_out>lo_pre*.7
