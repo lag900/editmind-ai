@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **58 actions: 18 base/utility/temporal actions and 40 move recipes**.
+There are **59 actions: 18 base/utility/temporal actions and 41 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -76,6 +76,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `light-leak` | Procedural warm light stripe travels left-to-right with eased gain. Changes highlights/skin, not exposure repair or optical simulation. |
 | `halftone` | Luminance-driven monochrome ink-dot grid at peak, one sample per cell. Detail is intentionally lost; not an accurate print model. |
 | `lens-pulse` | Pulsed radial warp with 30fps coefficient updates, at most 10s. Bends faces/lines and stretches edge geometry, not optical lens simulation. |
+| `solarize-pulse` | Eased tent-curve solarize (tones above mid-gray fold back), blended in and out. Highlights invert; not color correction. |
 | `scanlines` | Every 4th pixel row darkened by up to 40% per intensity unit (max 85%), eased in/out. Lowers fine detail; not denoising. |
 | `channel-lag` | Green stays current, blue trails by 2 frames and red by 5 (intensity 1) inside the interval at 30fps; moving edges show colored ghosts, still areas stay clean. Not a lens model. |
 | `hue-spin` | Eased whole-picture hue rotation, 180 degrees at intensity 1 (360 at 2), then reset. Skin/clothes change color; not correction. |

@@ -449,3 +449,14 @@ def test_scanlines_darken_rows_only_inside_interval(tmp_path):
     p=col(1.0);assert p[0::4].mean()<p[1::4].mean()-40
     for t in (.1,2.0):
         q=col(t);assert abs(q[0::4].mean()-q[1::4].mean())<4
+
+
+def test_solarize_pulse_folds_highlights_and_resets(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'s.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','nullsrc=s=160x90:r=30:d=3,format=gray,geq=lum=255*X/W,format=yuv420p','-c:v','libx264','-crf','12',src],check=True)
+    apply('solarize-pulse',src,out,.5,1.0)
+    def row(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(90,160)[45].astype(int)
+    a,b,c=row(.1),row(1.0),row(2.0)
+    assert abs(a-c).max()<6 and a[150]>220 and b[150]<60 and abs(b[40]-a[40]*2)<30
