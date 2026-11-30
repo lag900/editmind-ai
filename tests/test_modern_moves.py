@@ -394,3 +394,14 @@ def test_negative_flash_inverts_at_peak(tmp_path):
     def px(t):
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3);return a[45,80].astype(float)
     assert abs(px(.1)-[200,100,40]).max()<12 and abs(px(1.0)-[55,155,215]).max()<14 and abs(px(2.0)-[200,100,40]).max()<12
+
+
+def test_exposure_flash_rises_fast_decays_and_resets(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'s.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x204060:s=160x90:r=30:d=3','-c:v','libx264','-crf','12',src],check=True)
+    apply('exposure-flash',src,out,.5,1.0,intensity=2)
+    def px(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3);return a[45,80].astype(float).mean()
+    base=px(.1);assert abs(px(2.0)-base)<4
+    assert px(.55)>base+80 and px(.55)>px(1.0)>base+5
