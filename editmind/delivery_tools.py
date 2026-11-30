@@ -7,8 +7,10 @@ def apply(name,source,output):
     destination(output,source);info=probe(source)
     if not info.has_video:raise ValueError('source must contain video')
     if name=='portrait-backdrop':
-        vf=('[0:v]split=2[back][front];[back]scale=720:1280:force_original_aspect_ratio=increase,'
-            'crop=720:1280,boxblur=20:2[blur];[front]scale=720:1280:force_original_aspect_ratio=decrease,'
+        from .display_geometry import dimensions
+        bw,bh=dimensions(info,720,1280,cover=True);fw,fh=dimensions(info,720,1280)
+        vf=(f'[0:v]split=2[back][front];[back]scale={bw}:{bh},setsar=1,'
+            f'crop=720:1280,boxblur=20:2[blur];[front]scale={fw}:{fh},'
             'setsar=1[fit];[blur][fit]overlay=(W-w)/2:(H-h)/2,setsar=1[v]')
         run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','20','-c:a','copy','-t',info.duration,output])

@@ -36,3 +36,14 @@ def test_fade_edges_has_black_ends_and_retains_duration(tmp_path,audio):
         rms=lambda a:np.sqrt(np.mean(a*a))
         assert rms(samples[:2400])<rms(samples[24000:26400])*.2
         assert rms(samples[93600:96000])<rms(samples[24000:26400])*.2
+
+
+def test_anamorphic_portrait_uses_display_aspect(tmp_path):
+    from editmind.display_geometry import dimensions
+    src=tmp_path/'anamorphic.mp4';out=tmp_path/'out.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x240:r=30:d=1,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    apply('portrait-backdrop',str(src),str(out));info=probe(str(out))
+    assert info.raw['streams'][0]['sample_aspect_ratio']=='1:1'
+    expected=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(src),'-vf','scale=720:404,setsar=1','-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).astype(float)
+    actual=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(out),'-vf','crop=720:404:0:438:exact=1','-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).astype(float)
+    assert np.abs(expected-actual).mean()<12

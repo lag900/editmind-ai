@@ -249,3 +249,7 @@ Stroke scratch images use a tight point bounding box capped at1920px longest
 edge, then upscale only that overlay box. This can soften high-resolution
 strokes. The result reports scratch canvas/single-RGBA/total-PNG bytes. These
 are image-work measurements, not a bound on total FFmpeg RAM or output size.
+
+### Display geometry scope
+
+Portrait backdrop and GIF export fit using source display aspect (including sample-aspect ratio), then emit square pixels. Rounding is to even dimensions. This is not an audit of all historical recipes or rotation metadata; check outputs from anamorphic/rotated sources.
