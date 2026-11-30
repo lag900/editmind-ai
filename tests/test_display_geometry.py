@@ -65,3 +65,25 @@ def test_rotated_portrait_render_geometry(tmp_path):
     # Entire portrait canvas is the correctly rotated foreground, not a
     # squeezed central strip with blurred filler above and below.
     assert np.abs(frame(rot,'scale=180:320,setsar=1')-frame(out,'scale=180:320')).mean()<10
+
+
+def test_inset_and_logo_anamorphic_display_geometry(tmp_path):
+    import subprocess
+    import numpy as np
+    from PIL import Image
+    from editmind.modern_moves import apply
+    from editmind.graphic_accents import logo_overlay
+    from editmind.media import probe
+    src=tmp_path/'ana.mp4';secondary=tmp_path/'second.mp4';logo=tmp_path/'logo.png'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x606060:s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=white:s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(secondary)],check=True)
+    Image.new('RGB',(160,90),'white').save(logo)
+    for name in ['inset-reveal','logo-overlay']:
+        out=tmp_path/f'{name}.mp4'
+        if name=='inset-reveal':apply(name,str(src),str(out),.2,1.6,second=str(secondary),placement='upper-left')
+        else:logo_overlay(str(src),str(logo),str(out),.2,1.6,'upper-left')
+        info=probe(str(out));assert info.raw['streams'][0]['sample_aspect_ratio']=='1:1'
+        assert abs(info.width/info.height-16/9)<.02
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','0.8','-i',str(out),'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(info.height,info.width,3)
+        yy,xx=np.where(a.mean(axis=2)>220)
+        assert abs((xx.max()-xx.min()+1)/(yy.max()-yy.min()+1)-16/9)<.15

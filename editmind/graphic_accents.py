@@ -38,9 +38,14 @@ def logo_overlay(source,image,output,start=0,duration=2,placement='upper-right')
     if placement not in ['upper-left','upper-right','lower-left','lower-right']:raise ValueError('invalid logo placement')
     with Image.open(image) as picture:
         if picture.format not in ['PNG','JPEG'] or picture.width*picture.height>16000000:raise ValueError('use PNG/JPEG up to16megapixels')
-    width=max(2,round(info.width*.16)//2*2);height=max(2,round(info.height*.16)//2*2)
+        image_width,image_height=picture.size
+    from .display_geometry import dimensions
+    w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
+    width=max(2,round(w*.16)//2*2);height=max(2,round(h*.16)//2*2)
+    from types import SimpleNamespace
+    lw,lh=dimensions(SimpleNamespace(width=image_width,height=image_height,raw={'streams':[{'codec_type':'video'}]}),width,height)
     x='W-w-20' if placement.endswith('right') else '20';y='H-h-20' if placement.startswith('lower') else '20'
-    f=f"[1:v]scale={width}:{height}:force_original_aspect_ratio=decrease,format=rgba[logo];[0:v][logo]overlay=x={x}:y={y}:enable='between(t,{start},{start+duration})'[v]"
+    f=f"[0:v]scale={w}:{h},setsar=1[base];[1:v]scale={lw}:{lh},setsar=1,format=rgba[logo];[base][logo]overlay=x={x}:y={y}:enable='between(t,{start},{start+duration})'[v]"
     run_ffmpeg(['-i',source,'-loop',1,'-i',image,'-filter_complex',f,'-map','[v]','-map','0:a?','-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     return {'tool':'logo-overlay','duration':probe(output).duration,'audio':'source copied','placement':placement,'review':'Supplied image only, fixed16percent fit box. No automatic empty-space/face detection.'}
 

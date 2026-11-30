@@ -61,17 +61,21 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
     end=start+duration;enable=f'between(t,{start},{end})'
     if name=='inset-reveal':
         if not second:raise ValueError('second source required')
-        if probe(second).duration<duration:raise ValueError('second source shorter than reveal')
+        other=probe(second)
+        if other.duration<duration:raise ValueError('second source shorter than reveal')
+        from .display_geometry import dimensions
+        w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
         iw=max(2,round(w*.36)//2*2);ih=max(2,round(h*.36)//2*2)
         placement=placement or 'lower-right'
         if placement not in ['lower-left','lower-right','upper-left','upper-right']:raise ValueError('invalid inset placement')
         x=round(w*.04) if placement.endswith('left') else w-iw-round(w*.04)
         y=round(h*.05) if placement.startswith('upper') else h-ih-round(h*.05)
         # The second image stays fully fitted. A timed alpha wipe reveals its rectangle.
-        f=(f'[1:v]trim=duration={duration},setpts=PTS-STARTPTS,scale={iw}:{ih}:force_original_aspect_ratio=decrease,'
+        fw,fh=dimensions(other,iw,ih)
+        f=(f'[0:v]scale={w}:{h},setsar=1[base];[1:v]trim=duration={duration},setpts=PTS-STARTPTS,scale={fw}:{fh},setsar=1,'
            f'pad={iw}:{ih}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=rgba,'
            f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lte(X,W*min(1,T/0.35))*min(1,({duration}-T)/.2)',"
-           f'setpts=PTS+{start}/TB[inset];[0:v][inset]overlay=x={x}:y={y}:eof_action=pass[v]')
+           f'setpts=PTS+{start}/TB[inset];[base][inset]overlay=x={x}:y={y}:eof_action=pass[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',f,'-map','[v]','-map','0:a?',
                     '-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     elif name=='kinetic-title':
