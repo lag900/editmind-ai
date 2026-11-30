@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **65 actions: 18 base/utility/temporal actions and 47 move recipes**.
+There are **66 actions: 18 base/utility/temporal actions and 48 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus nine
 authored compositions (29 choices)**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -65,6 +65,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `edge-wire` | Monochrome edge wires on black at peak, intentionally loses face/texture detail. Often very dark. Not a drawing model or anonymity protection. |
 | `mirror-quad` | Four complete fitted copies mirrored in quadrants. Entry/exit crossblends visibly double faces; peak repeats/upends scene. Manual abstraction, not talking-head polish. |
 | `beat-zoom` | Center zoom driven by RMS loudness of the first audio stream measured locally in the interval (attack 40 ms, release 140 ms; 95th percentile = full zoom, 10% per intensity unit). Follows loudness only, not beats/words/speaker; noise or music drives it too. Crops edges. Crops the coded frame, so rotated or anamorphic input is not audited. Refuses audio below -55 dBFS. |
+| `beat-shake` | Camera shake whose size follows the same local RMS loudness envelope as `beat-zoom`: zoom up to 14% per intensity unit with seeded random offsets that stay inside the zoom margin, so no black edges. Follows loudness only, not beats/words/speaker; noise or music drives it too. Crops edges; coded frame only, rotated or anamorphic input not audited. Refuses audio below -55 dBFS. |
 | `shear-pulse` | Rows lean sideways (top one way, bottom the other, up to 4% of width per side per intensity unit), eased in/out. Edges clamp; not a rolling-shutter simulation. |
 | `ghost-zoom` | Enlarged center-cropped copy (8% larger per intensity unit) fades over the original, 55% at peak. Faces show a double outline; not a true zoom. |
 | `echo-pulse` | Two soft repeats (180 and 360 ms) crossfaded in/out over the interval; first audio stream only, video copied. Repeats can blur speech; not reverb or noise removal. |
