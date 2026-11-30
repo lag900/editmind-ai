@@ -252,4 +252,4 @@ are image-work measurements, not a bound on total FFmpeg RAM or output size.
 
 ### Display geometry scope
 
-Portrait backdrop and GIF export fit using source display aspect (including sample-aspect ratio), then emit square pixels. Rounding is to even dimensions. This is not an audit of all historical recipes or rotation metadata; check outputs from anamorphic/rotated sources.
+Portrait backdrop, GIF export, fit-720p and split-screen fit using source display aspect (including sample-aspect ratio), then emit square pixels. Rounding is to even dimensions. Split-screen canvas follows source0 display aspect; coded width can change for anamorphic input (multiple of4). This is not an audit of all historical recipes or rotation metadata; check outputs from anamorphic/rotated sources.

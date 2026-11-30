@@ -175,7 +175,10 @@ def simple(tool,source,output):
                     Path(str(output)+'.tool.json').write_text(json.dumps(data,indent=2))
             finally:Path(stage).with_suffix('.json').unlink(missing_ok=True)
     elif tool=='extract-audio':run_ffmpeg(['-i',source,'-vn','-c:a','pcm_s16le',output])
-    elif tool=='fit-720p':run_ffmpeg(['-i',source,'-vf','scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2','-c:v','libx264','-preset','veryfast','-c:a','copy',output])
+    elif tool=='fit-720p':
+        from .display_geometry import dimensions
+        fw,fh=dimensions(probe(source),1280,720)
+        run_ffmpeg(['-i',source,'-vf',f'scale={fw}:{fh},setsar=1,pad=1280:720:(ow-iw)/2:(oh-ih)/2','-c:v','libx264','-preset','veryfast','-c:a','copy',output])
     elif tool=='contact-sheet':
         dur=probe(source).duration
         run_ffmpeg(['-i',source,'-vf',f'fps=12/{dur},scale=320:-1,tile=3x4','-frames:v',1,output])

@@ -84,12 +84,17 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
                         '-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
     elif name=='split-screen':
         if not second:raise ValueError('second source required')
-        # No crop: preserve complete source in each half with letterboxing.
-        filt=(f'[0:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[a];'
-              f'[1:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[b];'
+        # Square-pixel canvas uses source display aspect, not coded dimensions.
+        from .display_geometry import dimensions
+        other=probe(second)
+        w,h=dimensions(info,info.width*4,info.height,upscale=False)
+        w=max(4,w//4*4)
+        aw,ah=dimensions(info,w//2,h);bw,bh=dimensions(other,w//2,h)
+        filt=(f'[0:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,scale={aw}:{ah},setsar=1,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2[a];'
+              f'[1:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,scale={bw}:{bh},setsar=1,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2[b];'
               '[a][b]hstack=shortest=1[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',filt,'-map','[v]','-map','0:a?',
-                    '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,probe(second).duration),output])
+                    '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,other.duration),output])
     elif name in ('lens-pulse','posterize-pulse'):
         # Two spatial/color treatments, not extra temporal-echo variants.
         pulse=f'pow(sin(PI*(T-{start})/{duration}),2)'
