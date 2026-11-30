@@ -416,3 +416,24 @@ def test_hue_spin_rotates_peak_and_resets(tmp_path):
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3);return a[45,80].astype(float)
     assert px(.1)[0]>px(.1)[1]+80 and px(2.0)[0]>px(2.0)[1]+80
     p=px(1.0);assert p[0]<p[1]+30 and p[2]+p[1]>p[0]+80  # red rotated to cyan
+
+
+def test_channel_lag_separates_channels_only_inside_interval(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'m.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,format=gray,geq=lum='if(between(X,20+80*T,60+80*T),255,0)',format=yuv420p",'-c:v','libx264','-crf','12',src],check=True)
+    apply('channel-lag',src,out,1.0,1.0)
+    def edges(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(int)[90]
+        return [np.where(a[:,c]>128)[0][-1] for c in range(3)]
+    inside=edges(1.5);assert inside[1]-inside[2]>=2 and inside[2]-inside[0]>=2
+    assert max(edges(.5))-min(edges(.5))<=1 and max(edges(2.5))-min(edges(2.5))<=2
+
+
+def test_channel_lag_keeps_static_color(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'c.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0xc86428:s=160x90:r=30:d=3','-c:v','libx264','-crf','12',src],check=True)
+    apply('channel-lag',src,out,1.0,1.0)
+    a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','1.5','-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3)[45,80].astype(int)
+    assert abs(a-[200,100,40]).max()<10
