@@ -207,3 +207,29 @@ def test_pixelation_static_region_and_reset(tmp_path):
     assert np.abs(before[:30]-mid[:30]).mean()<5
     assert np.abs(before-after).mean()<5
     with pytest.raises(ValueError):apply('pixelate-region',src,str(tmp_path/'bad.mp4'),.5,1,region=[.9,0,.5,.5])
+
+
+def test_stroke_grows_then_disappears(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'gray.mp4');out=str(tmp_path/'stroke.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=gray:s=320x180:r=30:d=3','-c:v','libx264',src],check=True)
+    apply('stroke-reveal',src,out,.5,1.5,points=[[.1,.8],[.9,.2]])
+    def count(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(-1,3).astype(float)
+        return ((a[:,1]-a[:,0])>30).sum()
+    assert count(.2)<5 and count(2.5)<5
+    assert count(1.6)>count(.7)*2
+    with pytest.raises(ValueError):apply('stroke-reveal',src,str(tmp_path/'bad.mp4'),.5,1,points=[[2,0],[0,0]])
+
+
+def test_time_slice_exact_temporal_order(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'ramp.mp4');out=str(tmp_path/'slice.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=300x180:r=30:d=3,geq=lum='30+50*T':cb=128:cr=128",'-c:v','libx264',src],check=True)
+    apply('time-slice',src,out,1,1,delay=.3)
+    def frame(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,300).astype(float)
+    mid=frame(1.5);means=[mid[:,i:i+100].mean() for i in [0,100,200]]
+    assert means[0]>means[1]+10 and means[1]>means[2]+10
+    assert frame(.5).std()<3 and frame(2.5).std()<3
+    with pytest.raises(ValueError):apply('time-slice',src,str(tmp_path/'bad.mp4'),.1,1,delay=.3)

@@ -5,11 +5,14 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
-def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None,placement=None,region=None,pan_end=None,key_color="00ff00",similarity=.1,key_blend=.05,blend_mode="screen"):
+def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None,placement=None,region=None,pan_end=None,key_color="00ff00",similarity=.1,key_blend=.05,blend_mode="screen",points=None,delay=.3):
+    if name in ['stroke-reveal','time-slice']:
+        from .stroke_slice import apply as stroke_slice
+        return stroke_slice(name,source,output,start,duration,points,delay)
     if name in ['pixelate-region','blend-overlay']:
         from .region_overlay import apply as overlay
         return overlay(name,source,output,start,duration,region,second,intensity,blend_mode)

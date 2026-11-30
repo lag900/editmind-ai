@@ -14,7 +14,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **33 actions: 13 base/utility/temporal actions and 20 move recipes**.
+There are **35 actions: 13 base/utility/temporal actions and 22 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -24,6 +24,8 @@ Three HyperFrames scene templates remain a separate backend.
 
 | Action | Behavior and limits |
 |---|---|
+| `stroke-reveal` | Supplied 2-12 normalized points draw in order over 24 steps during first60% of interval, then hold. Fixed coordinates, no tracking. |
+| `time-slice` | Three vertical strips show current / delayed / twice-delayed picture. Intentionally breaks face/time continuity; audio remains original. |
 | `pixelate-region` | Fixed supplied rectangle is downsampled/nearest-upscaled during interval. No tracking or guarantee of anonymity. Inspect every frame before disclosure. |
 | `blend-overlay` | Supplied second video fits/pads and blends full-frame in RGB screen or multiply mode. Source0 audio only, can double faces/change brightness. |
 | `pan-scan` | Constant-size supplied crop eases from X/Y to end X/Y, holds before/after interval. Equal width/height fractions preserve aspect ratio. No tracking. |
@@ -201,3 +203,9 @@ before/after. It is not a ready-to-share anonymized clip. `move blend-overlay
 --second layer.mp4 --blend-mode screen` uses intensity/2 opacity, capped at1.
 The layer starts at0 at the accent start. Screen/multiply are modes of this one
 action, not separate effects. No second-source audio is used.
+
+`move stroke-reveal --points '[[0.1,0.8],[0.3,0.6],[0.7,0.4]]'` draws a supplied
+polyline, not recognized handwriting. Coordinates are fixed and can cover faces.
+`move time-slice --start 1 --duration 2 --delay .3` requires .05-1s delay and
+start >= twice the delay. Delayed strips do not lip-sync with the unchanged
+source audio. Both are opt-in effects, not continuity repair.

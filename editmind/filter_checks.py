@@ -23,7 +23,7 @@ def installed():
 def required(tool,effect=None):
     # Deliberately scoped to distinctive recipe filters. Generic decode/encode,
     # formats, expressions, options and external pipelines are not certified.
-    mapping={'pixelate-region':{'crop','scale','overlay'},'blend-overlay':{'blend','tpad','scale'},
+    mapping={'stroke-reveal':{'overlay'},'time-slice':{'crop','hstack','overlay','setpts'},'pixelate-region':{'crop','scale','overlay'},'blend-overlay':{'blend','tpad','scale'},
         'light-leak':{'geq'},'halftone':{'geq','blend'},'lens-pulse':{'lenscorrection','sendcmd','fps'},
         'posterize-pulse':{'lutrgb','blend'},'motion-trail':{'tmix','blend'},'chroma-key':{'chromakey','overlay','blend'},
         'pan-scan':{'crop','scale'},'focus-window':{'lut','blend'},'progress-bar':{'geq','overlay','drawbox'},
