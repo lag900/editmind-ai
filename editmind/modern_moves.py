@@ -5,7 +5,7 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','exposure-flash':'White exposure flash','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','exposure-flash':'White exposure flash','hue-spin':'Eased hue rotation pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
@@ -143,6 +143,13 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
             f"[clean][treated]blend=all_expr='if(between(T,{start},{end}),A*(1-{pulse})+B*{pulse},A)',format=yuv420p[v]")
         run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+    elif name=='hue-spin':
+        degrees=min(360,180*intensity)
+        vf=f"hue=h='{degrees}*pow(sin(PI*(t-{start})/{duration}),2)*between(t,{start},{end})'"
+        run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
+                    '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+        return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
+                'review':f'Whole-picture hue rotates up to {degrees:g} degrees at peak then returns. Skin/clothing colors change; not correction.','crop':'none'}
     elif name=='motion-trail':
         vf=f"split=2[clean][trail];[trail]tmix=frames=4:weights='1 2 3 6'[ghost];[clean][ghost]blend=all_expr='if(between(T,{start},{end}),B,A)'"
         run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
