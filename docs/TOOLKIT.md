@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **67 actions: 18 base/utility/temporal actions and 49 move recipes**.
+There are **68 actions: 18 base/utility/temporal actions and 50 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus 13
 authored compositions (33 choices)**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -67,6 +67,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `beat-zoom` | Center zoom driven by RMS loudness of the first audio stream measured locally in the interval (attack 40 ms, release 140 ms; 95th percentile = full zoom, 10% per intensity unit). Follows loudness only, not beats/words/speaker; noise or music drives it too. Crops edges. Crops the coded frame, so rotated or anamorphic input is not audited. Refuses audio below -55 dBFS. |
 | `beat-shake` | Camera shake whose size follows the same local RMS loudness envelope as `beat-zoom`: zoom up to 14% per intensity unit with seeded random offsets that stay inside the zoom margin, so no black edges. Follows loudness only, not beats/words/speaker; noise or music drives it too. Crops edges; coded frame only, rotated or anamorphic input not audited. Refuses audio below -55 dBFS. |
 | `beat-glow` | Brightness (up to +0.12 per intensity unit) and saturation (up to +35%) follow the same local RMS loudness envelope as `beat-zoom`, via FFmpeg `eq`. Follows loudness only, not beats/words/speaker; noise or music drives it too. Highlights can clip. Refuses audio below -55 dBFS. |
+| `beat-split` | Red and blue planes shift apart horizontally by up to 1.2% of width per intensity unit, following the same local RMS loudness envelope as `beat-zoom`, via `rgbashift`. Follows loudness only, not beats/words/speaker; noise or music drives it too. Colour fringes at edges. Refuses audio below -55 dBFS. |
 | `shear-pulse` | Rows lean sideways (top one way, bottom the other, up to 4% of width per side per intensity unit), eased in/out. Edges clamp; not a rolling-shutter simulation. |
 | `ghost-zoom` | Enlarged center-cropped copy (8% larger per intensity unit) fades over the original, 55% at peak. Faces show a double outline; not a true zoom. |
 | `echo-pulse` | Two soft repeats (180 and 360 ms) crossfaded in/out over the interval; first audio stream only, video copied. Repeats can blur speech; not reverb or noise removal. |

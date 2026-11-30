@@ -72,3 +72,25 @@ def apply_glow(source,output,start,duration,intensity=1):
     return {'tool':'beat-glow','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
             'reference_dbfs':round(peak,1),'max_brightness':round(.12*intensity*float(env.max()),3),
             'review':'Brightness (up to +0.12 per intensity unit) and saturation (up to +35%) follow first-audio-stream RMS loudness, 95th percentile = full effect. Follows loudness, not beats, words or speaker. Noise or music will drive it too. Highlights can clip.'}
+
+
+def apply_split(source,output,start,duration,intensity=1):
+    """Loudness-driven chromatic split: red and blue planes shift apart horizontally."""
+    destination(output,source);info=probe(source)
+    if not info.has_audio:raise ValueError('source audio required')
+    if not all(math.isfinite(x) for x in [start,duration,intensity]) or start<0 or not .5<=duration<=30 or start+duration>info.duration:
+        raise ValueError('interval outside source; duration .5-30s')
+    if not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
+    env,peak=loudness_envelope(source,start,duration)
+    px=max(1,info.width*.012*intensity)
+    with tempfile.TemporaryDirectory(prefix='editmind-react-') as work:
+        cmds=Path(work)/'split.txt';lines=[]
+        for i,e in enumerate(env):
+            d=int(round(px*float(e)));t=start+i/FPS
+            lines.append(f'{t:.6f} rgbashift@s rh {-d}; {t:.6f} rgbashift@s bh {d};')
+        t=start+len(env)/FPS;lines.append(f'{t:.6f} rgbashift@s rh 0; {t:.6f} rgbashift@s bh 0;')
+        cmds.write_text('\n'.join(lines)+'\n')
+        run_ffmpeg(['-i',source,'-vf',f"fps={FPS},sendcmd=f='{cmds}',rgbashift@s=rh=0:bh=0",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
+    return {'tool':'beat-split','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
+            'reference_dbfs':round(peak,1),'max_shift_px':int(round(px*float(env.max()))),
+            'review':'Red and blue planes shift apart horizontally (up to 1.2% of width per intensity unit) following first-audio-stream RMS loudness, 95th percentile = full effect. Follows loudness, not beats, words or speaker. Noise or music will drive it too. Colour fringes at edges.'}
