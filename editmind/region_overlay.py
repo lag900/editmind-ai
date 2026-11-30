@@ -26,8 +26,14 @@ def apply(name,source,output,start,duration,region=None,second=None,intensity=1,
     elif name=='blend-overlay':
         if blend_mode not in ['screen','multiply']:raise ValueError('blend mode must be screen or multiply')
         if not second or probe(second).duration<duration:raise ValueError('second video must cover blend duration')
+        from .display_geometry import dimensions
+        w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
+        bw,bh=dimensions(probe(second),w,h)
+        # Even-rounded base canvas may differ by under2px from ideal aspect.
+        # Snap an effectively identical fit instead of adding a false stripe.
+        if abs(bw-w)<=2 and abs(bh-h)<=2:bw,bh=w,h
         opacity=min(1,intensity*.5)
-        f=(f'[0:v]format=gbrp[base];[1:v]trim=duration={duration},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=decrease,'
+        f=(f'[0:v]scale={w}:{h},setsar=1,format=gbrp[base];[1:v]trim=duration={duration},setpts=PTS-STARTPTS,scale={bw}:{bh},'
            f'pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=gbrp,tpad=start_mode=clone:start_duration={start}:stop_mode=clone:stop_duration={info.duration}[layer];'
            f"[base][layer]blend=all_mode={blend_mode}:all_opacity={opacity}:enable='between(t,{start},{end})',format=yuv420p[v]")
         inputs=['-i',source,'-i',second]

@@ -87,3 +87,21 @@ def test_inset_and_logo_anamorphic_display_geometry(tmp_path):
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','0.8','-i',str(out),'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(info.height,info.width,3)
         yy,xx=np.where(a.mean(axis=2)>220)
         assert abs((xx.max()-xx.min()+1)/(yy.max()-yy.min()+1)-16/9)<.15
+
+
+def test_blend_and_key_anamorphic_not_false_pillars(tmp_path):
+    import subprocess
+    import numpy as np
+    from editmind.modern_moves import apply
+    from editmind.media import probe
+    src=tmp_path/'green.mp4';second=tmp_path/'white.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x00ff00:s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=white:s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(second)],check=True)
+    for name in ['blend-overlay','chroma-key']:
+        out=tmp_path/f'{name}.mp4'
+        apply(name,str(src),str(out),.2,1.6,second=str(second),intensity=2,similarity=.2)
+        info=probe(str(out));assert info.raw['streams'][0]['sample_aspect_ratio']=='1:1'
+        assert abs(info.width/info.height-16/9)<.02
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','0.8','-i',str(out),'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(info.height,info.width,3)
+        assert a[:,4:12].mean()>235 and a[:,-12:-4].mean()>235
+        assert a[:2].mean()>235 and a[-2:].mean()>235

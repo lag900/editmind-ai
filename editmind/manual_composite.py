@@ -27,10 +27,16 @@ def apply(name,source,output,start,duration,second=None,region=None,pan_end=None
         if not re.fullmatch('[0-9a-fA-F]{6}',key_color):raise ValueError('key color must be six hex digits, e.g.00ff00')
         if not all(math.isfinite(v) for v in [similarity,key_blend]) or not .001<=similarity<=.5 or not 0<=key_blend<=.5:
             raise ValueError('similarity .001-.5 and blend0-.5 required')
-        vf=(f'[1:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[bg];'
-            f'[0:v]format=yuva420p,chromakey=0x{key_color}:{similarity}:{key_blend}[fg];'
+        from .display_geometry import dimensions
+        w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
+        bw,bh=dimensions(probe(second),w,h)
+        # Even-rounded base canvas may differ by under2px from ideal aspect.
+        # Snap an effectively identical fit instead of adding a false stripe.
+        if abs(bw-w)<=2 and abs(bh-h)<=2:bw,bh=w,h
+        vf=(f'[0:v]scale={w}:{h},setsar=1,split=2[original][foreground];[1:v]scale={bw}:{bh},pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[bg];'
+            f'[foreground]format=yuva420p,chromakey=0x{key_color}:{similarity}:{key_blend}[fg];'
             f"[bg][fg]overlay=eof_action=pass:enable='between(t,{start},{end})'[keyed];"
-            f'[0:v][keyed]blend=all_expr=\'if(between(T,{start},{end}),B,A)\',format=yuv420p[v]')
+            f'[original][keyed]blend=all_expr=\'if(between(T,{start},{end}),B,A)\',format=yuv420p[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',vf,'-map','[v]','-map','0:a?','-t',info.duration,
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
         review='Supplied color key only. Removes matching clothing/objects too. No segmentation, automatic color selection, spill cleanup or hair guarantee.'
