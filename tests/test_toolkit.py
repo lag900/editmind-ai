@@ -23,7 +23,7 @@ def test_every_transition_really_renders(pair,name):
 
 
 def test_catalog_does_not_claim_two_hundred():
-    c=catalog();assert len(c['transitions'])==24
+    c=catalog();assert len(c['transitions'])==29
     assert len(set(TRANSITIONS.values()))==20
     assert c['planned_transition_target']==200
 
@@ -163,3 +163,21 @@ def test_luma_audio_and_invalid_image(tmp_path):
     with pytest.raises(ValueError,match='PNG/JPEG'):
         transition(*sources,str(tmp_path/'bad.mp4'),'luma-reveal',matte=str(invalid))
     assert not (tmp_path/'bad.mp4').exists()
+
+
+@pytest.mark.parametrize('name',['clock-wipe','wavy-wipe','diamond-iris','glitch-blocks','checker-flip'])
+def test_expression_transitions_progress_and_endpoints(tmp_path,name):
+    import numpy as np
+    sources=[]
+    for i,color in enumerate(['red','blue']):
+        p=str(tmp_path/f'{i}.mp4')
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'color={color}:s=160x90:r=30:d=2','-c:v','libx264',p],check=True);sources.append(p)
+    out=str(tmp_path/'j.mp4');result=transition(*sources,out,name,seconds=.8,length=2,width=160,height=90)
+    assert abs(result['duration']-3.2)<.04
+    def frame(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3).astype(float)
+    assert frame(1)[...,0].mean()>230 and frame(2.2)[...,2].mean()>230
+    blue=[frame(t)[...,2].mean() for t in (1.3,1.5,1.7,1.9)]
+    assert blue[-1]>blue[0]+10 and blue==sorted(blue)
+    for t in (1.5,1.7):
+        im=frame(t);assert (np.max(im,axis=2)>150).mean()>.93  # hard edges only; no black wedges

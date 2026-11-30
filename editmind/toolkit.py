@@ -23,7 +23,15 @@ TRANSITIONS = {
 }
 
 
-MODERN_TRANSITIONS = {'luma-reveal':'Reveal ordered by supplied static grayscale image','zoom-through':'Eased center zoom with hard source swap at peak','tile-reveal':'Twelve staggered tiles reveal incoming source','whip-pan': 'Slide with brief box-blur window, not optical motion blur'}
+MODERN_TRANSITIONS = {'luma-reveal':'Reveal ordered by supplied static grayscale image','zoom-through':'Eased center zoom with hard source swap at peak','tile-reveal':'Twelve staggered tiles reveal incoming source','whip-pan': 'Slide with brief box-blur window, not optical motion blur',
+ 'clock-wipe':'Clockwise angular sweep from top reveals incoming source','wavy-wipe':'Left-to-right reveal with a sine-wavy edge',
+ 'diamond-iris':'Diamond-shaped iris opens from center','glitch-blocks':'Sixteen-by-nine blocks swap in pseudo-random order','checker-flip':'Checkerboard cells swap in two staggered phases'}
+EXPR_TRANSITIONS={
+ 'clock-wipe':"if(lt(mod(atan2(X-W/2,H/2-Y)/(2*PI)+1,1),1-P),B,A)",
+ 'wavy-wipe':"if(lt(X/W,(1-P)*1.2-0.1+0.05*sin(Y/H*18)),B,A)",
+ 'diamond-iris':"if(lt(abs(X-W/2)/W+abs(Y-H/2)/H,(1-P)*1.02),B,A)",
+ 'glitch-blocks':"if(gt((1-P)*1.06,mod(floor(X/W*16)*7+floor(Y/H*9)*13+floor(X/W*16)*floor(Y/H*9)*5,17)/17),B,A)",
+ 'checker-flip':"if(eq(mod(floor(X/W*8)+floor(Y/H*6),2),0),if(gt(1-P,0.3),B,A),if(gt(1-P,0.7),B,A))"}
 
 
 def catalog():
@@ -135,6 +143,8 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
         rank='mod(floor(X/W*4)*5+floor(Y/H*3)*4,12)'
         expr=f'if(gte(1-P,({rank}+0.5)/12),B,A)'
         filt.append(f"[v0][v1]xfade=transition=custom:duration={seconds}:offset={length-seconds}:expr='{expr}'[v]")
+    elif name in EXPR_TRANSITIONS:
+        filt.append(f"[v0][v1]xfade=transition=custom:duration={seconds}:offset={length-seconds}:expr='{EXPR_TRANSITIONS[name]}'[v]")
     elif name=='whip-pan':
         filt.append(f'[v0][v1]xfade=transition=slideleft:duration={seconds}:offset={length-seconds}[joined]')
         filt.append(f"[joined]boxblur=luma_radius=12:luma_power=1:chroma_radius=6:chroma_power=1:enable='between(t,{length-seconds+.05},{length-.05})'[v]")

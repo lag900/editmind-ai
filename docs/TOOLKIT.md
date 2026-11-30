@@ -16,8 +16,8 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 ## Implemented inventory
 
 There are **64 actions: 18 base/utility/temporal actions and 46 move recipes**.
-The transition action separately offers **20 FFmpeg xfade built-ins plus four
-authored compositions**. These are not 200 distinct working effects.
+The transition action separately offers **20 FFmpeg xfade built-ins plus nine
+authored compositions (29 choices)**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
 
@@ -170,7 +170,11 @@ face cross-dissolve, but the source/framing jumps at peak and edges are cropped.
 Dark pixels reveal first, using hard threshold edges. Grayscale matte is
 stretched to output dimensions. Not a video matte, tracking or downloaded pack.
 `tile-reveal` replaces twelve rectangular cells in a staggered order. It
-intentionally fragments people/lines. These are authored compositions over
+intentionally fragments people/lines. `clock-wipe` (clockwise sweep from top),
+`wavy-wipe` (sine-edged left-to-right), `diamond-iris`, `glitch-blocks` (16x9
+pseudo-random blocks) and `checker-flip` (two-phase checkerboard) are
+expression-based reveals with hard edges, no soft feathering; hard edges can
+show slight 4:2:0 chroma bleed. These are authored compositions over
 FFmpeg, not new shaders or optical motion blur. Audio uses FFmpeg default
 triangular crossfade curves when both sources have audio. No listening-based
 mix approval is implied. Blends can double faces. Distortion/brightness treatments
