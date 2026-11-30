@@ -63,3 +63,41 @@ it does not just announce success from installed imports. It covers selected
 recent recipes, not all actions or every option. Temporary test media is removed.
 No user footage, models or network access are needed. It is not a visual, speech,
 GPU-performance or real-time quality test. A failure exits nonzero.
+
+## Measured footprint
+
+Measured on one Linux machine, Python 3.10.12, pip with network, from a fresh
+`git clone` of this repository. Sizes are on-disk (`du -sh`). Your machine and
+Python version will differ a little. Windows was not measured.
+
+| What | Size | Notes |
+| --- | --- | --- |
+| Fresh clone (code, tests, docs, bundled font) | 23 MB | 15 MB of it is `.git` history |
+| Toolkit venv (`requirements-toolkit.txt`) | 105 MB | numpy 68 MB, Pillow 18 MB, pip + setuptools 18 MB |
+| Same packages without a venv (`pip install --target`) | 86 MB | pip and setuptools left out; run with `PYTHONPATH` |
+| Full-pipeline venv (`requirements-local.txt` only) | 795 MB | faster-whisper stack, onnxruntime, opencv, scipy, av |
+
+So the toolkit packages are about 87% smaller than the full-pipeline packages
+(105 MB vs 795 MB). The 795 MB figure is only the Python packages in
+`requirements-local.txt`. `scripts/setup_local.sh` also installs torch and
+transformers, and downloads matting weights, a sound/transition library and ASR
+models. Those were not measured, so the real full-install gap is larger and
+unknown. FFmpeg is a system package and is not counted in any row.
+
+A fresh clone with the 105 MB toolkit venv ran 170 toolkit tests (all the toolkit
+and move tests), and `toolkit_doctor --smoke` passed with `ready: true`, with no
+assets folder, model, or network. Peak memory of FFmpeg children on a 5 s
+1280x720 clip stayed under 125 MB for `beat-zoom` and under 315 MB for
+`audio-visualizer`. Those are upper bounds from the largest child process, not
+a per-tool profile.
+
+## What the small install costs
+
+- No transcription, so no captions, no word timings and no caption accuracy
+  checks. Cut-gaps stays, but it uses only audio level, not words.
+- No model-based matting, face detection or OpenCV paths.
+- No torch or CUDA. Renders use CPU FFmpeg.
+- The remaining size is mostly NumPy (68 MB), which is used by cut-gaps, the
+  loudness-driven moves and several temporal tools. Removing it would mean
+  rewriting those; I did not, and I have no measurement of what that would save
+  beyond that number.
