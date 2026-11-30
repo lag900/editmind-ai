@@ -495,3 +495,16 @@ def test_echo_pulse_adds_repeats_only_inside_interval(tmp_path):
     x=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vn','-ac','1','-ar','16000','-f','s16le','pipe:1']),np.int16).astype(float)
     def peak(a,b):return np.abs(x[int(a*16000):int(b*16000)]).max()
     assert peak(1.66,1.74)>1500 and peak(3.66,3.74)<600
+
+
+def test_ghost_zoom_overlays_enlarged_copy_then_resets(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'g.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,format=gray,geq=lum='if(between(X,140,180),255,0)',format=yuv420p",'-c:v','libx264','-crf','12',src],check=True)
+    apply('ghost-zoom',src,out,.5,1.0,intensity=2)
+    def row(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320)[90].astype(int)
+    a,b,c=row(.1),row(1.0),row(2.0)
+    assert abs(a-c).mean()<2
+    # Enlarged bar (16% wider) adds mid-gray halo just outside the original bar edge.
+    assert a[138]<10 and 40<b[138]<160 and b[160]>200

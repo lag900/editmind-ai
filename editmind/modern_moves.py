@@ -5,7 +5,7 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','exposure-flash':'White exposure flash','hue-spin':'Eased hue rotation pulse','channel-lag':'Temporal color-channel lag','scanlines':'CRT scanline pulse','solarize-pulse':'Eased solarize pulse','wave-ripple':'Travelling sine ripple','phone-filter':'Telephone-band audio pulse','echo-pulse':'Two-tap echo pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','exposure-flash':'White exposure flash','hue-spin':'Eased hue rotation pulse','channel-lag':'Temporal color-channel lag','scanlines':'CRT scanline pulse','solarize-pulse':'Eased solarize pulse','wave-ripple':'Travelling sine ripple','phone-filter':'Telephone-band audio pulse','echo-pulse':'Two-tap echo pulse','ghost-zoom':'Ghost zoom overlay pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
@@ -114,7 +114,7 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
               '[a][b]hstack=shortest=1[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',filt,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,other.duration),output])
-    elif name in ('lens-pulse','posterize-pulse','negative-flash','exposure-flash','solarize-pulse'):
+    elif name in ('lens-pulse','posterize-pulse','negative-flash','exposure-flash','solarize-pulse','ghost-zoom'):
         # Two spatial/color treatments, not extra temporal-echo variants.
         pulse=f'pow(sin(PI*(T-{start})/{duration}),2)'
         if name=='lens-pulse':
@@ -136,6 +136,10 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
             peak=min(.9,.45*intensity)
             pulse=f'{peak}*min(1,(T-{start})/.04)*pow(max(0,1-(T-{start})/{duration}),2)'
             treatment="format=gbrp,lutrgb=r='255':g='255':b='255'"
+        elif name=='ghost-zoom':
+            factor=1+.08*intensity;ew=int(w*factor/2+1)*2;eh=int(h*factor/2+1)*2
+            pulse=f'0.55*pow(sin(PI*(T-{start})/{duration}),2)'
+            treatment=f'scale={ew}:{eh},crop={w}:{h}'
         elif name=='solarize-pulse':
             treatment="format=gbrp,lutrgb=r='if(gt(val,128),511-val*2,val*2)':g='if(gt(val,128),511-val*2,val*2)':b='if(gt(val,128),511-val*2,val*2)'"
         elif name=='negative-flash':
@@ -205,6 +209,9 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
     if name=='exposure-flash':
         return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
                 'review':f'White flash: 40ms rise, eased decay, peak {min(.9,.45*intensity)*100:.0f}% white. Briefly hides content; not exposure correction.','crop':'none'}
+    if name=='ghost-zoom':
+        return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
+                'review':f'Enlarged copy ({(1+.08*intensity-1)*100:.0f}% larger) fades over the original, 55% at peak. Faces show a double outline; not a true zoom.','crop':'center-crop of the ghost copy only; base picture unchanged'}
     if name=='solarize-pulse':
         return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
                 'review':'Eased solarize (tent curve, bright tones fold back) at peak, then original returns. Highlights invert; not color correction.','crop':'none'}
