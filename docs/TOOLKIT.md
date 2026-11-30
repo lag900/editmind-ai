@@ -16,8 +16,8 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 ## Implemented inventory
 
 There are **70 actions: 18 base/utility/temporal actions, 50 move recipes and 2 chained presets (recipes of existing tools, not new effects)**.
-The transition action separately offers **20 FFmpeg xfade built-ins plus 13
-authored compositions (33 choices)**. These are not 200 distinct working effects.
+The transition action separately offers **25 FFmpeg xfade built-ins plus 13
+authored compositions (38 choices)**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
 
@@ -164,10 +164,12 @@ python -m editmind.toolkit logo-overlay input.mp4 supplied.png output.mp4 --star
 python -m editmind.toolkit export-frame input.mp4 output.png --start 1.5
 ```
 
-The 20 built-ins are crossfade, wipe, slide, squeeze, grayscale-fade, distance,
+The 25 built-ins are crossfade, wipe, slide, squeeze, grayscale-fade, distance,
 dip-black, flash-white, radial, smooth-push, iris-open, iris-close,
-vertical-open, horizontal-open, dissolve, pixelate, diagonal, slices, blur and
-wind. `whip-pan` is a slide plus brief box blur. `zoom-through` eases into a 2.2x
+vertical-open, horizontal-open, dissolve, pixelate, diagonal, slices, blur,
+wind, zoom-in, circle-crop, rect-crop, cover and reveal. `circle-crop` and `rect-crop`
+shrink the outgoing clip to a point on black before the next clip grows, so
+they pass through black. `zoom-in` passes through a flat grey frame. `whip-pan` is a slide plus brief box blur. `zoom-through` eases into a 2.2x
 center crop, swaps source at the overlap midpoint, then eases out. There is no
 face cross-dissolve, but the source/framing jumps at peak and edges are cropped.
 `luma-reveal --matte supplied.png` uses a local static PNG/JPEG up to 16MP.

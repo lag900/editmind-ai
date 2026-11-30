@@ -23,8 +23,8 @@ def test_every_transition_really_renders(pair,name):
 
 
 def test_catalog_does_not_claim_two_hundred():
-    c=catalog();assert len(c['transitions'])==33
-    assert len(set(TRANSITIONS.values()))==20
+    c=catalog();assert len(c['transitions'])==38
+    assert len(set(TRANSITIONS.values()))==25
     assert c['planned_transition_target']==200
 
 

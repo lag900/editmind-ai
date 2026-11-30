@@ -20,6 +20,7 @@ TRANSITIONS = {
  'vertical-open':'vertopen', 'horizontal-open':'horzopen', 'dissolve':'dissolve',
  'pixelate':'pixelize', 'diagonal':'diagtl', 'slices':'hlslice',
  'blur':'hblur', 'wind':'hlwind',
+ 'zoom-in':'zoomin', 'circle-crop':'circlecrop', 'rect-crop':'rectcrop', 'cover':'coverleft', 'reveal':'revealup',
 }
 
 
