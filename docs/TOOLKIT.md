@@ -10,6 +10,7 @@ python -m editmind.toolkit catalog
 The UI listens only on http://127.0.0.1:8765 and uses the same functions as the
 CLI. Enter a local source path, choose an action, check its settings, then Run.
 No media uploads. The service must stay running for jobs and local playback.
+Refresh recovers the latest job and its settings while this server stays running, including completed playback. The Recover button retries after a connection interruption. Inputs lock during work so they cannot misrepresent the running request. No restart persistence, cancellation or remaining-time estimate. Recovery leaves output blank so a later run gets a new path rather than replacing an existing file.
 For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory

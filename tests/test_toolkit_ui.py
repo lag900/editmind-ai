@@ -29,11 +29,17 @@ def test_local_ui_runs_action_and_denies_unauthorized_post(tmp_path):
         badhost=urllib.request.Request(base,headers={'Host':'attacker.invalid'})
         with pytest.raises(urllib.error.HTTPError) as denied:urllib.request.urlopen(badhost)
         assert denied.value.code==403
+        with pytest.raises(urllib.error.HTTPError) as denied:urllib.request.urlopen(base+'/jobs')
+        assert denied.value.code==403
         body={'tool':'impact-shake','source':str(src),'output':str(out),'start':.5,'duration':.5,'intensity':.75}
         req=urllib.request.Request(base+'/run',data=json.dumps(body).encode(),headers={'X-EditMind-Token':token,'Content-Type':'application/json'})
         result=json.load(urllib.request.urlopen(req,timeout=15))
         assert result['status']=='queued'
         job=result['job']
+        listing=json.load(urllib.request.urlopen(urllib.request.Request(base+'/jobs',headers={'X-EditMind-Token':token})))
+        assert listing['jobs'][-1]['job']==job
+        assert listing['jobs'][-1]['tool']=='impact-shake'
+        assert listing['jobs'][-1]['output']==str(out)
         for _ in range(100):
             req=urllib.request.Request(base+'/job/'+job,headers={'X-EditMind-Token':token})
             result=json.load(urllib.request.urlopen(req,timeout=5))

@@ -118,6 +118,9 @@ def serve(port=8765,open_browser=True):
                             self.wfile.write(data);remaining-=len(data)
                 except (BrokenPipeError,ConnectionResetError):pass
                 return
+            if self.path=='/jobs':
+                if self.headers.get('X-EditMind-Token')!=token:self.reply('{}',403);return
+                self.reply(json.dumps({'jobs':[{'job':k,'status':v['status'],'tool':v.get('tool'),'output':v.get('output')} for k,v in jobs.items()]}));return
             if self.path.startswith('/job/'):
                 if self.headers.get('X-EditMind-Token')!=token:self.reply('{}',403);return
                 self.reply(json.dumps(jobs.get(self.path[5:],{'error':'unknown job'})));return
@@ -147,17 +150,17 @@ def serve(port=8765,open_browser=True):
                 if not work_lock.acquire(blocking=False):
                     self.reply(json.dumps({'error':'a render is already running; wait for it to finish'}),409);return
                 key=secrets.token_urlsafe(16)
-                jobs[key]={'job':key,'status':'queued','stage':'waiting for local worker','source':source_facts}
+                jobs[key]={'job':key,'status':'queued','stage':'waiting for local worker','request':d.copy(),'source':source_facts,'tool':d['tool'],'output':str(Path(d['output']).resolve())}
                 def worker():
                     try:
-                        jobs[key]={'job':key,'status':'running','stage':'rendering locally'}
+                        jobs[key]={'job':key,'status':'running','stage':'rendering locally','request':d.copy(),'tool':d['tool'],'output':str(Path(d['output']).resolve())}
                         result=execute(d)
                         result['output']=str(Path(d['output']).resolve())
                         result['preflight']=source_facts
                         if 'status' in result:result['outcome']=result.pop('status')
-                        jobs[key]={**result,'job':key,'status':'complete'}
+                        jobs[key]={**result,'request':d.copy(),'job':key,'status':'complete'}
                     except Exception as error:
-                        jobs[key]={'job':key,'status':'failed','error':str(error)}
+                        jobs[key]={'job':key,'status':'failed','request':d.copy(),'tool':d['tool'],'output':str(Path(d['output']).resolve()),'error':str(error)}
                     finally:work_lock.release()
                 threading.Thread(target=worker,daemon=True).start()
                 self.reply(json.dumps({'job':key,'status':'queued'}),202)
