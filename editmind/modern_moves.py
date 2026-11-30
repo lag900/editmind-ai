@@ -5,7 +5,7 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
@@ -111,7 +111,7 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
               '[a][b]hstack=shortest=1[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',filt,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,other.duration),output])
-    elif name in ('lens-pulse','posterize-pulse'):
+    elif name in ('lens-pulse','posterize-pulse','negative-flash'):
         # Two spatial/color treatments, not extra temporal-echo variants.
         pulse=f'pow(sin(PI*(T-{start})/{duration}),2)'
         if name=='lens-pulse':
@@ -129,6 +129,8 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
             return {'tool':name,'output':output,'duration':probe(output).duration,
                     'audio':'source0 copied, no added sound','review':'Manual radial warp, bends faces/lines. 30fps coefficient updates, not optical lens simulation.',
                     'crop':'Inward sampling stretches edges; content geometry changes.'}
+        elif name=='negative-flash':
+            treatment="format=gbrp,lutrgb=r='negval':g='negval':b='negval'"
         else:
             levels=max(3,round(9-3*intensity))
             expr=f'round(val/255*{levels-1})*255/{levels-1}'
@@ -157,6 +159,9 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
             vf=f"rgbashift=rh={round(7*intensity)}:bh={-round(7*intensity)}:edge=smear:enable='{enable}'"
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+    if name=='negative-flash':
+        return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
+                'review':'Eased full RGB inversion at peak, then original returns. Faces turn negative; intentional, not color correction.','crop':'none'}
     if name=='posterize-pulse':
         return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
                 'review':f'{levels} quantized levels per RGB channel at peak; intentional banding and skin-color changes, not correction.','crop':'none'}

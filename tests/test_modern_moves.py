@@ -121,7 +121,7 @@ def test_graphics_pixels_match_region_and_progress(tmp_path):
     assert colored(frame(progress,2.8))<10
 
 
-@pytest.mark.parametrize('name',['lens-pulse','posterize-pulse'])
+@pytest.mark.parametrize('name',['lens-pulse','posterize-pulse','negative-flash'])
 def test_spatial_pulse_changes_peak_and_resets(tmp_path,name):
     import numpy as np
     source=str(tmp_path/'grid.mp4');out=str(tmp_path/'out.mp4')
@@ -384,3 +384,13 @@ def test_letterbox_masks_not_squeeze_and_ink_mapping(tmp_path):
 
 def test_ink_rejects_invalid_hex(source,tmp_path):
     with pytest.raises(ValueError):apply('ink-map',source,str(tmp_path/'bad.mp4'),key_color='red')
+
+
+def test_negative_flash_inverts_at_peak(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'s.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0xc86428:s=160x90:r=30:d=3','-c:v','libx264','-crf','12',src],check=True)
+    apply('negative-flash',src,out,.5,1.0)
+    def px(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3);return a[45,80].astype(float)
+    assert abs(px(.1)-[200,100,40]).max()<12 and abs(px(1.0)-[55,155,215]).max()<14 and abs(px(2.0)-[200,100,40]).max()<12

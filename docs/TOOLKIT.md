@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **53 actions: 18 base/utility/temporal actions and 35 move recipes**.
+There are **54 actions: 18 base/utility/temporal actions and 36 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -76,6 +76,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `light-leak` | Procedural warm light stripe travels left-to-right with eased gain. Changes highlights/skin, not exposure repair or optical simulation. |
 | `halftone` | Luminance-driven monochrome ink-dot grid at peak, one sample per cell. Detail is intentionally lost; not an accurate print model. |
 | `lens-pulse` | Pulsed radial warp with 30fps coefficient updates, at most 10s. Bends faces/lines and stretches edge geometry, not optical lens simulation. |
+| `negative-flash` | Eased full RGB inversion at peak, blended back to original. Faces turn negative; not color correction. |
 | `posterize-pulse` | Eased reduction to 3-8 levels per RGB channel. Intentional banding/skin-color changes, not color correction. |
 | `punch-zoom` | Eased center zoom pulse, up to 12% at default intensity. Crops edges. |
 | `impact-shake` | Decaying offset with smeared edge padding. Manual accent. |
