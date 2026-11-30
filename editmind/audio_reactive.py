@@ -52,3 +52,23 @@ def apply(source,output,start,duration,intensity=1,shake=False):
     return {'tool':'beat-shake' if shake else 'beat-zoom','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
             'reference_dbfs':round(peak,1),'max_zoom':round(1+(.14 if shake else .10)*intensity*float(env.max()),3),
             'review':('Camera shake (random offsets inside the zoom margin, seeded) scaled by ' if shake else 'Center zoom follows ')+' first-audio-stream RMS loudness (attack 40ms, release 140ms), 95th percentile in the interval = full zoom. Follows loudness, not beats, words or speaker. Noise or music will drive it too. Crops edges.'}
+
+
+def apply_glow(source,output,start,duration,intensity=1):
+    """Loudness-driven exposure lift: eq brightness/contrast follow the envelope."""
+    destination(output,source);info=probe(source)
+    if not info.has_audio:raise ValueError('source audio required')
+    if not all(math.isfinite(x) for x in [start,duration,intensity]) or start<0 or not .5<=duration<=30 or start+duration>info.duration:
+        raise ValueError('interval outside source; duration .5-30s')
+    if not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
+    env,peak=loudness_envelope(source,start,duration)
+    with tempfile.TemporaryDirectory(prefix='editmind-react-') as work:
+        cmds=Path(work)/'glow.txt';lines=[]
+        for i,e in enumerate(env):
+            t=start+i/FPS;lines.append(f'{t:.6f} eq@g brightness {.12*intensity*float(e):.4f}; {t:.6f} eq@g saturation {1+.35*intensity*float(e):.4f};')
+        t=start+len(env)/FPS;lines.append(f'{t:.6f} eq@g brightness 0; {t:.6f} eq@g saturation 1;')
+        cmds.write_text('\n'.join(lines)+'\n')
+        run_ffmpeg(['-i',source,'-vf',f"fps={FPS},sendcmd=f='{cmds}',eq@g=brightness=0:saturation=1",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
+    return {'tool':'beat-glow','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
+            'reference_dbfs':round(peak,1),'max_brightness':round(.12*intensity*float(env.max()),3),
+            'review':'Brightness (up to +0.12 per intensity unit) and saturation (up to +35%) follow first-audio-stream RMS loudness, 95th percentile = full effect. Follows loudness, not beats, words or speaker. Noise or music will drive it too. Highlights can clip.'}

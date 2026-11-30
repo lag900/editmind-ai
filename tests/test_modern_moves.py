@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','beat-shake','callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','beat-shake','beat-glow','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -550,3 +550,12 @@ def test_beat_shake_moves_only_with_loudness(tmp_path):
     def fr(p,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',p,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320).astype(float)
     quiet=np.abs(fr(out,.5)-fr(src,.5)).mean();loud=np.abs(fr(out,1.4)-fr(src,1.4)).mean();after=np.abs(fr(out,2.8)-fr(src,2.8)).mean()
     assert loud>quiet*2 and after<3
+
+
+def test_beat_glow_brightens_only_when_loud(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'a.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"color=gray:s=160x90:r=30:d=3",'-f','lavfi','-i',"aevalsrc='if(between(t,1.0,1.8),0.6,0.02)*sin(2*PI*300*t)':s=16000:d=3",'-c:v','libx264','-crf','10','-c:a','aac','-t','3',src],check=True)
+    r=apply('beat-glow',src,out,.2,2.5,intensity=2);assert r['tool']=='beat-glow'
+    def m(p,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',p,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).mean()
+    assert m(out,1.4)>m(src,1.4)+15 and abs(m(out,.5)-m(src,.5))<8 and abs(m(out,2.8)-m(src,2.8))<3
