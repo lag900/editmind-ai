@@ -312,3 +312,28 @@ def test_grain_variance_and_thresholded_bloom(tmp_path):
         else:
             assert peak[75:105,130:138].mean()>base[75:105,130:138].mean()+2
             assert np.abs(peak[:30,:100]-base[:30,:100]).mean()<3
+
+
+def test_color_isolation_and_relief_pixel_evidence(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'patches.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x606060:s=320x180:r=30:d=3,drawbox=x=40:y=40:w=80:h=100:c=0x00ff00:t=fill,drawbox=x=200:y=40:w=80:h=100:c=red:t=fill','-c:v','libx264',src],check=True)
+    def f(path,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(float)
+    for name in ['color-isolate','emboss-relief']:
+        out=str(tmp_path/f'{name}.mp4');apply(name,src,out,.5,1)
+        assert np.abs(f(src,.2)-f(out,.2)).mean()<4
+        assert np.abs(f(src,2)-f(out,2)).mean()<4
+        peak=f(out,1)
+        if name=='color-isolate':
+            green=peak[65:115,60:100].mean(axis=(0,1));red=peak[65:115,220:260].mean(axis=(0,1))
+            assert green[1]>green[0]+100 and green[1]>green[2]+100
+            assert red.max()-red.min()<4
+        else:
+            assert np.abs(peak[:,:,0]-peak[:,:,1]).mean()<3
+            assert peak[:,37:43].std()>15
+            assert abs(peak[10:30,10:30].mean()-128)<5
+
+
+@pytest.mark.parametrize('key_color,similarity,key_blend',[('oops',.1,.05),('00ff00',float('nan'),.05),('00ff00',.1,2)])
+def test_color_isolate_rejects_bad_key(source,tmp_path,key_color,similarity,key_blend):
+    with pytest.raises(ValueError):apply('color-isolate',source,str(tmp_path/'bad.mp4'),key_color=key_color,similarity=similarity,key_blend=key_blend)

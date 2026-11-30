@@ -5,11 +5,14 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
 def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,title=None,placement=None,region=None,pan_end=None,key_color="00ff00",similarity=.1,key_blend=.05,blend_mode="screen",points=None,delay=.3):
+    if name in ['color-isolate','emboss-relief']:
+        from .color_relief import apply as color_relief
+        return color_relief(name,source,output,start,duration,intensity,key_color,similarity,key_blend)
     if name in ['luma-grain','highlight-bloom']:
         from .finish_accents import apply as finish
         return finish(name,source,output,start,duration,intensity)

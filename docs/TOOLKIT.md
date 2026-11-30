@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **47 actions: 18 base/utility/temporal actions and 29 move recipes**.
+There are **49 actions: 18 base/utility/temporal actions and 31 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -54,6 +54,8 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 
 | Action | Behavior and limits |
 |---|---|
+| `color-isolate` | Supplied RGB color range stays colored at peak while other colors become gray. Similar clothes/objects remain colored too. No subject selection/tracking. |
+| `emboss-relief` | Directional luminance convolution plus gray offset gives artificial raised edges. Loses color, can clip edges. Not depth/detail recovery. |
 | `luma-grain` | Seeded temporal luma noise with chroma noise off. Can be conspicuous at high intensity; adds encoding cost. Not recovered detail or physical film simulation. |
 | `highlight-bloom` | Thresholded RGB highlights blurred/added back as glow. Can clip highlights and wash skin. Not exposure repair, optical lens simulation or HDR. |
 | `edge-wire` | Monochrome edge wires on black at peak, intentionally loses face/texture detail. Often very dark. Not a drawing model or anonymity protection. |
