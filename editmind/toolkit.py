@@ -29,6 +29,8 @@ MODERN_TRANSITIONS = {'luma-reveal':'Reveal ordered by supplied static grayscale
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
+      {'id':'portrait-backdrop','label':'Portrait blurred-backdrop layout'},
+      {'id':'fade-edges','label':'Fade clip picture and sound edges'},
       {'id':'logo-overlay','label':'Overlay supplied logo','note':'Local PNG/JPEG, fixed corner'},
       {'id':'export-frame','label':'Export still frame','note':'Full-resolution PNG'},
       {'id':'instant-replay','label':'Repeat selected excerpt','note':'Source audio repeats, not a full-source edit'},
@@ -149,6 +151,9 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
 
 
 def simple(tool,source,output):
+    if tool in ['portrait-backdrop','fade-edges']:
+        from .delivery_tools import apply
+        return apply(tool,source,output)
     destination(output,source)
     if tool=='repair':
         import sys
@@ -179,7 +184,7 @@ def main():
     s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4);t.add_argument('--a-start',type=float,default=0);t.add_argument('--b-start',type=float,default=0);t.add_argument('--matte')
-    for name in ['repair','extract-audio','fit-720p','contact-sheet']:
+    for name in ['portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--points',type=json.loads);m.add_argument('--delay',type=float,default=.3);m.add_argument('--blend-mode',choices=['screen','multiply'],default='screen');m.add_argument('--pan-end',type=float,nargs=2);m.add_argument('--key-color',default='00ff00');m.add_argument('--similarity',type=float,default=.1);m.add_argument('--key-blend',type=float,default=.05);m.add_argument('--region',type=float,nargs=4,metavar=('X','Y','W','H'));m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()

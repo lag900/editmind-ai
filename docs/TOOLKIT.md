@@ -14,11 +14,21 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **37 actions: 13 base/utility/temporal actions and 24 move recipes**.
+There are **39 actions: 15 base/utility/temporal actions and 24 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
 Three HyperFrames scene templates remain a separate backend.
+
+### Delivery actions
+
+- `portrait-backdrop`: 720x1280 canvas with the whole foreground fitted centrally over an enlarged, cropped, blurred duplicate. Source audio unchanged. Not automatic subject tracking or a platform-safe-area guarantee.
+- `fade-edges`: picture fades from/to black and audio fades from/to silence at each clip edge, up to 0.4s (one third of duration for shorter clips). Keeps duration but re-encodes audio when present. Can hide speech near edges. Not speech-aware and not audio repair.
+
+```
+python -m editmind.toolkit portrait-backdrop input.mp4 portrait.mp4
+python -m editmind.toolkit fade-edges input.mp4 faded.mp4
+```
 
 ### Move recipes
 

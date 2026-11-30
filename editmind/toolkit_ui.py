@@ -12,7 +12,7 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
@@ -55,7 +55,7 @@ def serve(port=8765,open_browser=True):
         elif tool in ['perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
             result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'),[float(d.get(k,v)) for k,v in zip(['rx','ry','rw','rh'],[.1,.15,.4,.5])],[float(d.get('end_x',.2)),float(d.get('end_y',.2))],d.get('key_color','00ff00'),float(d.get('similarity',.1)),float(d.get('key_blend',.05)),d.get('blend_mode','screen'),json.loads(d['points']) if d.get('points') else None,float(d.get('delay',.3)))
-        elif tool in ['repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
+        elif tool in ['portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
         else:raise ValueError('unknown tool')
         if Path(d['output']).suffix.lower() in ['.mp4','.mov','.mkv']:
             if Path(d['output']).suffix.lower()=='.mp4':
