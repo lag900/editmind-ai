@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -520,3 +520,22 @@ def test_shear_pulse_leans_rows_opposite_ways_and_resets(tmp_path):
         return np.where(a[y]>128)[0].mean()
     top,bot,mid=cx(1.0,5),cx(1.0,174),cx(1.0,90)
     assert abs(top-bot)>12 and abs(mid-160)<3 and abs(cx(.1,5)-cx(.1,174))<1 and abs(cx(2.0,5)-cx(2.0,174))<1
+
+
+def test_beat_zoom_follows_measured_loudness(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'a.mp4');out=str(tmp_path/'o.mp4')
+    # Quiet tone, loud burst 1.0-1.5s; bar that fills the centre 100px of a 320px frame.
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,format=gray,geq=lum='if(between(X,110,210),255,0)',format=yuv420p",'-f','lavfi','-i',"aevalsrc='if(between(t,1.0,1.5),0.6,0.02)*sin(2*PI*300*t)':s=16000:d=3",'-c:v','libx264','-crf','10','-c:a','aac','-t','3',src],check=True)
+    apply('beat-zoom',src,out,.2,2.5,intensity=2)
+    def width(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320)[90]
+        return (a>128).sum()
+    quiet,loud,after=width(.5),width(1.3),width(2.6)
+    assert loud>quiet*1.12 and abs(after-width(.05))<3
+
+
+def test_beat_zoom_rejects_silence(tmp_path):
+    src=str(tmp_path/'s.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=64x64:r=30:d=3','-f','lavfi','-i','anullsrc=r=16000:cl=mono','-c:v','libx264','-c:a','aac','-t','3',src],check=True)
+    with pytest.raises(ValueError):apply('beat-zoom',src,str(tmp_path/'o.mp4'),.2,2,intensity=1)
