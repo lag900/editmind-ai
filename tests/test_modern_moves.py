@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -484,3 +484,14 @@ def test_phone_filter_cuts_lows_only_inside_interval(tmp_path):
         return s[(f>80)&(f<120)].max(),s[(f>900)&(f<1100)].max()
     lo_in,hi_in=band(1.7);lo_out,hi_out=band(3.3);lo_pre,hi_pre=band(.2)
     assert lo_in<lo_pre*.2 and hi_in>hi_pre*.7 and lo_out>lo_pre*.7
+
+
+def test_echo_pulse_adds_repeats_only_inside_interval(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'c.mp4');out=str(tmp_path/'o.mp4')
+    # Two short clicks: one at 1.5s (inside), one at 3.5s (outside); silence elsewhere.
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=64x64:r=30:d=5','-f','lavfi','-i',"aevalsrc='if(between(t,1.5,1.51)+between(t,3.5,3.51),0.8*sin(2*PI*800*t),0)':s=16000:d=5",'-map','0:v','-map','1:a','-c:v','libx264','-c:a','aac','-t','5',src],check=True)
+    apply('echo-pulse',src,out,1.0,2.0)
+    x=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vn','-ac','1','-ar','16000','-f','s16le','pipe:1']),np.int16).astype(float)
+    def peak(a,b):return np.abs(x[int(a*16000):int(b*16000)]).max()
+    assert peak(1.66,1.74)>1500 and peak(3.66,3.74)<600

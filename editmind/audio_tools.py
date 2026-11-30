@@ -19,16 +19,20 @@ def duck(source,output,start,duration,intensity=1):
             'review':'Manual gain dip of first audio stream, video copied. No speech detection, mixing, noise removal or automatic music ducking. Other audio streams omitted.'}
 
 
-def phone_filter(source,output,start,duration):
+def phone_filter(source,output,start,duration,name='phone-filter'):
     destination(output,source);info=probe(source)
     if not info.has_audio:raise ValueError('source audio required')
     if not all(math.isfinite(x) for x in [start,duration]) or start<0 or duration<.3 or start+duration>info.duration:
         raise ValueError('phone filter interval outside source; duration at least .3s')
     end=start+duration;ramp=min(.1,duration/3)
     env=f'max(0,min(1,min((t-{start})/{ramp},({end}-t)/{ramp})))'
-    f=(f"[0:a:0]asplit=2[dry][wet];[wet]highpass=f=400:poles=2,lowpass=f=3200:poles=2,volume='{env}':eval=frame[w];"
+    chain='highpass=f=400:poles=2,lowpass=f=3200:poles=2' if name=='phone-filter' else 'aecho=1.0:1.0:180|360:0.45|0.25,alimiter=limit=0.95:level=false'
+    f=(f"[0:a:0]asplit=2[dry][wet];[wet]{chain},volume='{env}':eval=frame[w];"
        f"[dry]volume='1-{env}':eval=frame[d];[d][w]amix=inputs=2:normalize=0:duration=first[a]")
     run_ffmpeg(['-i',source,'-filter_complex',f,'-map','0:v:0','-map','[a]','-c:v','copy','-c:a','aac','-t',info.duration,output])
+    if name=='echo-pulse':
+        return {'tool':name,'duration':probe(output).duration,'ramp_seconds':ramp,
+                'review':'Two soft repeats (180 and 360 ms) crossfaded in over the interval, first audio stream only, video copied. Repeats can blur speech; not reverb or speech-aware.'}
     return {'tool':'phone-filter','duration':probe(output).duration,'ramp_seconds':ramp,
             'review':'Telephone-band filter (400-3200 Hz) crossfaded over the interval, first audio stream only, video copied. Thins the voice on purpose; not noise removal or speech-aware.'}
 
