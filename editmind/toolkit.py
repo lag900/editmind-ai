@@ -79,7 +79,12 @@ def staged_output(output):
     try:
         yield str(stage)
         if not stage.is_file() or stage.stat().st_size==0:raise ValueError('empty staged output')
-        os.link(stage,out)  # Atomic failure if another writer created the destination.
+        try:os.link(stage,out)  # Atomic failure if another writer created the destination.
+        except FileExistsError:raise
+        except OSError:
+            # No hard links (FAT/exFAT USB drives, some network shares): exclusive-create copy keeps no-clobber.
+            import shutil
+            with open(stage,'rb') as src,open(out,'xb') as dst:shutil.copyfileobj(src,dst)
     finally:stage.unlink(missing_ok=True)
 
 
@@ -117,7 +122,7 @@ def cut_gaps(source,output,preset='natural'):
             'audio_diagnostics':plan['audio_diagnostics'],
             'source_duration':probe(source).duration,'output_duration':facts['duration'],
             'note':'No ASR used. Activity veto is conservative, not guaranteed speech recognition.'}
-    Path(output+'.tool.json').write_text(json.dumps(report,indent=2))
+    Path(output+'.tool.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     return report
 
 
@@ -170,7 +175,7 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
     facts={'tool':'transition','name':name,'engine':('original slide+blur recipe over FFmpeg' if name=='whip-pan' else 'authored composition over FFmpeg') if name in MODERN_TRANSITIONS else 'FFmpeg xfade','duration':probe(output).duration,
            'audio':'FFmpeg default triangular audio crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
            'review':'not automatically suitable for faces or speech; inspect the boundary'}
-    Path(output+'.tool.json').write_text(json.dumps(facts,indent=2));return facts
+    Path(output+'.tool.json').write_text(json.dumps(facts,indent=2),encoding='utf-8');return facts
 
 
 def simple(tool,source,output):
@@ -191,8 +196,8 @@ def simple(tool,source,output):
                 subprocess.run([sys.executable,str(Path(__file__).resolve().parent.parent/'scripts/preserve_preview.py'),source,stage],check=True)
                 sidecar=Path(stage).with_suffix('.json')
                 if sidecar.exists():
-                    data=json.loads(sidecar.read_text());data['output']=str(output)
-                    Path(str(output)+'.tool.json').write_text(json.dumps(data,indent=2))
+                    data=json.loads(sidecar.read_text(encoding='utf-8'));data['output']=str(output)
+                    Path(str(output)+'.tool.json').write_text(json.dumps(data,indent=2),encoding='utf-8')
             finally:Path(stage).with_suffix('.json').unlink(missing_ok=True)
     elif tool=='extract-audio':run_ffmpeg(['-i',source,'-vn','-c:a','pcm_s16le',output])
     elif tool=='fit-720p':

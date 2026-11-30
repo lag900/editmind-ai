@@ -69,7 +69,7 @@ def probe(path: str | Path) -> MediaInfo:
             "ffprobe", "-v", "error", "-print_format", "json",
             "-show_format", "-show_streams", path,
         ],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding='utf-8', errors='replace',
     )
     if proc.returncode != 0:
         raise MediaError(f"ffprobe failed for {path}: {proc.stderr.strip()}")
@@ -99,7 +99,7 @@ def probe(path: str | Path) -> MediaInfo:
 def ffmpeg_version() -> str:
     require_tool("ffmpeg")
     out = subprocess.run(
-        ["ffmpeg", "-version"], capture_output=True, text=True
+        ["ffmpeg", "-version"], capture_output=True, text=True, encoding="utf-8", errors="replace"
     ).stdout
     return out.splitlines()[0] if out else "unknown"
 
@@ -112,6 +112,6 @@ def has_nvenc() -> bool:
     """
     require_tool("ffmpeg")
     out = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True
+        ["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, encoding="utf-8", errors="replace"
     ).stdout
     return "nvenc" in out

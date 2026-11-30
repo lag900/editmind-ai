@@ -7,7 +7,7 @@ import threading
 import webbrowser
 from .toolkit import catalog,cut_gaps,transition,simple
 
-PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
+PAGE=(Path(__file__).parent/'web/toolkit.html').read_text(encoding='utf-8')
 
 
 def suggested_output(source,tool):

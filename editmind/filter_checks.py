@@ -8,7 +8,7 @@ import subprocess
 
 @lru_cache(maxsize=4)
 def _installed(path,mtime,size):
-    result=subprocess.run([path,'-hide_banner','-filters'],capture_output=True,text=True,check=True,timeout=10)
+    result=subprocess.run([path,'-hide_banner','-filters'],capture_output=True,text=True,encoding='utf-8',errors='replace',check=True,timeout=10)
     return frozenset(re.findall(r'^\s*[TSC.]{2,3}\s+(\w+)\s',result.stdout,re.M))
 
 

@@ -3,6 +3,7 @@ import math
 import tempfile
 from pathlib import Path
 from .media import probe
+from .ffutil import ffpath,write_cmds
 from .toolkit import destination,run_ffmpeg
 
 FPS=30
@@ -25,8 +26,8 @@ def jump_punch(source,output,start,duration,intensity=1):
     cw=max(2,int(w/z/2)*2);ch=max(2,int(h/z/2)*2)
     with tempfile.TemporaryDirectory(prefix='editmind-jump-') as work:
         cmds=Path(work)/'j.txt'
-        cmds.write_text(f'{start:.6f} crop@j w {cw}; {start:.6f} crop@j h {ch};\n{start+duration:.6f} crop@j w {w}; {start+duration:.6f} crop@j h {h};\n')
-        vf=f"fps={FPS},sendcmd=f='{cmds}',crop@j=w={w}:h={h}:x=(in_w-out_w)/2:y=(in_h-out_h)/2,scale={w}:{h}:flags=bicubic"
+        write_cmds(cmds,f'{start:.6f} crop@j w {cw}; {start:.6f} crop@j h {ch};\n{start+duration:.6f} crop@j w {w}; {start+duration:.6f} crop@j h {h};\n')
+        vf=f"fps={FPS},sendcmd=f='{ffpath(cmds)}',crop@j=w={w}:h={h}:x=(in_w-out_w)/2:y=(in_h-out_h)/2,scale={w}:{h}:flags=bicubic"
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
     return {'tool':'jump-punch','output':output,'duration':probe(output).duration,'crop':f'{round((z-1)*100)}percent hard center enlargement, no easing, audio unchanged',
             'review':'Framing change only: no footage is removed, so it is not a real jump cut. Crops edges; coded frame only, rotated or anamorphic input not audited.'}

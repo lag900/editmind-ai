@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import numpy as np
 from .media import probe
+from .ffutil import ffpath,write_cmds
 from .toolkit import destination,run_ffmpeg
 
 FPS=30
@@ -47,8 +48,8 @@ def apply(source,output,start,duration,intensity=1,shake=False):
                 lines.append(f'{t:.6f} crop@z w {cw}; {t:.6f} crop@z h {ch}; {t:.6f} crop@z x {x}; {t:.6f} crop@z y {y};')
             else:lines.append(f'{t:.6f} crop@z w {cw}; {t:.6f} crop@z h {ch};')
         t=start+len(env)/FPS;lines.append(f'{t:.6f} crop@z w {w}; {t:.6f} crop@z h {h};'+(f' {t:.6f} crop@z x 0; {t:.6f} crop@z y 0;' if shake else ''))
-        cmds.write_text('\n'.join(lines)+'\n')
-        vf=f"fps={FPS},sendcmd=f='{cmds}',crop@z=w={w}:h={h}:x={0 if shake else '(in_w-out_w)/2'}:y={0 if shake else '(in_h-out_h)/2'},scale={w}:{h}:flags=bicubic"
+        write_cmds(cmds,'\n'.join(lines)+'\n')
+        vf=f"fps={FPS},sendcmd=f='{ffpath(cmds)}',crop@z=w={w}:h={h}:x={0 if shake else '(in_w-out_w)/2'}:y={0 if shake else '(in_h-out_h)/2'},scale={w}:{h}:flags=bicubic"
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
     return {'tool':'beat-shake' if shake else 'beat-zoom','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
             'reference_dbfs':round(peak,1),'max_zoom':round(1+(.14 if shake else .10)*intensity*float(env.max()),3),
@@ -68,8 +69,8 @@ def apply_glow(source,output,start,duration,intensity=1):
         for i,e in enumerate(env):
             t=start+i/FPS;lines.append(f'{t:.6f} eq@g brightness {.12*intensity*float(e):.4f}; {t:.6f} eq@g saturation {1+.35*intensity*float(e):.4f};')
         t=start+len(env)/FPS;lines.append(f'{t:.6f} eq@g brightness 0; {t:.6f} eq@g saturation 1;')
-        cmds.write_text('\n'.join(lines)+'\n')
-        run_ffmpeg(['-i',source,'-vf',f"fps={FPS},sendcmd=f='{cmds}',eq@g=brightness=0:saturation=1",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
+        write_cmds(cmds,'\n'.join(lines)+'\n')
+        run_ffmpeg(['-i',source,'-vf',f"fps={FPS},sendcmd=f='{ffpath(cmds)}',eq@g=brightness=0:saturation=1",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
     return {'tool':'beat-glow','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
             'reference_dbfs':round(peak,1),'max_brightness':round(.12*intensity*float(env.max()),3),
             'review':'Brightness (up to +0.12 per intensity unit) and saturation (up to +35%) follow first-audio-stream RMS loudness, 95th percentile = full effect. Follows loudness, not beats, words or speaker. Noise or music will drive it too. Highlights can clip.'}
@@ -90,8 +91,8 @@ def apply_split(source,output,start,duration,intensity=1):
             d=int(round(px*float(e)));t=start+i/FPS
             lines.append(f'{t:.6f} rgbashift@s rh {-d}; {t:.6f} rgbashift@s bh {d};')
         t=start+len(env)/FPS;lines.append(f'{t:.6f} rgbashift@s rh 0; {t:.6f} rgbashift@s bh 0;')
-        cmds.write_text('\n'.join(lines)+'\n')
-        run_ffmpeg(['-i',source,'-vf',f"fps={FPS},sendcmd=f='{cmds}',rgbashift@s=rh=0:bh=0",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
+        write_cmds(cmds,'\n'.join(lines)+'\n')
+        run_ffmpeg(['-i',source,'-vf',f"fps={FPS},sendcmd=f='{ffpath(cmds)}',rgbashift@s=rh=0:bh=0",'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
     return {'tool':'beat-split','output':output,'duration':probe(output).duration,'audio':'source copied unchanged',
             'reference_dbfs':round(peak,1),'max_shift_px':int(round(px*float(env.max()))),
             'review':'Red and blue planes shift apart horizontally (up to 1.2% of width per intensity unit) following first-audio-stream RMS loudness, 95th percentile = full effect. Follows loudness, not beats, words or speaker. Noise or music will drive it too. Colour fringes at edges.'}

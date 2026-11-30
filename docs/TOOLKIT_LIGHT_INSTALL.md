@@ -1,5 +1,7 @@
 # Toolkit-only install
 
+Windows users: see [WINDOWS_SETUP.md](WINDOWS_SETUP.md).
+
 Python3.10+ and FFmpeg/ffprobe must already be installed and on PATH. The Python
 setup helper uses platform-specific virtual-environment paths:
 

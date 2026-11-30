@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 import tempfile
 from .media import probe
+from .ffutil import ffpath,write_cmds
 from .toolkit import destination,run_ffmpeg
 
 
@@ -27,8 +28,8 @@ def apply(name,source,output,start,duration,intensity=1,key_color='00ff00'):
                 at=i/30
                 size=max(1,round(height*amount*math.sin(math.pi*(at-start)/duration)**2)) if start<at<start+duration else 1
                 lines.extend([f'{at:.6f} drawbox@top h {size};\n',f'{at:.6f} drawbox@bottom h {size};\n',f'{at:.6f} drawbox@bottom y {height-size};\n'])
-            commands.write_text(''.join(lines))
-            vf=f"fps=30,sendcmd=f='{commands}',drawbox@top=x=0:y=0:w=iw:h=1:c=black:t=fill:enable='between(t,{start},{start+duration})',drawbox@bottom=x=0:y=ih-1:w=iw:h=1:c=black:t=fill:enable='between(t,{start},{start+duration})'"
+            write_cmds(commands,''.join(lines))
+            vf=f"fps=30,sendcmd=f='{ffpath(commands)}',drawbox@top=x=0:y=0:w=iw:h=1:c=black:t=fill:enable='between(t,{start},{start+duration})',drawbox@bottom=x=0:y=ih-1:w=iw:h=1:c=black:t=fill:enable='between(t,{start},{start+duration})'"
             run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',info.duration,output])
         return {'tool':name,'duration':probe(output).duration,'audio':'source unchanged','review':f'Black top/bottom masks animate to {amount*100:g}% of image height each at peak. Covers content, no squeeze, no true widescreen export or safe-area guarantee. 30fps masks, maximum10s interval.'}
     elif name=='ink-map':

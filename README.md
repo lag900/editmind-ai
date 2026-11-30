@@ -42,3 +42,5 @@ pytest tests/                            # run the test suite
   hypothesis, and proposed design decision.
 - Every external claim carries a source URL and the date it was verified.
 - Tests must render and inspect actual video files.
+
+Windows toolkit setup: [docs/WINDOWS_SETUP.md](docs/WINDOWS_SETUP.md)
