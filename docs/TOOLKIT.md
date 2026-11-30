@@ -280,3 +280,14 @@ are image-work measurements, not a bound on total FFmpeg RAM or output size.
 ### Display geometry scope
 
 Portrait backdrop, GIF export, fit-720p, split-screen, inset-reveal, logo-overlay, blend-overlay, chroma-key, pan-scan, pixelate-region, focus-window, progress-bar, callout, stroke-reveal, time-slice and transition inputs fit using source display aspect (including sample-aspect ratio), then emit square pixels. Rounding is to even dimensions. Split-screen canvas follows source0 display aspect; coded width can change for anamorphic input (multiple of4). The shared geometry helper handles right-angle display-matrix rotation matching FFmpeg autorotation; non-right-angle rotation is refused on these routes. This is not an audit of all historical recipes, arbitrary affine display matrices or every metadata layout. Check outputs from anamorphic/rotated sources.
+
+
+## One-click presets (CLI)
+
+`python -m editmind.toolkit preset NAME first.mp4 second.mp4 out.mp4` chains
+two existing tools: a loudness-driven move on the outgoing clip, then a
+transition into the next clip. `reactive-spiral` is `beat-zoom` then
+`spiral-wipe`; `reactive-glitch` is `beat-split` then `glitch-blocks`. The first
+clip needs audio. Both limits of the parts apply: the move follows loudness
+only, and the transition has hard edges. Presets are recipes of existing tools,
+not extra counted effects, and are not in the web page yet.

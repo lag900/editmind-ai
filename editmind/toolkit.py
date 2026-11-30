@@ -213,6 +213,7 @@ def main():
     f=sub.add_parser('freeze-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1);f.add_argument('--duration',type=float,default=1)
     s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
+    pr=sub.add_parser('preset');pr.add_argument('name',choices=['reactive-spiral','reactive-glitch']);pr.add_argument('input');pr.add_argument('second');pr.add_argument('output');pr.add_argument('--seconds',type=float,default=.6);pr.add_argument('--a-start',type=float,default=0);pr.add_argument('--b-start',type=float,default=0);pr.add_argument('--length',type=float,default=3);pr.add_argument('--intensity',type=float,default=1)
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4);t.add_argument('--a-start',type=float,default=0);t.add_argument('--b-start',type=float,default=0);t.add_argument('--matte')
     for name in ['mute-audio','audio-waveform','portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
@@ -244,6 +245,9 @@ def main():
         result=apply(a.name,a.input,a.output,a.start,a.duration,a.second,a.intensity,a.title,a.placement,a.region,a.pan_end,a.key_color,a.similarity,a.key_blend,a.blend_mode,a.points,a.delay)
     elif a.tool=='catalog':result=catalog()
     elif a.tool=='cut-gaps':result=cut_gaps(a.input,a.output,a.preset)
+    elif a.tool=='preset':
+        from .presets import run_preset
+        result=run_preset(a.name,a.input,a.second,a.output,a.seconds,a.a_start,a.b_start,a.length,a.intensity)
     elif a.tool=='transition':result=transition(a.input,a.second,a.output,a.name,a.seconds,a_start=a.a_start,b_start=a.b_start,length=a.length,matte=a.matte)
     else:result=simple(a.tool,a.input,a.output)
     print(json.dumps(result,indent=2))

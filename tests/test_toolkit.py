@@ -181,3 +181,15 @@ def test_expression_transitions_progress_and_endpoints(tmp_path,name):
     assert blue[-1]>blue[0]+10 and blue==sorted(blue)
     for t in (1.5,1.7):
         im=frame(t);assert (np.max(im,axis=2)>150).mean()>.93  # hard edges only; no black wedges
+
+
+@pytest.mark.parametrize('name',['reactive-spiral','reactive-glitch'])
+def test_preset_chains_move_then_transition(tmp_path,name):
+    from editmind.presets import run_preset
+    a=str(tmp_path/'a.mp4');b=str(tmp_path/'b.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=160x90:r=30:d=3','-f','lavfi','-i',"aevalsrc='if(between(t,1,1.8),0.6,0.05)*sin(2*PI*300*t)':s=16000:d=3",'-c:v','libx264','-c:a','aac','-t','3',a],check=True)
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=blue:s=160x90:r=30:d=3','-f','lavfi','-i','sine=f=440:d=3','-c:v','libx264','-c:a','aac','-t','3',b],check=True)
+    out=str(tmp_path/'o.mp4');r=run_preset(name,a,b,out,seconds=.5,length=2.5,width=160,height=90)
+    assert r['tool']=='preset' and len(r['steps'])==2 and abs(r['duration']-4.5)<.05 and probe(out).has_audio
+    silent=str(tmp_path/'s.mp4');subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=160x90:r=30:d=3','-c:v','libx264',silent],check=True)
+    with pytest.raises(ValueError,match='audio'):run_preset(name,silent,b,str(tmp_path/'x.mp4'),length=2.5,width=160,height=90)
