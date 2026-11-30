@@ -20,7 +20,8 @@ def _check(source,start,duration,intensity,need_audio):
 def jump_punch(source,output,start,duration,intensity=1):
     """Hard (uneased) crop-in for the interval, the framing change of a jump cut. No frames are removed."""
     destination(output,source);info=_check(source,start,duration,intensity,False)
-    w,h=info.width,info.height;z=1+.15*intensity
+    from .display_geometry import frame_size
+    w,h=frame_size(info);z=1+.15*intensity
     cw=max(2,int(w/z/2)*2);ch=max(2,int(h/z/2)*2)
     with tempfile.TemporaryDirectory(prefix='editmind-jump-') as work:
         cmds=Path(work)/'j.txt'
@@ -34,7 +35,8 @@ def jump_punch(source,output,start,duration,intensity=1):
 def audio_visualizer(source,output,start,duration,intensity=1):
     """Centre-line waveform strip drawn from the clip's own audio, screen-blended along the bottom."""
     destination(output,source);info=_check(source,start,duration,intensity,True)
-    w,h=info.width,info.height;sh=max(8,int(h*.12*intensity)//2*2)
+    from .display_geometry import frame_size
+    w,h=frame_size(info);sh=max(8,int(h*.12*intensity)//2*2)
     fc=(f"[0:a]aformat=channel_layouts=mono,dynaudnorm=f=200:g=11,showwaves=s={w}x{sh}:mode=cline:rate={FPS}:colors=white:scale=sqrt,"
         f"format=gbrp,pad={w}:{h}:0:{h-sh-int(h*.04)}:black,format=gbrp[w];"
         f"[0:v]fps={FPS},format=gbrp[v];[v][w]blend=all_mode=screen:enable='between(t,{start:.3f},{start+duration:.3f})',format=yuv420p[o]")

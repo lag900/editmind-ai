@@ -618,3 +618,12 @@ def test_pip_frame_shows_border_inside_window_only(tmp_path):
     def fr(t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(int)
     inside,before,after=fr(1.5),fr(.5),fr(2.5)
     assert (inside[...,2]>150).sum()>1500 and (inside>200).all(axis=2).sum()>100 and before.max()<5 and after.max()<5
+
+
+@pytest.mark.parametrize('name',['beat-zoom','beat-shake','jump-punch','beat-split','beat-glow','audio-visualizer'])
+def test_trend_and_reactive_moves_handle_rotated_phone_video(tmp_path,name):
+    src=str(tmp_path/'a.mp4');rot=str(tmp_path/'r.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=3','-f','lavfi','-i',"aevalsrc='if(between(t,1,1.8),0.6,0.05)*sin(2*PI*300*t)':s=16000:d=3",'-c:v','libx264','-c:a','aac','-t','3',src],check=True)
+    subprocess.run(['ffmpeg','-v','error','-display_rotation','90','-i',src,'-c','copy',rot],check=True)
+    apply(name,rot,out,.3,1.5,intensity=1)
+    p=probe(out);assert (p.width,p.height)==(180,320)

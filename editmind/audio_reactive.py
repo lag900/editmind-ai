@@ -33,7 +33,8 @@ def apply(source,output,start,duration,intensity=1,shake=False):
         raise ValueError('interval outside source; duration .5-30s')
     if not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
     env,peak=loudness_envelope(source,start,duration)
-    w,h=info.width,info.height
+    from .display_geometry import frame_size
+    w,h=frame_size(info)
     with tempfile.TemporaryDirectory(prefix='editmind-react-') as work:
         cmds=Path(work)/'zoom.txt';lines=[]
         for i,e in enumerate(env):
@@ -82,7 +83,7 @@ def apply_split(source,output,start,duration,intensity=1):
         raise ValueError('interval outside source; duration .5-30s')
     if not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
     env,peak=loudness_envelope(source,start,duration)
-    px=max(1,info.width*.012*intensity)
+    px=max(1,__import__("editmind.display_geometry",fromlist=["x"]).frame_size(info)[0]*.012*intensity)
     with tempfile.TemporaryDirectory(prefix='editmind-react-') as work:
         cmds=Path(work)/'split.txt';lines=[]
         for i,e in enumerate(env):
