@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **43 actions: 18 base/utility/temporal actions and 25 move recipes**.
+There are **45 actions: 18 base/utility/temporal actions and 27 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -54,6 +54,8 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 
 | Action | Behavior and limits |
 |---|---|
+| `edge-wire` | Monochrome edge wires on black at peak, intentionally loses face/texture detail. Often very dark. Not a drawing model or anonymity protection. |
+| `mirror-quad` | Four complete fitted copies mirrored in quadrants. Entry/exit crossblends visibly double faces; peak repeats/upends scene. Manual abstraction, not talking-head polish. |
 | `audio-duck` | Manual first-audio-stream gain dip, short ramps, video stream copied. At default intensity gain floor0.35, capped at0.1 minimum. Not speech-aware mixing, noise removal or automatic music ducking. Drops other audio streams. |
 | `perspective-tilt` | Flat quadrilateral tilt pulse,30fps. Corners move inward/down; edges extend/smear. Not a true3D camera or card scene. |
 | `stutter-hold` | Lower picture sampling cadence during interval, held frames. Source duration/audio unchanged, deliberate stutter and transient lip-sync mismatch. |

@@ -278,3 +278,21 @@ def test_stutter_repeats_picture_not_duration(tmp_path):
     assert (delta[20:50]<.1).sum()>20
     assert (delta[65:85]>.1).sum()>10
     assert abs(probe(out).duration-3)<.05
+
+
+def test_edge_wire_monochrome_and_mirror_symmetry(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'grid.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=3','-c:v','libx264',src],check=True)
+    def f(path,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(float)
+    for name in ['edge-wire','mirror-quad']:
+        out=str(tmp_path/f'{name}.mp4');apply(name,src,out,.5,1)
+        assert np.abs(f(src,.2)-f(out,.2)).mean()<6
+        assert np.abs(f(src,2)-f(out,2)).mean()<6
+        peak=f(out,1)
+        if name=='edge-wire':
+            assert np.abs(peak[:,:,0]-peak[:,:,1]).mean()<3
+            assert peak.mean()<55
+        else:
+            assert np.abs(peak-peak[:,::-1]).mean()<6
+            assert np.abs(peak-peak[::-1,:]).mean()<6
