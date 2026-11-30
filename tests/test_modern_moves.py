@@ -361,3 +361,26 @@ def test_defocus_and_vignette_spatial_evidence(tmp_path):
 @pytest.mark.parametrize('name',['defocus-pulse','vignette-pulse'])
 def test_optical_rejects_invalid_interval(source,tmp_path,name):
     with pytest.raises(ValueError):apply(name,source,str(tmp_path/'bad.mp4'),duration=.1)
+
+
+def test_letterbox_masks_not_squeeze_and_ink_mapping(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'gray.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x808080:s=320x180:r=30:d=3,drawbox=x=140:y=50:w=40:h=80:c=white:t=fill','-c:v','libx264',src],check=True)
+    def f(path,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3).astype(float)
+    base=f(src,1)
+    for name in ['letterbox-pulse','ink-map']:
+        out=str(tmp_path/f'{name}.mp4');apply(name,src,out,.5,1,key_color='2080ff')
+        assert np.abs(f(src,.2)-f(out,.2)).mean()<4
+        assert np.abs(f(src,2)-f(out,2)).mean()<4
+        peak=f(out,1)
+        if name=='letterbox-pulse':
+            assert peak[:18].mean()<3 and peak[-18:].mean()<3
+            assert np.abs(peak[30:150]-base[30:150]).mean()<4
+        else:
+            rgb=peak[70:110,150:170].mean(axis=(0,1))
+            assert np.abs(rgb-[32,128,255]).max()<8
+
+
+def test_ink_rejects_invalid_hex(source,tmp_path):
+    with pytest.raises(ValueError):apply('ink-map',source,str(tmp_path/'bad.mp4'),key_color='red')
