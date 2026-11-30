@@ -12,7 +12,7 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'mute-audio','export-gif','audio-waveform','portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'mute-audio','export-gif','audio-waveform','portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet','reactive-spiral','reactive-glitch'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
@@ -54,6 +54,9 @@ def serve(port=8765,open_browser=True):
             from .temporal_tools import shot_changes
             result=shot_changes(d['source'],d['output'],float(d.get('threshold',.2)))
         elif tool=='cut-gaps':result=cut_gaps(d['source'],d['output'],d['preset'])
+        elif tool in ('reactive-spiral','reactive-glitch'):
+            from .presets import run_preset
+            result=run_preset(tool,d['source'],d['second'],d['output'],float(d.get('seconds',.6)),float(d.get('a_start',0)),float(d.get('b_start',0)),float(d.get('length',3)),float(d.get('intensity',1)))
         elif tool=='transition':result=transition(d['source'],d['second'],d['output'],d['effect'],seconds=float(d.get('seconds',.4)),a_start=float(d.get('a_start',0)),b_start=float(d.get('b_start',0)),length=float(d.get('length',2)),matte=d.get('matte'))
         elif tool in ['letterbox-pulse','ink-map','defocus-pulse','vignette-pulse','color-isolate','emboss-relief','luma-grain','highlight-bloom','edge-wire','mirror-quad','audio-duck','perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','negative-flash','exposure-flash','hue-spin','channel-lag','scanlines','solarize-pulse','wave-ripple','phone-filter','echo-pulse','ghost-zoom','shear-pulse','beat-zoom','beat-shake','beat-glow','beat-split','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply

@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **68 actions: 18 base/utility/temporal actions and 50 move recipes**.
+There are **70 actions: 18 base/utility/temporal actions, 50 move recipes and 2 chained presets (recipes of existing tools, not new effects)**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus 13
 authored compositions (33 choices)**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -290,4 +290,4 @@ transition into the next clip. `reactive-spiral` is `beat-zoom` then
 `spiral-wipe`; `reactive-glitch` is `beat-split` then `glitch-blocks`. The first
 clip needs audio. Both limits of the parts apply: the move follows loudness
 only, and the transition has hard edges. Presets are recipes of existing tools,
-not extra counted effects, and are not in the web page yet.
+not extra counted effects, and are also available in the web page.

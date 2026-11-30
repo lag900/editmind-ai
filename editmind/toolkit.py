@@ -58,6 +58,8 @@ def catalog():
        'note':'Both retain -60dB activity veto; noise may preserve every gap.'},
       {'id':'transition','label':'Join two clips with a transition','count':len(TRANSITIONS)+len(MODERN_TRANSITIONS),
        'engine':'FFmpeg xfade built-ins, not original authored effects'},
+      {'id':'reactive-spiral','label':'Preset: loudness zoom into spiral wipe','note':'Two clips; first needs audio'},
+      {'id':'reactive-glitch','label':'Preset: loudness split into glitch blocks','note':'Two clips; first needs audio'},
       {'id':'repair','label':'Gentle light and audio repair','note':'No cuts, crop or captions'},
       {'id':'extract-audio','label':'Extract WAV audio'},
       {'id':'fit-720p','label':'Fit to 720p without cropping'},

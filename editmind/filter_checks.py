@@ -32,6 +32,8 @@ def required(tool,effect=None):
         'impact-shake':{'fillborders','crop'},'logo-overlay':{'overlay','scale'},'speed-ramp':{'setpts','atempo','concat'},
         'impact-sfx':{'zoompan','amix','alimiter'},'reverse-excerpt':{'reverse'},'freeze-frame':{'tpad','concat'},
         'instant-replay':{'concat'},'contact-sheet':{'tile','fps'},'fit-720p':{'scale','pad'}}
+    if tool in ('reactive-spiral','reactive-glitch'):
+        return required('beat-zoom' if tool=='reactive-spiral' else 'beat-split')|required('transition','spiral-wipe' if tool=='reactive-spiral' else 'glitch-blocks')
     if tool=='transition':
         if effect=='luma-reveal':return {'maskedmerge','geq','tpad','scale'}
         return {'xfade','scale','pad'}|({'boxblur'} if effect=='whip-pan' else {'zoompan'} if effect=='zoom-through' else set())
