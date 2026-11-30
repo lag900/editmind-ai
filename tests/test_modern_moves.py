@@ -10,7 +10,7 @@ def source(tmp_path_factory):
                     '-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac',str(p)],check=True)
     return str(p)
 
-@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','beat-shake','beat-glow','beat-split','callout','speed-ramp','impact-sfx')])
+@pytest.mark.parametrize('name',[n for n in MOVES if n not in ('audio-duck','phone-filter','echo-pulse','beat-zoom','beat-shake','beat-glow','beat-split','jump-punch','audio-visualizer','callout','speed-ramp','impact-sfx')])
 def test_real_move_keeps_duration_audio_and_size(source,tmp_path,name):
     out=str(tmp_path/(name+'.mp4'));result=apply(name,source,out,start=1,duration=.4,second=source,title='TOOL DEMO')
     info=probe(out);assert abs(info.duration-probe(source).duration)<.08
@@ -570,3 +570,26 @@ def test_beat_split_separates_channels_only_when_loud(tmp_path):
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(180,320,3)[90].astype(float)
         return abs(np.argmax(a[:,0]>128)-np.argmax(a[:,2]>128))
     assert sep(1.4)>=3 and sep(.5)<=1 and sep(2.8)==0
+
+
+def test_jump_punch_is_a_hard_step(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'a.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,format=gray,geq=lum='if(between(X,110,210),255,0)',format=yuv420p",'-c:v','libx264','-crf','10','-t','3',src],check=True)
+    r=apply('jump-punch',src,out,1.0,1.0,intensity=2);assert r['tool']=='jump-punch'
+    def width(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320)[90]
+        return (a>128).sum()
+    before,at,inside,after=width(.9),width(1.05),width(1.9),width(2.2)
+    assert abs(before-100)<4 and abs(after-100)<4 and abs(at-inside)<4 and inside>before*1.25
+
+
+def test_audio_visualizer_draws_only_in_window_and_needs_audio(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'a.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=320x180:r=30:d=3','-f','lavfi','-i','sine=f=300:d=3','-c:v','libx264','-c:a','aac','-t','3',src],check=True)
+    r=apply('audio-visualizer',src,out,1.0,1.0);assert r['tool']=='audio-visualizer'
+    def m(t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).mean()
+    assert m(1.5)>m(.5)+1 and m(2.5)<m(1.5)
+    silent=str(tmp_path/'s.mp4');subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=black:s=64x64:r=30:d=2','-c:v','libx264',silent],check=True)
+    with pytest.raises(ValueError):apply('audio-visualizer',silent,str(tmp_path/'x.mp4'),.2,1)
