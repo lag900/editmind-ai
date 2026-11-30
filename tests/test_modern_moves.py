@@ -296,3 +296,19 @@ def test_edge_wire_monochrome_and_mirror_symmetry(tmp_path):
         else:
             assert np.abs(peak-peak[:,::-1]).mean()<6
             assert np.abs(peak-peak[::-1,:]).mean()<6
+
+
+def test_grain_variance_and_thresholded_bloom(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'gray.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x606060:s=320x180:r=30:d=3,drawbox=x=140:y=60:w=40:h=60:c=white:t=fill','-c:v','libx264',src],check=True)
+    def f(path,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320).astype(float)
+    for name in ['luma-grain','highlight-bloom']:
+        out=str(tmp_path/f'{name}.mp4');apply(name,src,out,.5,1)
+        assert np.abs(f(src,.2)-f(out,.2)).mean()<3
+        assert np.abs(f(src,2)-f(out,2)).mean()<3
+        peak=f(out,1);base=f(src,1)
+        if name=='luma-grain':assert peak[:40,:100].std()>base[:40,:100].std()+2
+        else:
+            assert peak[75:105,130:138].mean()>base[75:105,130:138].mean()+2
+            assert np.abs(peak[:30,:100]-base[:30,:100]).mean()<3
