@@ -7,7 +7,9 @@ from .toolkit import destination,run_ffmpeg
 
 
 def apply(name,source,output,start,duration,points=None,delay=.3):
-    destination(output,source);info=probe(source);w,h=info.width,info.height
+    destination(output,source);info=probe(source)
+    from .display_geometry import dimensions
+    w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
     if not all(math.isfinite(v) for v in [start,duration]) or start<0 or duration<.3 or start+duration>info.duration:
         raise ValueError('stroke/slice interval outside source; duration at least .3s')
     end=start+duration
@@ -41,7 +43,7 @@ def apply(name,source,output,start,duration,points=None,delay=.3):
             # Reveal during first60percent, hold last frame until interval end.
             rate=frames/(duration*.6)
             f=(f'[1:v]scale={bw}:{bh},format=rgba,setpts=PTS-STARTPTS+{start}/TB[stroke];'
-               f"[0:v][stroke]overlay=x={ox}:y={oy}:eof_action=repeat:enable='between(t,{start},{end})'[v]")
+               f"[0:v]scale={w}:{h},setsar=1[src];[src][stroke]overlay=x={ox}:y={oy}:eof_action=repeat:enable='between(t,{start},{end})'[v]")
             run_ffmpeg(['-i',source,'-framerate',rate,'-i',work/'%03d.png','-filter_complex',f,'-map','[v]','-map','0:a?',
                         '-t',info.duration,'-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
         review='Supplied polyline is drawn in point order,24 reveal steps then hold. Fixed picture coordinates, no handwriting recognition or tracking.'
@@ -49,7 +51,7 @@ def apply(name,source,output,start,duration,points=None,delay=.3):
         if not math.isfinite(delay) or not .05<=delay<=1 or start<delay*2:raise ValueError('delay .05-1s; start must allow two delays of source history')
         third=w//6*2;last=w-third*2
         # Delayed middle/right strips sample earlier source time, not repeated audio.
-        f=(f'[0:v]split=4[base][left][middle][right];'
+        f=(f'[0:v]scale={w}:{h},setsar=1,split=4[base][left][middle][right];'
            f'[left]crop={third}:{h}:0:0[l];'
            f'[middle]setpts=PTS+{delay}/TB,crop={third}:{h}:{third}:0[m];'
            f'[right]setpts=PTS+{delay*2}/TB,crop={last}:{h}:{third*2}:0[r];'

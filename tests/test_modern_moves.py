@@ -248,7 +248,7 @@ def test_stroke_scratch_cap_4k_without_large_render(tmp_path,monkeypatch):
     from editmind import stroke_slice as module
     from types import SimpleNamespace
     source=tmp_path/'dummy.mp4';source.touch();out=tmp_path/'out.mp4'
-    monkeypatch.setattr(module,'probe',lambda path:SimpleNamespace(width=3840,height=2160,duration=3))
+    monkeypatch.setattr(module,'probe',lambda path:SimpleNamespace(width=3840,height=2160,duration=3,raw={'streams':[{'codec_type':'video'}]}))
     monkeypatch.setattr(module,'run_ffmpeg',lambda args:None)
     r=module.apply('stroke-reveal',str(source),str(out),.5,1,points=[[0,0],[1,1],[0,1]])
     assert max(r['scratch']['canvas'])<=1920

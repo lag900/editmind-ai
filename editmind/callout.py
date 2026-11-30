@@ -7,7 +7,9 @@ from .toolkit import destination,run_ffmpeg
 
 
 def apply_callout(source,output,start,duration,title,placement="lower-left"):
-    destination(output,source);info=probe(source);w,h=info.width,info.height
+    destination(output,source);info=probe(source)
+    from .display_geometry import dimensions
+    w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
     if not all(math.isfinite(v) for v in (start,duration)) or start<0 or duration<.6 or start+duration>info.duration:raise ValueError('callout interval outside source or shorter than .6s')
     if not title or len(title)>32 or '\n' in title:raise ValueError('supply a single-line label of1-32characters')
     from .toolkit_font import toolkit_font,fitted_size,label_png
@@ -20,7 +22,7 @@ def apply_callout(source,output,start,duration,title,placement="lower-left"):
     size=fitted_size(title,size,max(1,boxw-55),boxh*.6)
     with tempfile.TemporaryDirectory(prefix='editmind-callout-') as temp:
         image=Path(temp)/'label.png';tw,th=label_png(title,size,image)
-        f=(f"drawbox=x={x}:y={y}:w=10:h=10:color=0x80e1d0:t=fill:enable='{en}',"
+        f=(f"scale={w}:{h},setsar=1,drawbox=x={x}:y={y}:w=10:h=10:color=0x80e1d0:t=fill:enable='{en}',"
            f"drawbox=x={x+10}:y={y+4}:w={round(w*.06)}:h=2:color=0x80e1d0:t=fill:enable='{en}',"
            f"drawbox=x={x+round(w*.06)}:y={y+4}:w=2:h={round(h*.1)}:color=0x80e1d0:t=fill:enable='{en}',"
            f"drawbox=x={x+round(w*.06)}:y={y+round(h*.1)}:w={boxw}:h={boxh}:color=0x101f2d@0.9:t=fill:enable='{en}',"

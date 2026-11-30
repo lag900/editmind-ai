@@ -149,3 +149,19 @@ def test_focus_and_progress_display_coordinate_pixels(tmp_path):
             # Midpoint at half time, not coded-width position after SAR reset.
             y=info.height-10
             assert a[y,40,1]>180 and a[y,300].mean()<100
+
+
+def test_callout_stroke_slice_normalize_anamorphic_output(tmp_path):
+    import subprocess
+    from editmind.callout import apply_callout
+    from editmind.stroke_slice import apply
+    from editmind.media import probe
+    src=tmp_path/'a.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x808080:s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    outs=[]
+    apply_callout(str(src),str(tmp_path/'c.mp4'),.2,1.0,'Label');outs.append(tmp_path/'c.mp4')
+    apply('stroke-reveal',str(src),str(tmp_path/'s.mp4'),.2,1.0,points=[[.1,.8],[.9,.2]]);outs.append(tmp_path/'s.mp4')
+    apply('time-slice',str(src),str(tmp_path/'t.mp4'),.6,1.0);outs.append(tmp_path/'t.mp4')
+    for o in outs:
+        i=probe(str(o));st=i.raw['streams'][0]
+        assert st.get('sample_aspect_ratio','1:1')=='1:1' and abs(i.width/i.height-16/9)<.02
