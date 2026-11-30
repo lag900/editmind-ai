@@ -15,7 +15,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **41 actions: 16 base/utility/temporal actions and 25 move recipes**.
+There are **43 actions: 18 base/utility/temporal actions and 25 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -28,6 +28,16 @@ Three HyperFrames scene templates remain a separate backend.
 ```
 python -m editmind.toolkit audio-waveform input.mp4 waveform.png
 python -m editmind.toolkit move audio-duck input.mp4 dipped.mp4 --start 1 --duration 2 --intensity 1
+```
+
+### Preview exports
+
+- `export-gif`: silent looping GIF excerpt,0.2-8s,12fps,maximum480px per side, reduced palette. Repeats indefinitely. Not a full-quality video export. No audio or metadata preservation promise.
+- `mute-audio`: copy the first video stream without audio/subtitle/data streams. Original stays unchanged; removed audio cannot be recovered from this output alone.
+
+```
+python -m editmind.toolkit export-gif input.mp4 preview.gif --start 1 --duration 2
+python -m editmind.toolkit mute-audio input.mp4 silent.mp4
 ```
 
 ### Delivery actions

@@ -12,11 +12,11 @@ PAGE=(Path(__file__).parent/'web/toolkit.html').read_text()
 
 def suggested_output(source,tool):
     from .modern_moves import MOVES
-    allowed={'audio-waveform','portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
+    allowed={'mute-audio','export-gif','audio-waveform','portrait-backdrop','fade-edges','logo-overlay','export-frame','instant-replay','extract-clip','reverse-excerpt','freeze-frame','shot-changes','cut-gaps','transition','repair','extract-audio','fit-720p','contact-sheet'}|set(MOVES)
     if tool not in allowed:raise ValueError('unknown tool')
     src=Path(source).expanduser().resolve()
     if not src.is_file():raise ValueError('source file not found')
-    suffix='.png' if tool in ['export-frame','audio-waveform'] else '.json' if tool=='shot-changes' else '.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
+    suffix='.gif' if tool=='export-gif' else '.png' if tool in ['export-frame','audio-waveform'] else '.json' if tool=='shot-changes' else '.wav' if tool=='extract-audio' else '.jpg' if tool=='contact-sheet' else '.mp4'
     candidate=src.with_name(f'{src.stem}-{tool}{suffix}');index=2
     while candidate.exists():
         candidate=src.with_name(f'{src.stem}-{tool}-{index}{suffix}');index+=1
@@ -32,7 +32,10 @@ def serve(port=8765,open_browser=True):
     work_lock=threading.Lock()
     def execute(d):
         tool=d['tool']
-        if tool=='export-frame':
+        if tool=='export-gif':
+            from .preview_exports import gif
+            result=gif(d['source'],d['output'],float(d.get('start',0)),float(d.get('duration',2)))
+        elif tool=='export-frame':
             from .graphic_accents import export_frame
             result=export_frame(d['source'],d['output'],float(d.get('start',1)))
         elif tool=='logo-overlay':
@@ -55,7 +58,7 @@ def serve(port=8765,open_browser=True):
         elif tool in ['audio-duck','perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']:
             from .modern_moves import apply
             result=apply(tool,d['source'],d['output'],float(d.get('start',1)),float(d.get('duration',.45)),d.get('second'),float(d.get('intensity',1)),d.get('title'),d.get('placement'),[float(d.get(k,v)) for k,v in zip(['rx','ry','rw','rh'],[.1,.15,.4,.5])],[float(d.get('end_x',.2)),float(d.get('end_y',.2))],d.get('key_color','00ff00'),float(d.get('similarity',.1)),float(d.get('key_blend',.05)),d.get('blend_mode','screen'),json.loads(d['points']) if d.get('points') else None,float(d.get('delay',.3)))
-        elif tool in ['audio-waveform','portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
+        elif tool in ['mute-audio','audio-waveform','portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:result=simple(tool,d['source'],d['output'])
         else:raise ValueError('unknown tool')
         if Path(d['output']).suffix.lower() in ['.mp4','.mov','.mkv']:
             if Path(d['output']).suffix.lower()=='.mp4':
@@ -74,7 +77,7 @@ def serve(port=8765,open_browser=True):
             except Exception:
                 target.unlink(missing_ok=True)
                 result['preview_warning']='Output saved, but still preview could not be generated.'
-        if tool in ['export-frame','audio-waveform']:
+        if tool in ['export-gif','export-frame','audio-waveform']:
             key='/preview/'+secrets.token_urlsafe(16);previews[key]=str(Path(d['output']).resolve());result['preview']=key
         return result
     class Handler(BaseHTTPRequestHandler):
@@ -125,7 +128,7 @@ def serve(port=8765,open_browser=True):
                 if self.headers.get('X-EditMind-Token')!=token:self.reply('{}',403);return
                 self.reply(json.dumps(jobs.get(self.path[5:],{'error':'unknown job'})));return
             if self.path in previews:
-                self.send_response(200);self.send_header('Content-Type','image/png' if previews[self.path].endswith('.png') else 'image/jpeg');self.end_headers();self.wfile.write(Path(previews[self.path]).read_bytes());return
+                self.send_response(200);self.send_header('Content-Type','image/gif' if previews[self.path].endswith('.gif') else 'image/png' if previews[self.path].endswith('.png') else 'image/jpeg');self.end_headers();self.wfile.write(Path(previews[self.path]).read_bytes());return
             if self.path=='/readiness':
                 from .toolkit_checks import readiness
                 self.reply(json.dumps(readiness()))

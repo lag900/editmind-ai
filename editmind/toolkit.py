@@ -29,6 +29,8 @@ MODERN_TRANSITIONS = {'luma-reveal':'Reveal ordered by supplied static grayscale
 def catalog():
     from .modern_moves import MOVES
     return {'tools':[
+      {'id':'mute-audio','label':'Remove all audio, copy video'},
+      {'id':'export-gif','label':'Export short silent looping GIF'},
       {'id':'audio-waveform','label':'Export audio waveform review PNG'},
       {'id':'portrait-backdrop','label':'Portrait blurred-backdrop layout'},
       {'id':'fade-edges','label':'Fade clip picture and sound edges'},
@@ -152,6 +154,9 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
 
 
 def simple(tool,source,output):
+    if tool=='mute-audio':
+        from .preview_exports import mute
+        return mute(source,output)
     if tool=='audio-waveform':
         from .audio_tools import waveform
         return waveform(source,output)
@@ -180,6 +185,7 @@ def simple(tool,source,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__);sub=p.add_subparsers(dest='tool',required=True)
     sub.add_parser('catalog')
+    g=sub.add_parser('export-gif');g.add_argument('input');g.add_argument('output');g.add_argument('--start',type=float,default=0);g.add_argument('--duration',type=float,default=2)
     f=sub.add_parser('export-frame');f.add_argument('input');f.add_argument('output');f.add_argument('--start',type=float,default=1)
     l=sub.add_parser('logo-overlay');l.add_argument('input');l.add_argument('second');l.add_argument('output');l.add_argument('--start',type=float,default=0);l.add_argument('--duration',type=float,default=2);l.add_argument('--placement',choices=['upper-left','upper-right','lower-left','lower-right'],default='upper-right')
     for name in ['instant-replay','extract-clip','reverse-excerpt']:
@@ -188,11 +194,14 @@ def main():
     s=sub.add_parser('shot-changes');s.add_argument('input');s.add_argument('output');s.add_argument('--threshold',type=float,default=.2)
     c=sub.add_parser('cut-gaps');c.add_argument('input');c.add_argument('output');c.add_argument('--preset',choices=['natural','aggressive'],default='natural')
     t=sub.add_parser('transition');t.add_argument('input');t.add_argument('second');t.add_argument('output');t.add_argument('--name',choices=list(TRANSITIONS)+list(MODERN_TRANSITIONS),default='wipe');t.add_argument('--length',type=float,default=2);t.add_argument('--seconds',type=float,default=.4);t.add_argument('--a-start',type=float,default=0);t.add_argument('--b-start',type=float,default=0);t.add_argument('--matte')
-    for name in ['audio-waveform','portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:
+    for name in ['mute-audio','audio-waveform','portrait-backdrop','fade-edges','repair','extract-audio','fit-720p','contact-sheet']:
         x=sub.add_parser(name);x.add_argument('input');x.add_argument('output')
     m=sub.add_parser('move');m.add_argument('name',choices=['audio-duck','perspective-tilt','stutter-hold','stroke-reveal','time-slice','pixelate-region','blend-overlay','pan-scan','chroma-key','light-leak','halftone','lens-pulse','posterize-pulse','focus-window','progress-bar','motion-trail','inset-reveal','callout','speed-ramp','impact-sfx','kinetic-title','punch-zoom','impact-shake','rgb-accent','split-screen']);m.add_argument('input');m.add_argument('output');m.add_argument('--points',type=json.loads);m.add_argument('--delay',type=float,default=.3);m.add_argument('--blend-mode',choices=['screen','multiply'],default='screen');m.add_argument('--pan-end',type=float,nargs=2);m.add_argument('--key-color',default='00ff00');m.add_argument('--similarity',type=float,default=.1);m.add_argument('--key-blend',type=float,default=.05);m.add_argument('--region',type=float,nargs=4,metavar=('X','Y','W','H'));m.add_argument('--placement',choices=['lower-left','lower-right','upper-left','upper-right']);m.add_argument('--title');m.add_argument('--second');m.add_argument('--intensity',type=float,default=1);m.add_argument('--start',type=float,default=1);m.add_argument('--duration',type=float,default=.45)
     a=p.parse_args()
-    if a.tool=='export-frame':
+    if a.tool=='export-gif':
+        from .preview_exports import gif
+        result=gif(a.input,a.output,a.start,a.duration)
+    elif a.tool=='export-frame':
         from .graphic_accents import export_frame
         result=export_frame(a.input,a.output,a.start)
     elif a.tool=='logo-overlay':
