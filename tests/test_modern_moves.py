@@ -437,3 +437,15 @@ def test_channel_lag_keeps_static_color(tmp_path):
     apply('channel-lag',src,out,1.0,1.0)
     a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','1.5','-i',out,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(90,160,3)[45,80].astype(int)
     assert abs(a-[200,100,40]).max()<10
+
+
+def test_scanlines_darken_rows_only_inside_interval(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'g.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x808080:s=160x96:r=30:d=3','-c:v','libx264','-crf','12',src],check=True)
+    apply('scanlines',src,out,.5,1.0,intensity=2)
+    def col(t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(96,160)[:,80].astype(float)
+    p=col(1.0);assert p[0::4].mean()<p[1::4].mean()-40
+    for t in (.1,2.0):
+        q=col(t);assert abs(q[0::4].mean()-q[1::4].mean())<4
