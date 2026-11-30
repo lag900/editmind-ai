@@ -14,7 +14,7 @@ For a smaller install see [TOOLKIT_LIGHT_INSTALL.md](TOOLKIT_LIGHT_INSTALL.md).
 
 ## Implemented inventory
 
-There are **35 actions: 13 base/utility/temporal actions and 22 move recipes**.
+There are **37 actions: 13 base/utility/temporal actions and 24 move recipes**.
 The transition action separately offers **20 FFmpeg xfade built-ins plus four
 authored compositions**. These are not 200 distinct working effects.
 Parameter changes, placements and presets are not counted as new effects.
@@ -24,6 +24,8 @@ Three HyperFrames scene templates remain a separate backend.
 
 | Action | Behavior and limits |
 |---|---|
+| `perspective-tilt` | Flat quadrilateral tilt pulse,30fps. Corners move inward/down; edges extend/smear. Not a true3D camera or card scene. |
+| `stutter-hold` | Lower picture sampling cadence during interval, held frames. Source duration/audio unchanged, deliberate stutter and transient lip-sync mismatch. |
 | `stroke-reveal` | Supplied 2-12 normalized points draw in order over 24 steps during first60% of interval, then hold. Fixed coordinates, no tracking. |
 | `time-slice` | Three vertical strips show current / delayed / twice-delayed picture. Intentionally breaks face/time continuity; audio remains original. |
 | `pixelate-region` | Fixed supplied rectangle is downsampled/nearest-upscaled during interval. No tracking or guarantee of anonymity. Inspect every frame before disclosure. |

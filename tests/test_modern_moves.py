@@ -254,3 +254,27 @@ def test_stroke_scratch_cap_4k_without_large_render(tmp_path,monkeypatch):
     assert max(r['scratch']['canvas'])<=1920
     assert r['scratch']['single_rgba_bytes']<=1920*1920*4
     assert r['scratch']['png_bytes']<10*1024*1024
+
+
+def test_perspective_peak_geometry_and_reset(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'grid.mp4');out=str(tmp_path/'tilt.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x180:r=30:d=3,drawgrid=w=40:h=30:t=2:c=white','-c:v','libx264',src],check=True)
+    apply('perspective-tilt',src,out,.5,1,intensity=1)
+    def f(path,t):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).astype(float)
+    assert np.abs(f(src,.2)-f(out,.2)).mean()<6
+    assert np.abs(f(src,2)-f(out,2)).mean()<6
+    assert np.abs(f(src,1)-f(out,1)).mean()>10
+
+
+def test_stutter_repeats_picture_not_duration(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'ramp.mp4');out=str(tmp_path/'held.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=160x90:r=30:d=3,geq=lum='20+50*T':cb=128:cr=128",'-c:v','libx264',src],check=True)
+    apply('stutter-hold',src,out,.5,1.5,intensity=2)
+    data=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',out,'-vf','scale=1:1,format=gray','-f','rawvideo','-']),np.uint8)
+    delta=np.abs(np.diff(data.astype(float)))
+    assert (delta[20:50]<.1).sum()>20
+    assert (delta[65:85]>.1).sum()>10
+    assert abs(probe(out).duration-3)<.05
