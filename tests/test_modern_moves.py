@@ -337,3 +337,27 @@ def test_color_isolation_and_relief_pixel_evidence(tmp_path):
 @pytest.mark.parametrize('key_color,similarity,key_blend',[('oops',.1,.05),('00ff00',float('nan'),.05),('00ff00',.1,2)])
 def test_color_isolate_rejects_bad_key(source,tmp_path,key_color,similarity,key_blend):
     with pytest.raises(ValueError):apply('color-isolate',source,str(tmp_path/'bad.mp4'),key_color=key_color,similarity=similarity,key_blend=key_blend)
+
+
+def test_defocus_and_vignette_spatial_evidence(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'bars.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','color=0x808080:s=320x180:r=30:d=3,drawgrid=w=16:h=16:t=2:c=white','-c:v','libx264',src],check=True)
+    def f(path,t):return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',path,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320).astype(float)
+    base=f(src,1)
+    for name in ['defocus-pulse','vignette-pulse']:
+        out=str(tmp_path/f'{name}.mp4');apply(name,src,out,.5,1)
+        assert np.abs(f(src,.2)-f(out,.2)).mean()<4
+        assert np.abs(f(src,2)-f(out,2)).mean()<4
+        peak=f(out,1)
+        if name=='defocus-pulse':
+            assert np.abs(np.diff(peak,axis=1)).mean()<np.abs(np.diff(base,axis=1)).mean()*.5
+            assert np.abs(np.diff(peak,axis=0)).mean()<np.abs(np.diff(base,axis=0)).mean()*.5
+        else:
+            assert peak[:20,:20].mean()<base[:20,:20].mean()-20
+            assert np.abs(peak[85:95,155:165]-base[85:95,155:165]).mean()<5
+
+
+@pytest.mark.parametrize('name',['defocus-pulse','vignette-pulse'])
+def test_optical_rejects_invalid_interval(source,tmp_path,name):
+    with pytest.raises(ValueError):apply(name,source,str(tmp_path/'bad.mp4'),duration=.1)
