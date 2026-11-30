@@ -460,3 +460,14 @@ def test_solarize_pulse_folds_highlights_and_resets(tmp_path):
         return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(90,160)[45].astype(int)
     a,b,c=row(.1),row(1.0),row(2.0)
     assert abs(a-c).max()<6 and a[150]>220 and b[150]<60 and abs(b[40]-a[40]*2)<30
+
+
+def test_wave_ripple_shifts_rows_inside_interval_only(tmp_path):
+    import numpy as np
+    src=str(tmp_path/'v.mp4');out=str(tmp_path/'o.mp4')
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',"nullsrc=s=320x180:r=30:d=3,format=gray,geq=lum='if(between(X,150,170),255,0)',format=yuv420p",'-c:v','libx264','-crf','12',src],check=True)
+    apply('wave-ripple',src,out,.5,1.5,intensity=2)
+    def centers(t):
+        a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',out,'-frames:v','1','-pix_fmt','gray','-f','rawvideo','-']),np.uint8).reshape(180,320)
+        return np.array([np.where(r>128)[0].mean() for r in a])
+    assert np.ptp(centers(1.25))>4 and np.ptp(centers(.1))<1 and np.ptp(centers(2.4))<1

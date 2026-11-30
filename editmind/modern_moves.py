@@ -5,7 +5,7 @@ import tempfile
 from .media import probe
 from .toolkit import destination,run_ffmpeg
 
-MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','exposure-flash':'White exposure flash','hue-spin':'Eased hue rotation pulse','channel-lag':'Temporal color-channel lag','scanlines':'CRT scanline pulse','solarize-pulse':'Eased solarize pulse','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
+MOVES={'letterbox-pulse':'Animated top-bottom masks','ink-map':'Supplied-ink luminance pulse','defocus-pulse':'Animated full-picture defocus','vignette-pulse':'Centered edge-shading pulse','color-isolate':'Supplied-color isolation pulse','emboss-relief':'Directional emboss relief pulse','luma-grain':'Seeded luma-grain accent','highlight-bloom':'Thresholded highlight bloom','edge-wire':'Edge-wire abstraction pulse','mirror-quad':'Four-way mirror pulse','audio-duck':'Manual audio gain dip','perspective-tilt':'Flat perspective tilt pulse','stutter-hold':'Stepped picture cadence','stroke-reveal':'Supplied polyline draw-on','time-slice':'Delayed vertical time strips','pixelate-region':'Pixelate supplied rectangle','blend-overlay':'Full-frame source blend','pan-scan':'Manual crop-window pan','chroma-key':'Supplied-color background key','light-leak':'Procedural warm light sweep','halftone':'Monochrome ink-dot pulse','lens-pulse':'Radial lens warp pulse','posterize-pulse':'Reduced-color poster pulse','negative-flash':'Color-negative flash pulse','exposure-flash':'White exposure flash','hue-spin':'Eased hue rotation pulse','channel-lag':'Temporal color-channel lag','scanlines':'CRT scanline pulse','solarize-pulse':'Eased solarize pulse','wave-ripple':'Travelling sine ripple','focus-window':'Dim outside chosen rectangle','progress-bar':'Timed progress strip','motion-trail':'Short temporal motion trail','inset-reveal':'Second-clip inset reveal','callout':'Animated supplied-label callout','speed-ramp':'Speed ramp (9 rate steps)','impact-sfx':'Zoom + synthesized impact','punch-zoom':'Punch zoom','impact-shake':'Short impact shake',
        'kinetic-title':'Kinetic title reveal','rgb-accent':'RGB split accent','split-screen':'Two-source split screen'}
 
 
@@ -169,6 +169,16 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
         return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
                 'review':f'Every 4th pixel row darkened by up to {depth*100:.0f}% at peak, eased in/out. Lowers fine detail; not denoising.','crop':'none'}
+    elif name=='wave-ripple':
+        env=f'pow(sin(PI*(T-{start})/{duration}),2)*between(T,{start},{end})'
+        amp=f'{w*.012*intensity:.3f}*{env}'
+        ph=f'(Y*{2*math.pi/max(24,h/6):.5f}+T*14)'
+        cph=f'(Y*{4*math.pi/max(24,h/6):.5f}+T*14)'
+        vf=(f"geq=lum='lum(X+{amp}*sin({ph}),Y)':cb='cb(X+{amp}*.5*sin({cph}),Y)':cr='cr(X+{amp}*.5*sin({cph}),Y)'")
+        run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?',
+                    '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
+        return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
+                'review':f'Rows shift up to {w*.012*intensity:.0f}px sideways in a travelling sine wave, eased in/out. Bends faces and lines; edges clamp. Not water simulation.','crop':'none'}
     elif name=='motion-trail':
         vf=f"split=2[clean][trail];[trail]tmix=frames=4:weights='1 2 3 6'[ghost];[clean][ghost]blend=all_expr='if(between(T,{start},{end}),B,A)'"
         run_ffmpeg(['-i',source,'-filter_complex',vf,'-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
