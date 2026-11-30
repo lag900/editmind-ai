@@ -233,3 +233,24 @@ def test_time_slice_exact_temporal_order(tmp_path):
     assert means[0]>means[1]+10 and means[1]>means[2]+10
     assert frame(.5).std()<3 and frame(2.5).std()<3
     with pytest.raises(ValueError):apply('time-slice',src,str(tmp_path/'bad.mp4'),.1,1,delay=.3)
+
+
+def test_mixed_frame_rates_split_is_bounded(tmp_path):
+    sources=[]
+    for i,(size,fps) in enumerate([('320x180',24),('180x320',60)]):
+        p=str(tmp_path/f'{i}.mp4');sources.append(p)
+        subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i',f'testsrc2=s={size}:r={fps}:d=2','-c:v','libx264',p],check=True)
+    out=str(tmp_path/'split.mp4');apply('split-screen',sources[0],out,.5,.5,second=sources[1])
+    info=probe(out);assert info.fps==30 and abs(info.duration-2)<.05
+
+
+def test_stroke_scratch_cap_4k_without_large_render(tmp_path,monkeypatch):
+    from editmind import stroke_slice as module
+    from types import SimpleNamespace
+    source=tmp_path/'dummy.mp4';source.touch();out=tmp_path/'out.mp4'
+    monkeypatch.setattr(module,'probe',lambda path:SimpleNamespace(width=3840,height=2160,duration=3))
+    monkeypatch.setattr(module,'run_ffmpeg',lambda args:None)
+    r=module.apply('stroke-reveal',str(source),str(out),.5,1,points=[[0,0],[1,1],[0,1]])
+    assert max(r['scratch']['canvas'])<=1920
+    assert r['scratch']['single_rgba_bytes']<=1920*1920*4
+    assert r['scratch']['png_bytes']<10*1024*1024

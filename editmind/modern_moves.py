@@ -76,8 +76,8 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
     elif name=='split-screen':
         if not second:raise ValueError('second source required')
         # No crop: preserve complete source in each half with letterboxing.
-        filt=(f'[0:v]scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[a];'
-              f'[1:v]scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[b];'
+        filt=(f'[0:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[a];'
+              f'[1:v]fps=30,settb=AVTB,setpts=PTS-STARTPTS,scale={w//2}:{h}:force_original_aspect_ratio=decrease,pad={w//2}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1[b];'
               '[a][b]hstack=shortest=1[v]')
         run_ffmpeg(['-i',source,'-i',second,'-filter_complex',filt,'-map','[v]','-map','0:a?',
                     '-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy','-t',min(info.duration,probe(second).duration),output])

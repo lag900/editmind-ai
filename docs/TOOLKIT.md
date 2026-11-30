@@ -37,7 +37,7 @@ Three HyperFrames scene templates remain a separate backend.
 | `punch-zoom` | Eased center zoom pulse, up to 12% at default intensity. Crops edges. |
 | `impact-shake` | Decaying offset with smeared edge padding. Manual accent. |
 | `rgb-accent` | Channel offsets, not a multistage glitch pack. |
-| `split-screen` | Fits full sources in halves, letterboxes, shorter source duration. Source0 audio only. |
+| `split-screen` | Fits full sources in halves, letterboxes, normalizes both inputs to30fps, shorter source duration. Source0 audio only. |
 | `kinetic-title` | Supplied one-line title, up to 60 characters, animated lower-third panel. Not speech captions. |
 | `speed-ramp` | Nine rate steps, default 1/1.25/1.5/2/2.5/2/1.5/1.25/1x. Pitch-preserving audio follows source boundaries. Not optical flow; prefer B-roll. |
 | `impact-sfx` | Center zoom plus original synthesized noise sweep/bass hit, brief 15% source duck and peak limiting. Explicitly adds sound. |
@@ -209,3 +209,8 @@ polyline, not recognized handwriting. Coordinates are fixed and can cover faces.
 `move time-slice --start 1 --duration 2 --delay .3` requires .05-1s delay and
 start >= twice the delay. Delayed strips do not lip-sync with the unchanged
 source audio. Both are opt-in effects, not continuity repair.
+
+Stroke scratch images use a tight point bounding box capped at1920px longest
+edge, then upscale only that overlay box. This can soften high-resolution
+strokes. The result reports scratch canvas/single-RGBA/total-PNG bytes. These
+are image-work measurements, not a bound on total FFmpeg RAM or output size.
