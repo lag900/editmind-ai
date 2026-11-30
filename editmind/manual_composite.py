@@ -11,6 +11,8 @@ def apply(name,source,output,start,duration,second=None,region=None,pan_end=None
         raise ValueError('composition interval outside source')
     w,h=info.width,info.height;end=start+duration
     if name=='pan-scan':
+        from .display_geometry import dimensions
+        w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
         region=region or [.1,.1,.75,.75];pan_end=pan_end or [.2,.2]
         if len(region)!=4 or len(pan_end)!=2 or not all(math.isfinite(v) for v in [*region,*pan_end]):raise ValueError('supply finite crop and end position')
         x,y,rw,rh=region;ex,ey=pan_end
@@ -19,7 +21,7 @@ def apply(name,source,output,start,duration,second=None,region=None,pan_end=None
         if abs(rw-rh)>.002:raise ValueError('crop width/height fractions must match to preserve aspect ratio')
         cw=max(2,int(w*rw)//2*2);ch=max(2,int(h*rh)//2*2)
         p=f'clip((t-{start})/{duration},0,1)';ease=f'({p})*({p})*(3-2*({p}))'
-        vf=f"crop={cw}:{ch}:x='{x*w}+{(ex-x)*w}*({ease})':y='{y*h}+{(ey-y)*h}*({ease})',scale={w}:{h},setsar=1"
+        vf=f"scale={w}:{h},setsar=1,crop={cw}:{ch}:x='{x*w}+{(ex-x)*w}*({ease})':y='{y*h}+{(ey-y)*h}*({ease})',scale={w}:{h},setsar=1"
         run_ffmpeg(['-i',source,'-vf',vf,'-map','0:v','-map','0:a?','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','copy',output])
         review='Constant-size supplied crop eases from start to end position. Crop holds before/after interval; no tracking, no zoom pulse.'
     elif name=='chroma-key':

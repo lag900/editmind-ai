@@ -11,6 +11,8 @@ def apply(name,source,output,start,duration,region=None,second=None,intensity=1,
     if not .25<=intensity<=2:raise ValueError('intensity must be .25 to 2')
     end=start+duration;w,h=info.width,info.height
     if name=='pixelate-region':
+        from .display_geometry import dimensions
+        w,h=dimensions(info,info.width*4,info.height*4,upscale=False)
         region=region or [.1,.15,.4,.5]
         if len(region)!=4 or not all(math.isfinite(v) for v in region):raise ValueError('region needs finite X/Y/W/H')
         x,y,rw,rh=region
@@ -18,7 +20,7 @@ def apply(name,source,output,start,duration,region=None,second=None,intensity=1,
         x,y,cw,ch=[int(v*s)//2*2 for v,s in zip(region,[w,h,w,h])]
         if min(cw,ch)<8:raise ValueError('pixel region must be at least8pixels wide/high')
         block=max(4,round(min(w,h)*.025*intensity));sw=max(1,cw//block);sh=max(1,ch//block)
-        f=(f'[0:v]split=2[base][area];[area]crop={cw}:{ch}:{x}:{y},scale={sw}:{sh}:flags=area,'
+        f=(f'[0:v]scale={w}:{h},setsar=1,split=2[base][area];[area]crop={cw}:{ch}:{x}:{y},scale={sw}:{sh}:flags=area,'
            f'scale={cw}:{ch}:flags=neighbor[pixels];'
            f"[base][pixels]overlay=x={x}:y={y}:enable='between(t,{start},{end})'[v]")
         inputs=['-i',source]

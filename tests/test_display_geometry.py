@@ -105,3 +105,26 @@ def test_blend_and_key_anamorphic_not_false_pillars(tmp_path):
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','0.8','-i',str(out),'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).reshape(info.height,info.width,3)
         assert a[:,4:12].mean()>235 and a[:,-12:-4].mean()>235
         assert a[:2].mean()>235 and a[-2:].mean()>235
+
+
+def test_pan_and_pixel_region_display_coordinates(tmp_path):
+    import subprocess
+    import numpy as np
+    from editmind.modern_moves import apply
+    from editmind.media import probe
+    src=tmp_path/'ana.mp4'
+    subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=s=320x240:r=30:d=2,setsar=4/3','-c:v','libx264',str(src)],check=True)
+    def frame(path,vf='null'):
+        return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-ss','0.8','-i',str(path),'-vf',vf,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-']),np.uint8).astype(float)
+    w,h=dimensions(probe(str(src)),1280,960,upscale=False)
+    base=frame(src,f'scale={w}:{h},setsar=1').reshape(h,w,3)
+    pan=tmp_path/'pan.mp4';pixel=tmp_path/'pixel.mp4'
+    apply('pan-scan',str(src),str(pan),.2,1.6,region=[0,0,1,1],pan_end=[0,0])
+    apply('pixelate-region',str(src),str(pixel),.2,1.6,region=[.5,0,.5,1],intensity=2)
+    for out in [pan,pixel]:
+        info=probe(str(out));assert (info.width,info.height)==(w,h)
+        assert info.raw['streams'][0]['sample_aspect_ratio']=='1:1'
+    assert np.abs(frame(pan).reshape(h,w,3)-base).mean()<8
+    fx=frame(pixel).reshape(h,w,3)
+    assert np.abs(fx[:,10:w//2-10]-base[:,10:w//2-10]).mean()<8
+    assert np.abs(fx[:,w//2+10:]-base[:,w//2+10:]).mean()>6
