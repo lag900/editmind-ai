@@ -172,7 +172,11 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
                 '-filter_complex',';'.join(filt),'-map','[v]',
                 *(['-map','[audio]','-c:a','aac'] if all(audios) else ['-an']),
                 '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
-    note=('Dips to black quickly, about a fifth of the way into the window, then fades back up over the rest. ' if name=='dip-black' else '')
+    notes={'dip-black':'Dips to black quickly, about a fifth of the way into the window, then fades back up over the rest. ',
+           'flash-white':'Flashes to white quickly, about a fifth of the way into the window, then fades back up over the rest. ',
+           'grayscale-fade':'Pulls the colour out quickly, near-grey about a fifth of the way into the window, then colour returns with the incoming clip. ',
+           'iris-open':'The reveal grows over the window with a soft feathered edge, not a hard circle. '}
+    note=notes.get(name,'')
     facts={'tool':'transition','name':name,'engine':('original slide+blur recipe over FFmpeg' if name=='whip-pan' else 'authored composition over FFmpeg') if name in MODERN_TRANSITIONS else 'FFmpeg xfade','duration':probe(output).duration,
            'audio':'FFmpeg default triangular audio crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
            'review':note+'not automatically suitable for faces or speech; inspect the boundary'}
