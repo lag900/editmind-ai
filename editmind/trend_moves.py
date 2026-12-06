@@ -68,7 +68,7 @@ def reaction_split(source,output,second,start=0,duration=0,intensity=1):
     run_ffmpeg(['-i',source,'-i',second,'-filter_complex',fc,'-map','[v]','-map','[au]','-c:v','libx264','-preset','veryfast','-crf','19','-c:a','aac','-t',dur,output])
     return {'tool':'reaction-split','output':output,'duration':probe(output).duration,
             'audio':'both clips summed at full level, then limited at -0.4 dBFS. No ducking, no choice of one source.',
-            'review':'Stacked layout (first clip on top, second below, 4px white divider), canvas twice the first clip height. Each clip is fitted, not cropped, so a clip with another aspect gets bars. Shorter clip sets the length. Both voices play at once.'}
+            'review':'Stacked layout (first clip on top, second below, 4px white divider), canvas twice the first clip height. Each clip is fitted, not cropped, so a clip with another aspect gets bars. Output stops at the shorter clip: joining 5s to 3s gives 3s. Both voices play at once.'}
 
 
 def pip_frame(source,output,second,start=0,duration=2,intensity=1,placement=None):

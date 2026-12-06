@@ -69,7 +69,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `beat-glow` | Brightness (up to +0.12 per intensity unit) and saturation (up to +35%) follow the same local RMS loudness envelope as `beat-zoom`, via FFmpeg `eq`. Follows loudness only, not beats/words/speaker; noise or music drives it too. Highlights can clip. Refuses audio below -55 dBFS. |
 | `beat-split` | Red and blue planes shift apart horizontally by up to 1.2% of width per intensity unit, following the same local RMS loudness envelope as `beat-zoom`, via `rgbashift`. Follows loudness only, not beats/words/speaker; noise or music drives it too. Colour fringes at edges. Refuses audio below -55 dBFS. |
 | `jump-punch` | Hard, uneased center crop-in (15% per intensity unit) for the interval, the framing change of a jump cut. No footage is removed, so it is not a real jump cut. Rotated (90/270) input checked; crops uniformly, so display aspect is kept. |
-| `reaction-split` | Two clips stacked (first on top) with a 4px white divider; output is twice the first clip height. Audio is both clips summed at full level then limited, no ducking or choice of one. Both clips need audio. Fitted, not cropped, so other aspects get bars. Shorter clip sets the length. |
+| `reaction-split` | Two clips stacked (first on top) with a 4px white divider; output is twice the first clip height. Audio is both clips summed at full level then limited, no ducking or choice of one. Both clips need audio. Fitted, not cropped, so other aspects get bars. Output stops at the shorter clip, so joining 5s to 3s gives 3s. |
 | `pip-frame` | Second clip as a static 30% inset with white border and soft shadow for the interval; first clip audio only. Covers part of the picture; no tracking or masking. Second clip plays from its start at the interval start. |
 | `audio-visualizer` | White centre-line waveform strip along the bottom during the interval, drawn from the first audio stream with display-only level normalisation (output audio unchanged). Screen-blended, so bright backgrounds hide it; shows noise too; not beat or speech detection. Needs audio. |
 | `shear-pulse` | Rows lean sideways (top one way, bottom the other, up to 4% of width per side per intensity unit), eased in/out. Edges clamp; not a rolling-shutter simulation. |
@@ -99,7 +99,7 @@ python -m editmind.toolkit fade-edges input.mp4 faded.mp4
 | `punch-zoom` | Eased center zoom pulse, up to 12% at default intensity. Crops edges. |
 | `impact-shake` | Decaying offset with smeared edge padding. Manual accent. |
 | `rgb-accent` | Channel offsets, not a multistage glitch pack. |
-| `split-screen` | Fits full sources in halves, letterboxes, normalizes both inputs to30fps, shorter source duration. Source0 audio only. |
+| `split-screen` | Fits full sources in halves, letterboxes, normalizes both inputs to30fps. Output stops at the shorter source, so joining 5s to 3s gives 3s. Source0 audio only. |
 | `kinetic-title` | Supplied one-line title, up to 60 characters, animated lower-third panel. Not speech captions. |
 | `speed-ramp` | Nine rate steps, default 1/1.25/1.5/2/2.5/2/1.5/1.25/1x. Pitch-preserving audio follows source boundaries. Not optical flow; prefer B-roll. |
 | `impact-sfx` | Center zoom plus original synthesized noise sweep/bass hit, brief 15% source duck and peak limiting. Explicitly adds sound. |

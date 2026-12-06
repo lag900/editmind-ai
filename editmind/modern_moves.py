@@ -248,6 +248,11 @@ def apply(name,source,output,start=1.0,duration=.45,second=None,intensity=1.0,ti
     if name=='posterize-pulse':
         return {'tool':name,'output':output,'duration':probe(output).duration,'audio':'source0 copied, no added sound',
                 'review':f'{levels} quantized levels per RGB channel at peak; intentional banding and skin-color changes, not correction.','crop':'none'}
+    if name=='split-screen':
+        return {'tool':name,'output':output,'duration':probe(output).duration,
+                'audio':'source0 audio only; the second clip stays silent',
+                'review':'Two clips side by side in halves, each fitted with bars, not cropped. Output stops at the shorter clip: joining 5s to 3s gives 3s.',
+                'crop':'each clip fitted to its half; no crop'}
     return {'tool':name,'output':output,'duration':probe(output).duration,
             'audio':'source0 copied, no added sound','review':'Selectable corner inset, geometric left-to-right reveal, source0 audio only. Not subject masking or tracking.' if name=='inset-reveal' else 'manual accent, inspect faces; not automatic active-speaker framing',
             'crop':f'{12*intensity:g}percent maximum center enlargement during eased pulse' if name=='punch-zoom' else 'none'}
