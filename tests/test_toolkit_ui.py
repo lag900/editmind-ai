@@ -92,3 +92,18 @@ def test_unique_output_suggestions(tmp_path):
     (tmp_path/'clip-cut-gaps.mp4').touch()
     assert suggested_output(str(source),'cut-gaps').endswith('clip-cut-gaps-2.mp4')
     with pytest.raises(ValueError):suggested_output(str(source),'../../escape')
+
+
+def test_path_fields_read_left_to_right():
+    """Arabic folder paths must read in their real order: LTR field plus a per-segment reading line."""
+    from editmind.toolkit_ui import PAGE
+    for field in ['source','second','output']:
+        tag=re.search(r'<input id="%s"[^>]*>'%field,PAGE).group(0)
+        assert 'dir="ltr"' in tag,tag
+        assert 'class="path-input"' in tag,tag
+        assert 'id="reads-%s"'%field in PAGE
+    assert '.path-input{direction:ltr' in PAGE
+    assert 'function readsAs(el,out)' in PAGE
+    assert 'function refreshReads()' in PAGE
+    assert "part==='/'||part==='\\\\'" in PAGE
+    assert "s.dir='ltr'" in PAGE

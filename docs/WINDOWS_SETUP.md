@@ -37,6 +37,7 @@ Open the address it prints in your browser. Footage stays on your machine.
 - Prefer a short folder such as `C:\editmind`. OneDrive-synced folders can lock files mid-render.
 - Windows allows 260 characters in a path unless long paths are enabled. `editmind.toolkit_doctor` prints your folder length and the length the toolkit needs beside the output, and tells you what to do if they do not fit.
 - Spaces and Arabic in file names are handled in code but untested on Windows.
+- The source, second-file and output boxes are left-to-right, and a `Reads as:` line under each box shows a path that contains Arabic in its real order, one folder at a time. A bare left-to-right box still shows an all-Arabic run with its folders reversed, so read the `Reads as:` line to confirm the folder.
 - If PowerShell blocks scripts you do not need to activate the venv; the commands above call its python directly.
 
 ## Not tested on Windows
