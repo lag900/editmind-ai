@@ -3,6 +3,7 @@ import importlib.util
 import math
 from pathlib import Path
 import shutil
+import sys
 from .media import probe
 
 
@@ -19,6 +20,48 @@ def readiness():
     except ValueError as error:filter_status={'count':None,'error':str(error)}
     return {'filter_status':filter_status,'checks':checks,'ready':all(checks[k] for k in ['ffmpeg','ffprobe','numpy','PIL','font']),
             'note':'Local dependency presence only. No GPU benchmark, caption accuracy or speech-safe silence guarantee.'}
+
+
+def _windows_long_paths_enabled():
+    """True/False from the Windows registry, None when not on Windows."""
+    if sys.platform!='win32':return None
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r'SYSTEM\CurrentControlSet\Control\FileSystem') as key:
+            return bool(winreg.QueryValueEx(key,'LongPathsEnabled')[0])
+    except (ImportError,OSError):return False
+
+
+def path_budget(paths,reserve=64,limit=260):
+    """Project the longest path the toolkit writes, including its own names.
+
+    Windows allows 260 characters unless long paths are enabled. The toolkit
+    writes staging files and render chunks beside the output, so a folder near
+    the limit fails mid-render, which is the worst moment to find out.
+    """
+    longest=0;worst=None
+    for value in paths:
+        if not value:continue
+        text=str(Path(value).expanduser())
+        if len(text)>longest:longest,worst=len(text),text
+    projected=longest+reserve
+    return {'longest':longest,'reserve':reserve,'projected':projected,'limit':limit,'over':projected>limit,'path':worst}
+
+
+def long_path_status(paths=(),limit=260):
+    """Say plainly whether these folders leave room for the toolkit's names."""
+    enabled=_windows_long_paths_enabled()
+    budget=path_budget(paths,limit=limit)
+    advice=''
+    if budget['over'] and enabled is False:
+        advice=('The folder path is {projected} characters and Windows allows {limit} unless long paths are on. '
+                'Use a short folder such as C:\\editmind, or enable long paths '
+                '(Set-ItemProperty HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem -Name LongPathsEnabled -Value 1, '
+                'then restart).').format(**budget)
+    elif budget['over'] and enabled is None:
+        advice='The folder path is {projected} characters. This platform has no {limit}-character limit, so it is allowed here.'.format(**budget)
+    return {'windows':sys.platform=='win32','long_paths_enabled':enabled,'budget':budget,'advice':advice}
 
 
 def source_facts(source):
@@ -53,4 +96,5 @@ def preflight(d):
     if tool=='callout' and duration<.6:raise ValueError('callout duration must be at least .6s')
     from .filter_checks import verify,workload
     capability=verify(tool,d.get('effect'))
-    return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio,'capability':capability,'workload':workload(tool,info)}
+    return {'duration':info.duration,'width':info.width,'height':info.height,'has_audio':info.has_audio,'capability':capability,'workload':workload(tool,info),
+            'paths':long_path_status([d['source'],d['output'],d.get('second','')])}

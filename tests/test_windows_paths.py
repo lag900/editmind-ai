@@ -112,3 +112,38 @@ def test_subtitle_filter_parses_with_colon_apostrophe_dir(tmp_path):
                         'color=c=black:s=128x64:d=0.2', '-vf', graph,
                         '-f', 'null', '-'], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+def test_staged_output_in_arabic_folder(tmp_path):
+    from editmind.toolkit import staged_output
+    d = tmp_path / 'مجلد' / 'مشروع'
+    d.mkdir(parents=True)
+    out = d / 'نتيجة.txt'
+    with staged_output(out) as stage:
+        Path(stage).write_text('x', encoding='utf-8')
+    assert out.read_text(encoding='utf-8') == 'x'
+
+
+def test_render_survives_arabic_deep_folder(tmp_path):
+    import shutil
+    if not shutil.which('ffmpeg'):
+        pytest.skip('ffmpeg missing')
+    from editmind.render import render
+    from editmind.timeline import Clip, Timeline
+    d = tmp_path
+    for part in ['مجلد العمل', 'مشروع', 'مشروع', 'مشروع', 'مشروع']:
+        d = d / part
+    d.mkdir(parents=True)
+    assert len(str(d)) > 60
+    src = d / 'مقطع.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
+                    'testsrc2=s=160x90:r=10:d=1.2', '-f', 'lavfi', '-i',
+                    'sine=f=300:d=1.2', '-c:v', 'libx264', '-c:a', 'aac',
+                    '-t', '1.2', str(src)], check=True)
+    srt = d / 'ترجمة.srt'
+    srt.write_text('1\n00:00:00,100 --> 00:00:01,000\nHello\n', encoding='utf-8')
+    out = d / 'نتيجة.mp4'
+    facts = render(Timeline(source_path=str(src), clips=[Clip(0.0, 1.0)]),
+                   str(out), captions_srt=str(srt))
+    assert out.exists() and out.stat().st_size > 0
+    assert facts['duration'] > 0.9

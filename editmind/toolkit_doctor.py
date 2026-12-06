@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import time
-from .toolkit_checks import readiness
+from .toolkit_checks import readiness, long_path_status
 
 
 def smoke():
@@ -40,7 +40,7 @@ def smoke():
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--smoke',action='store_true');args=p.parse_args()
-    report={'dependencies':readiness()}
+    report={'dependencies':readiness(),'paths':long_path_status([str(Path.cwd())])}
     if args.smoke:
         try:report['smoke']=smoke()
         except Exception as error:report['smoke']={'ok':False,'error':str(error)}
