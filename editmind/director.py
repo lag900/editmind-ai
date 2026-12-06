@@ -25,6 +25,7 @@ from . import soundx
 from .audio_intel import analyze_audio
 from .captions import write_captions
 from .chromax_hybrid import analyze_frame, decode_frames, estimate_key_color
+from .ffutil import ffpath
 from .media import probe, require_tool
 from .roughcut import build_rough_cut, removed_ranges
 from .silence import detect_silences
@@ -519,11 +520,12 @@ class Director:
         return out
 
     def _burn_captions(self, video: str, srt: str) -> None:
-        srt_escaped = srt.replace("\\\\", "\\\\\\\\").replace(":", "\\\\:")
+        # ffpath keeps separators as forward slashes and escapes a Windows
+        # drive colon; the filter parser would end the option name there.
         tmp = video.replace(".mp4", ".capped.mp4")
         proc = subprocess.run([
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "info",
-            "-i", video, "-vf", f"subtitles='{srt_escaped}'",
+            "-i", video, "-vf", f"subtitles='{ffpath(srt)}'",
             "-c:v", "libx264", "-crf", "20", "-preset", "veryfast",
             "-c:a", "copy", tmp], capture_output=True, text=True)
         # Fail loud on silent font fallback (user rule): parse the libass

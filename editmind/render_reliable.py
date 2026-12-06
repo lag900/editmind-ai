@@ -23,6 +23,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .ffutil import concat_line
+
 
 class RenderIntegrityError(RuntimeError):
     """A chunk or the final output failed validation."""
@@ -158,7 +160,7 @@ def render_chunked(build_cmd, output: str, total_duration: float, fps: float,
         res.index = i
         chunks.append(res)
     lst = wd / "concat.txt"
-    lst.write_text("".join(f"file '{c.path}'\n" for c in chunks))
+    lst.write_text("".join(concat_line(c.path) for c in chunks))
     tmp_out = str(wd / "final.tmp.mp4")
     r = subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",

@@ -21,6 +21,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .ffutil import ffpath
+
 ARABIC_RE = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 LATIN_RE = re.compile(r"[A-Za-z]")
 NUM_RE = re.compile(r"^[0-9٠-٩][0-9٠-٩.,]*$")
@@ -413,7 +415,7 @@ def proof_burn_check(ass_path: str | Path, cues: list[dict],
             subprocess.run(
                 ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
                  f"color=c=0x202838:s={play_res[0]}x{play_res[1]}:d={dur}",
-                 "-vf", f"subtitles={sub_ass}", "-c:v", "libx264",
+                 "-vf", f"subtitles='{ffpath(sub_ass)}'", "-c:v", "libx264",
                  "-preset", "fast", "-crf", "18", str(vid)], check=True)
             frame = Path(td) / f"cue{i}.png"
             mid = dur / 2

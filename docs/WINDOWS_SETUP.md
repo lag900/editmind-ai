@@ -42,6 +42,7 @@ Open the address it prints in your browser. Footage stays on your machine.
 - The whole install, end to end.
 - Whether the Windows FFmpeg build has every filter and encoder used.
 - Real Windows paths (OneDrive, spaces or non-ASCII in the user name). The drive-colon fix was tested only with colon paths on Linux.
+- Caption paths inside the `subtitles=` filter and the chunked-render concat list. Both now go through one escaper (`editmind/ffutil.py`) and were checked with a colon-and-apostrophe folder on Linux. Not checked on a real `C:\` drive.
 - Hard-link behaviour on NTFS, and the copy fallback.
 - The browser UI on Windows, and Defender or SmartScreen prompts.
 - Default-encoding (cp1252) fixes: reasoned and tested on Linux only.

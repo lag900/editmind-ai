@@ -15,6 +15,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from .ffutil import ffpath
 from .media import MediaError, probe, require_tool
 from .timeline import Timeline
 
@@ -65,9 +66,10 @@ def render(
     if width and height:
         filters.append(f"scale={width}:{height}")
     if captions_srt:
-        # libass handles Arabic shaping/RTL; escape Windows-style chars in path
-        srt_escaped = captions_srt.replace("\\", "\\\\").replace(":", "\\:")
-        filters.append(f"subtitles='{srt_escaped}'")
+        # libass handles Arabic shaping/RTL. ffpath keeps separators as
+        # forward slashes and escapes a Windows drive colon, which the
+        # filter parser would otherwise read as the end of the option name.
+        filters.append(f"subtitles='{ffpath(captions_srt)}'")
     if filters:
         parts.append(f"[vcat]{','.join(filters)}[vout]")
         final_v = "vout"
