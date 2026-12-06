@@ -6,7 +6,7 @@ from .toolkit import run_ffmpeg
 
 
 def render(a,b,output,matte,seconds,a_start,b_start,length,width,height):
-    from PIL import Image,ImageOps
+    from PIL import Image,ImageChops,ImageOps
     if not matte:raise ValueError('luma reveal requires a supplied local PNG/JPEG matte')
     total=2*length-seconds;offset=length-seconds
     with tempfile.TemporaryDirectory(prefix='editmind-matte-') as work:
@@ -14,6 +14,14 @@ def render(a,b,output,matte,seconds,a_start,b_start,length,width,height):
         with Image.open(matte) as im:
             if im.format not in ['PNG','JPEG'] or im.width*im.height>16000000:
                 raise ValueError('matte must be PNG/JPEG up to16megapixels')
+            rgb=im.convert('RGB')
+            grey=rgb.convert('L').convert('RGB')
+            spread=max(ImageChops.difference(rgb,grey).getextrema()[i][1] for i in range(3))
+            matte_notes=[]
+            if spread>8:
+                matte_notes.append(f'the supplied matte is a colour image (channel spread up to {spread}); only its luminance orders the reveal, so a contour that reads by hue will not be followed')
+            if (rgb.width,rgb.height)!=(width,height):
+                matte_notes.append(f'the supplied matte is {rgb.width}x{rgb.height} and was stretched to the {width}x{height} output')
             ImageOps.grayscale(im).save(image)
         filters=[]
         from .display_geometry import dimensions
@@ -35,4 +43,7 @@ def render(a,b,output,matte,seconds,a_start,b_start,length,width,height):
                     '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
     return {'tool':'transition','name':'luma-reveal','engine':'supplied static image luminance threshold and masked merge',
             'duration':probe(output).duration,'audio':'triangular crossfade' if audio else 'silent preview',
-            'review':'Dark matte pixels reveal first. Matte stretched to output size. Hard threshold edges, not tracking or a video matte.'}
+            'matte':'colour, used by luminance only' if spread>8 else 'grayscale',
+            'matte_notes':matte_notes,
+            'review':(' '.join(n[0].upper()+n[1:]+'.' for n in matte_notes)+' ' if matte_notes else '')
+                     +'Dark matte pixels reveal first. Hard threshold edges, not tracking or a video matte.'}
