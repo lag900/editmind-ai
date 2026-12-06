@@ -172,7 +172,10 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
                 '-filter_complex',';'.join(filt),'-map','[v]',
                 *(['-map','[audio]','-c:a','aac'] if all(audios) else ['-an']),
                 '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
-    notes={'dip-black':'Dips to black quickly, about a fifth of the way into the window, then fades back up over the rest. ',
+    notes={'circle-crop':'Shrinks the outgoing clip to a point on black, so the frame passes through black; at a one-second window it is fully black for about a third of it. ',
+           'rect-crop':'Shrinks the outgoing clip to a point on black, so the frame passes through black; at a one-second window it is fully black for about a tenth of it. ',
+           'distance':'Crossfades to about halfway, then switches to the incoming clip at the midpoint; the second half of the window shows only the incoming clip. ',
+           'dip-black':'Dips to black quickly, about a fifth of the way into the window, then fades back up over the rest. ',
            'flash-white':'Flashes to white quickly, about a fifth of the way into the window, then fades back up over the rest. ',
            'grayscale-fade':'Pulls the colour out quickly, near-grey about a fifth of the way into the window, then colour returns with the incoming clip. ',
            'iris-open':'The reveal grows over the window with a soft feathered edge, not a hard circle. '}
