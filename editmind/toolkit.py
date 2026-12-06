@@ -172,9 +172,10 @@ def transition(a,b,output,name='wipe',seconds=.4,a_start=0,b_start=0,length=2,wi
                 '-filter_complex',';'.join(filt),'-map','[v]',
                 *(['-map','[audio]','-c:a','aac'] if all(audios) else ['-an']),
                 '-c:v','libx264','-preset','veryfast','-crf','20','-movflags','+faststart',output])
+    note=('Dips to black quickly, about a fifth of the way into the window, then fades back up over the rest. ' if name=='dip-black' else '')
     facts={'tool':'transition','name':name,'engine':('original slide+blur recipe over FFmpeg' if name=='whip-pan' else 'authored composition over FFmpeg') if name in MODERN_TRANSITIONS else 'FFmpeg xfade','duration':probe(output).duration,
            'audio':'FFmpeg default triangular audio crossfade of both clips' if all(audios) else 'silent preview; one/both inputs have no audio',
-           'review':'not automatically suitable for faces or speech; inspect the boundary'}
+           'review':note+'not automatically suitable for faces or speech; inspect the boundary'}
     Path(output+'.tool.json').write_text(json.dumps(facts,indent=2),encoding='utf-8');return facts
 
 

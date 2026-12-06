@@ -173,7 +173,7 @@ dip-black, flash-white, radial, smooth-push, iris-open, iris-close,
 vertical-open, horizontal-open, dissolve, pixelate, diagonal, slices, blur,
 wind, zoom-in, circle-crop, rect-crop, cover and reveal. `circle-crop` and `rect-crop`
 shrink the outgoing clip to a point on black before the next clip grows, so
-they pass through black. `zoom-in` passes through a flat grey frame. `whip-pan` is a slide plus brief box blur. `zoom-through` eases into a 2.2x
+they pass through black. `zoom-in` passes through a flat grey frame. `dip-black` reaches black quickly, about a fifth of the way into the window, then fades back up over the rest, so the dip is a fast drop and a slower return rather than a centred V. `whip-pan` is a slide plus brief box blur. `zoom-through` eases into a 2.2x
 center crop, swaps source at the overlap midpoint, then eases out. There is no
 face cross-dissolve, but the source/framing jumps at peak and edges are cropped.
 `luma-reveal --matte supplied.png` uses a local static PNG/JPEG up to 16MP.
