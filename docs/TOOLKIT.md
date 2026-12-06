@@ -189,7 +189,14 @@ intentionally fragments people/lines. `clock-wipe` (clockwise sweep from top),
 pseudo-random blocks) and `checker-flip` (two-phase checkerboard), `spiral-wipe`, `zigzag-wipe`, `bar-slide` (8 bars, alternating sides) and `ring-steps` (8 concentric elliptical rings, outward) are
 expression-based reveals with hard edges, no soft feathering; hard edges can
 show slight 4:2:0 chroma bleed. These are authored compositions over
-FFmpeg, not new shaders or optical motion blur. Audio uses FFmpeg default
+FFmpeg, not new shaders or optical motion blur. Testing caveat: a high-contrast test pattern can manufacture the artifact you are
+looking for. A white grid on a colour field, magnified by `zoom-in`, reads as a
+white flash (mean luminance 234 against 105 for the unzoomed frame) when no flash
+exists; the same move on ordinary footage peaks at 143 against 108, which is the
+documented flat grey frame. A suspected flash, wipe or dip has to be judged on
+ordinary footage or measured, never inferred from a synthetic pattern.
+
+Audio uses FFmpeg default
 triangular crossfade curves when both sources have audio. No listening-based
 mix approval is implied. Blends can double faces. Distortion/brightness treatments
 are deliberate options, never automatically applied to conversation cuts.
